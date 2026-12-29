@@ -11,7 +11,8 @@ local DEFAULTS = {
     -- small frame while a spot is active (pos = where moved to); mini = one line,
     -- always = also without an active spot, show = which values (Tracker.lua)
     tracker = { enabled = true, locked = false, mini = false, always = false,
-        show = { rate = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
+        show = { rate = true, gold = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
+    gold = { source = "Auction house", gear = true }, -- prices for gold per hour (Gold.lua); gear: also at auction prices
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
@@ -86,7 +87,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "openMap", "minimap" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "openMap", "minimap" },
         }, Destroza_GrindingDB)
         Fill(Destroza_GrindingDB, DEFAULTS)
         ns.db = Destroza_GrindingDB

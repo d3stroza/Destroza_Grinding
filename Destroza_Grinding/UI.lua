@@ -302,6 +302,11 @@ local function BuildSpots(page)
             L[#L + 1] = ("%sYou measured %s XP/h|r here (%d kills/h, level %d, without rested bonus)"):format(hex,
                 ns.Session.FormatXP(rate), math.floor(kills + 0.5), at or 0)
         end
+        local gold = ns.Session.SpotGold(s)
+        if gold then
+            L[#L + 1] = ("Your loot here: |cffffffff%s|r an hour (%s)"):format(ns.Gold.Format(gold),
+                ns.db.gold.source == ns.Gold.VENDOR and "vendor prices" or "auction prices")
+        end
         local f, d = ns.Engine.Flight(s)
         if f then
             L[#L + 1] = ("Flight master: |cffffffff%s|r %.1f, %.1f%s"):format(f.name, f.x, f.y,
@@ -416,6 +421,23 @@ local function BuildOptions(page)
             c:SetPoint("RIGHT", col, "RIGHT", -12, 0)
             y = y - W.CHECK_ROW
             checks[#checks + 1] = c
+            return c
+        end
+        function C.Dropdown(label, w, items, get, set, tip)
+            local l = W.Text(col, 12, 0.85)
+            l:SetPoint("TOPLEFT", 12, y - 5)
+            l:SetText(label)
+            local d = W.Dropdown(col, w, items, get, set)
+            d:SetPoint("TOPRIGHT", col, "TOPRIGHT", -12, y)
+            d:HookScript("OnEnter", function(self)
+                GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+                GameTooltip:AddLine(label, 1, 1, 1)
+                GameTooltip:AddLine(tip(), 0.85, 0.85, 0.85, true)
+                GameTooltip:Show()
+            end)
+            d:HookScript("OnLeave", GameTooltip_Hide)
+            y = y - 28
+            checks[#checks + 1] = d
         end
         function C.Button(label, w, onClick, tip)
             y = y - 4
@@ -440,6 +462,7 @@ local function BuildOptions(page)
     a.Head("Values on the tracker")
     local TIPS = {
         rate = "Measured from your kills. Shows after a minute.",
+        gold = "Money and items you looted, over the same time as the XP. Shows after a minute. Prices: see Gold per hour on the right.",
         time = "At your current XP per hour.",
         kills = "How many mobs are left at the XP of your last 10 kills.",
         xpkill = "Average of your last 10 kills, rested bonus included.",
@@ -450,12 +473,12 @@ local function BuildOptions(page)
     end
     local c = Column(468)
     c.Head("Measuring")
-    c.Button("Restart XP/h", 120, function() ns.Session.Reset(); ns.Print("XP per hour starts again.") end,
-        "Starts the XP per hour of this session again. The values saved for each spot stay.")
+    c.Button("Restart measuring", 130, function() ns.Session.Reset(); ns.Print("XP and gold per hour start again.") end,
+        "Starts the XP and gold per hour of this session again. The values saved for each spot stay.")
     c.Button("Delete values of all spots", 180, function()
-        W.Dialog({ title = "Delete measured values", text = "Delete the XP per hour you measured at every spot on this character?",
+        W.Dialog({ title = "Delete measured values", text = "Delete the XP and gold per hour you measured at every spot on this character?",
             ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })
-    end, "Deletes the XP per hour measured at each spot on this character.")
+    end, "Deletes the XP and gold per hour measured at each spot on this character.")
     c.Head("General")
     c.Check("Tell me when a level-up makes another spot better", function() return ns.db.levelUp end,
         function(v) ns.db.levelUp = v end, "One line in the chat, only while a spot is active and only when the other one is clearly better.")
@@ -463,7 +486,27 @@ local function BuildOptions(page)
         function(v) ns.db.openMap = v end)
     c.Check("Minimap button", function() return not ns.db.minimap.hide end,
         function(v) ns.db.minimap.hide = not v; ns.UpdateMinimapButton() end, "Without it: /dgrind opens the window.")
-    function page:Refresh() W.UpdateAll(checks) end
+    c.Head("Gold per hour")
+    local gear
+    c.Dropdown("Prices for your loot", 130, function() return { ns.Gold.AUCTION, ns.Gold.VENDOR } end,
+        function() return ns.db.gold.source end,
+        function(v)
+            ns.db.gold.source = v
+            gear:SetShown(v == ns.Gold.AUCTION)
+            ns.Tracker.Update()
+        end, function()
+            local from = ns.Gold.Source()
+            return "Auction house: your last scan (" .. (from or "no price addon found, so vendor prices are used")
+                .. "), minus the 5% cut. Items that sell better at the vendor, grey and soulbound items count with the vendor price. "
+                .. "Changing it also converts what you have measured."
+        end)
+    gear = c.Check("Weapons and armor at auction prices too", function() return ns.db.gold.gear end,
+        function(v) ns.db.gold.gear = v; ns.Tracker.Update() end,
+        "Off: they count with the vendor price. Useful when a single overpriced auction makes your gold per hour look too good.")
+    function page:Refresh()
+        W.UpdateAll(checks)
+        gear:SetShown(ns.db.gold.source == ns.Gold.AUCTION)
+    end
 end
 
 -------------------------------------------------------------------------------

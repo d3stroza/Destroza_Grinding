@@ -13,7 +13,7 @@ local function DB() return ns.db.tracker end
 
 -- The values the player can choose: key, label, unit in the one-line version
 T.VALUES = {
-    { "rate", "XP per hour", "XP/h" }, { "time", "Time to level", "to level" }, { "kills", "Kills to level", "kills to level" },
+    { "rate", "XP per hour", "XP/h" }, { "gold", "Gold per hour", "/h" }, { "time", "Time to level", "to level" }, { "kills", "Kills to level", "kills to level" },
     { "xpkill", "XP per kill", "XP/kill" }, { "kph", "Kills per hour", "kills/h" }, { "left", "XP to level", "XP left" },
     { "progress", "Level progress", "of level" },
 }
@@ -24,6 +24,9 @@ local function Value(key)
     if key == "rate" or key == "kph" then
         local xp, kills = S.Rate()
         return xp and (key == "rate" and S.FormatXP(xp) or ("%d"):format(kills + 0.5))
+    elseif key == "gold" then
+        local copper = S.GoldRate()
+        return copper and ns.Gold.Format(copper)
     elseif key == "time" then
         local s = S.ToLevel()
         return s and S.FormatTime(s)

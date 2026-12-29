@@ -10,8 +10,9 @@ local GAP = 180                 -- seconds without a kill = a break
 local MIN_TIME = 300            -- a spot's value is shown after 5 minutes
 local NEAR = 250                -- yards around a spot that count as "at the spot"
 
-local cur = { xp = 0, time = 0, kills = 0 }
+local cur = { xp = 0, time = 0, kills = 0, loot = {} }
 local lastKill, lastSpot
+local lootTo = {}               -- the sums that get the loot of the last kill
 local recent, RECENT = {}, 10   -- XP of the last kills, for "kills to level"
 
 -- Patterns from the client's own strings, so it works in every language
@@ -68,9 +69,11 @@ function S.OnKill(xp, now)
     if #recent > RECENT then table.remove(recent, 1) end
     local spot = SpotHere()
     local dt = lastKill and now - lastKill
+    lootTo = {}
     -- the first kill after a break only starts the clock
     if dt and dt <= GAP then
         cur.xp, cur.time, cur.kills = cur.xp + xp, cur.time + dt, cur.kills + 1
+        lootTo[1] = cur.loot
         if spot and lastSpot == spot.id then
             -- stored without the rested bonus, so spots stay comparable
             local rested = GetXPExhaustion and (GetXPExhaustion() or 0) > 0
@@ -78,6 +81,10 @@ function S.OnKill(xp, now)
             ns.cdb.stats[spot.id] = st
             st.xp, st.time, st.kills = st.xp + (rested and xp / 2 or xp), st.time + dt, st.kills + 1
             st.level = ns.Level()
+            -- loot has its own clock: older values were measured without it
+            st.loot = st.loot or { time = 0 }
+            st.loot.time = st.loot.time + dt
+            lootTo[2] = st.loot
         end
     end
     lastKill, lastSpot = now, spot and spot.id
@@ -85,6 +92,7 @@ end
 
 function S.Reset()
     cur.xp, cur.time, cur.kills = 0, 0, 0
+    cur.loot, lootTo = {}, {}
     lastKill, lastSpot = nil, nil
     wipe(recent)
     ns.Refresh()
@@ -94,6 +102,12 @@ end
 function S.Rate()
     if cur.time < 60 then return nil end
     return cur.xp / cur.time * 3600, cur.kills / cur.time * 3600
+end
+
+-- Gold an hour of this session in copper (nil in the first minute)
+function S.GoldRate()
+    if cur.time < 60 then return nil end
+    return ns.Gold.Value(cur.loot) / cur.time * 3600
 end
 
 -- Average XP of your last kills (rested bonus included), nil before the first
@@ -128,6 +142,14 @@ function S.SpotRate(spot)
     return st.xp / st.time * 3600, st.kills / st.time * 3600, st.level
 end
 
+-- Measured gold an hour at a spot in copper
+function S.SpotGold(spot)
+    local st = ns.cdb.stats[spot.id]
+    local loot = st and st.loot
+    if not loot or loot.time < MIN_TIME then return nil end
+    return ns.Gold.Value(loot) / loot.time * 3600
+end
+
 function S.FormatXP(n)
     if n >= 10000 then return ("%.1fK"):format(n / 1000) end
     return tostring(math.floor(n + 0.5))
@@ -138,7 +160,14 @@ function S.FormatTime(s)
     return ("%dm"):format(math.max(1, math.floor(s / 60 + 0.5)))
 end
 
+-- Loot counts while you are grinding: up to 3 minutes after a kill
+local function LootTargets()
+    if not lastKill or GetTime() - lastKill > GAP then return {} end
+    return lootTo
+end
+
 function S.Init()
+    ns.Gold.Init(LootTargets)
     local ev = CreateFrame("Frame")
     ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
     ev:SetScript("OnEvent", function(_, _, msg)

@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.4.0
+- New: gold per hour, measured from the money and items you loot, over the same time as the XP per hour. On the tracker (can be switched off in Options) and saved for each spot.
+- New option: prices from the auction house (default, last scan of Naowh Forever or Auctionator, minus the 5% cut) or from the vendor. Changing it also converts what you have measured.
+- New option: count weapons and armor at vendor prices only, so a single overpriced auction can't distort the value.
+
 ## v1.3.0
 - New: every spot has points from 0 to 100, coloured from green to grey. The best spot for your level has 100, so you see at a glance whether two spots are nearly equal or far apart.
 - New: hover over a spot to see what its points are made of (XP per kill, kills per hour, bonuses, quests).
