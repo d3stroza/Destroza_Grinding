@@ -42,6 +42,9 @@ function E.Score(spot, level)
     local kills = spot.kph and spot.kph > 0 and spot.kph or 150
     local bonus = t.video and 1.25 or (t.hyper or t.fast or t.tip) and 1.15 or t.slowed and 0.8 or 1
     if spot.custom then bonus = 1.25 end
+    -- XP an hour measured in a video: better farms get more than weaker ones
+    local measured = ns.VideoFactor(spot)
+    if measured then bonus = 1.25 * measured end
     -- a good name does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus = 1 end
     local value, xp, ease = MobValue(level, spot.avg)
@@ -50,7 +53,7 @@ function E.Score(spot, level)
     local quests = ns.Quests.Count(spot, level)
     local extra = 1 + QUEST_BONUS * math.min(quests, QUEST_MAX)
     return value * perHour * bonus * extra,
-        { xp = xp, ease = ease, kills = perHour, bonus = bonus, quests = quests, questBonus = extra }
+        { xp = xp, ease = ease, kills = perHour, bonus = bonus, measured = measured, quests = quests, questBonus = extra }
 end
 
 -- Too low, fitting or too high for this level?

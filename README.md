@@ -2,7 +2,7 @@
 
 Level by grinding in **WoW Forever**: the addon knows your level and faction, shows the best mob camps for you, sets a waypoint to the exact place and always has alternatives ready.
 
-- **Spots:** 217 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
+- **Spots:** 234 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
 - **Go there:** map waypoint and a small tracker with the distance and your values. **>** on the tracker takes the next alternative when a camp is taken.
 - **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
@@ -32,6 +32,7 @@ Extract the ZIP to `World of Warcraft/_forever_/Interface/AddOns/`, so that `Add
 - Enchants: texts from the game client, armor kits and scopes from nohitjerome.com, materials from Naowh Forever's recipe data. The ranking uses estimated stat weights; Fiery Weapon and Crusader count with an estimated average.
 - Respawn times: [cmangos classic-db](https://github.com/cmangos/classic-db).
 - Hyperspawn and "fast respawn" reports, place names: public WoW Forever guides (timesaver.gg, rankedboost.com, theforeverguides.com, pixelnitro.com, nohitjerome.com) and Blizzard's hotfix notes.
+- Measured XP and gold per hour, and 17 spots: Corealis' run from 1 to 60 by grinding only, in the video [ONLY Grinding to 60 Was 59 Hours Faster](https://youtu.be/tpdWCh2w6T8) by NOHITJEROME. One player's numbers with his class and gear, so take them as a comparison between spots.
 - Spots marked **Video**: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.
 
 ## Good to know

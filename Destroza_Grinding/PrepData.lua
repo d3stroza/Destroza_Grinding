@@ -5,7 +5,8 @@
 --   ranking until the game's text is loaded (never shown). How much it gives is read
 --   from the game, so it always fits the current patch.
 -- ENCHANTS: s spell or id item (kits, scopes), n name, k slot, st stats,
---   e effect as text, p points per role, from = from this level on,
+--   e effect as text, p points per role, from = from this level on, up = { level, points }
+--   for melee from that level on,
 --   l level, il item level the gear needs, m = materials { item, count, ... }
 local _, ns = ...
 
@@ -210,6 +211,12 @@ ns.CONSUMABLES = {
   {id=20745,n="Minor Mana Oil",l=20,k="weapon",t={manaoil=true},m=30,u=5,g=4},
   {id=20747,n="Lesser Mana Oil",l=40,k="weapon",t={manaoil=true},m=30,u=5,g=8},
   {id=20748,n="Brilliant Mana Oil",l=45,k="weapon",t={manaoil=true},m=30,u=5,g=12},
+  {id=118,n="Minor Healing Potion",l=1,k="potion",t={potion=true},m=20,g=80},
+  {id=858,n="Lesser Healing Potion",l=3,k="potion",t={potion=true},m=20,g=160},
+  {id=929,n="Healing Potion",l=12,k="potion",t={potion=true},m=20,g=320},
+  {id=1710,n="Greater Healing Potion",l=21,k="potion",t={potion=true},m=20,g=520},
+  {id=3928,n="Superior Healing Potion",l=35,k="potion",t={potion=true},m=20,g=800},
+  {id=13446,n="Major Healing Potion",l=45,k="potion",t={potion=true},m=20,g=1400},
   {id=13510,n="Flask of the Titans",l=50,k="flask",t={flask=true},m=120,g=3},
   {id=13511,n="Flask of Distilled Wisdom",l=50,k="flask",t={flask=true},m=120,g=2},
   {id=13512,n="Flask of Supreme Power",l=50,k="flask",t={flask=true},m=120,g=2},
@@ -304,7 +311,7 @@ ns.ENCHANTS = {
   {s=20031,n="Superior Striking",k="weapon",st={wd=5},m={14344,2,16203,10}},
   {s=20032,n="Lifestealing",k="weapon",st={},e="often steals life",p={str=0,agi=0,tank=0},m={14344,6,12808,6,12803,6}},
   {s=20033,n="Unholy Weapon",k="weapon",st={},e="often weakens the target",p={str=0,agi=0,tank=0},m={14344,4,12808,4}},
-  {s=20034,n="Crusader",k="weapon",st={str=25},e="+100 Strength for 15 sec, heals",m={14344,4,12811,2}},
+  {s=20034,n="Crusader",k="weapon",st={str=25},e="+100 Strength for 15 sec, heals",up={40,80},m={14344,4,12811,2}},
   {s=20035,n="Major Spirit",k="twohand",st={spi=9},m={16203,12,14344,2}},
   {s=20036,n="Major Intellect",k="twohand",st={int=9},m={16203,12,14344,2}},
   {s=21931,n="Winter's Might",k="weapon",st={sp=15},e="+15 Frost damage",c={MAGE=true},m={11135,1,11137,1,11139,1,3819,1}},

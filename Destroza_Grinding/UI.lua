@@ -35,7 +35,7 @@ end
 -------------------------------------------------------------------------------
 local TAGS = {
     { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Video", "ff5a5a" },
-    { "tip", "Player tip", "ff8080" },
+    { "tip", "Player tip", "ff8080" }, { "quiet", "Quiet", "6fe08a" },
     { "group", "Elites - group", "ff5050" }, { "slowed", "Slowed", "999999" }, { "aoe", "AoE", "69ccf0" },
     { "gold", "Gold", "ffd200" }, { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "c79c6e" },
     { "approx", "Position approx.", "999999" },
@@ -44,7 +44,10 @@ local function TagText(spot, max)
     local out = {}
     if spot.custom then out[1] = "|cffa0a0ffOwn spot|r" end
     for _, t in ipairs(TAGS) do
-        if spot.tags[t[1]] and #out < max then out[#out + 1] = "|cff" .. t[3] .. t[2] .. "|r" end
+        if spot.tags[t[1]] and #out < max then
+            local text = t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or t[2]
+            out[#out + 1] = "|cff" .. t[3] .. text .. "|r"
+        end
     end
     return table.concat(out, "  ")
 end
@@ -73,7 +76,7 @@ local function PointsTip(row)
     Line("Kills per hour (estimate)", ("about %d"):format(p.kills + 0.5))
     if p.bonus ~= 1 then
         local t = s.tags
-        Line(s.custom and "Own spot" or t.video and "Named in a video" or t.hyper and "Hyperspawn"
+        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or t.video and "Named in a video" or t.hyper and "Hyperspawn"
             or t.fast and "Fast respawn" or t.tip and "Player tip" or "Respawn slowed", Percent(p.bonus))
     end
     if p.quests > 0 then
@@ -176,7 +179,7 @@ local function BuildSpots(page)
         { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 92 },
         { "Cloth", "cloth", "Only camps of humanoids.", 56 },
         { "Skinning", "skin", "Only camps of beasts.", 74 },
-        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments.", 50 },
+        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 50 },
         { "+ Elites", "group", "Also show camps of elites. These are for groups.", 74 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
@@ -292,11 +295,19 @@ local function BuildSpots(page)
         local L = {}
         L[#L + 1] = ("Mobs |cffffffff%d-%d|r: %s"):format(s.lo, s.hi, #s.mobs > 0 and table.concat(s.mobs, ", ") or "?")
         if s.n > 0 then
-            L[#L + 1] = ("|cffffffff%d|r mobs within 60 yards, respawn about |cffffffff%s|r (Classic value)"):format(s.n,
-                s.resp >= 120 and ("%.1f min"):format(s.resp / 60) or s.resp .. " s")
+            L[#L + 1] = ("|cffffffff%d|r mobs within 60 yards"):format(s.n) .. (s.resp > 0
+                and (", respawn about |cffffffff%s|r (Classic value)"):format(
+                    s.resp >= 120 and ("%.1f min"):format(s.resp / 60) or s.resp .. " s") or "")
         end
         local tags = TagText(s, 9)
         if tags ~= "" then L[#L + 1] = tags end
+        if s.xph or s.gph then
+            local got = {}
+            if s.xph then got[1] = "|cffffffff" .. ns.Session.FormatK(s.xph) .. " XP|r" end
+            if s.gph then got[#got + 1] = "|cffffffff" .. ns.Gold.Format(s.gph) .. "|r" end
+            L[#L + 1] = ("|cffff5a5aVideo:|r Corealis made %s an hour here at level %s"):format(table.concat(got, " and "),
+                s.at[1] == s.at[2] and s.at[1] or s.at[1] .. "-" .. s.at[2])
+        end
         local rate, kills, at = ns.Session.SpotRate(s)
         if rate then
             L[#L + 1] = ("%sYou measured %s XP/h|r here (%d kills/h, level %d, without rested bonus)"):format(hex,

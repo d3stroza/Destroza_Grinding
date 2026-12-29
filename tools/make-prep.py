@@ -68,6 +68,9 @@ for t, l in SCROLL.items():
     for i in l: add(i, 'scroll', t, 30)
 for t, l in WEAPON.items():
     for i in l: add(i, 'weapon', t, 30, 5 if 'oil' in t else 1)
+# about 3 healing potions an hour, as in the grinding-only run (400 in 127 hours)
+GUESS.update({118:80,858:160,929:320,1710:520,3928:800,13446:1400})
+for i in (118,858,929,1710,3928,13446): add(i, 'potion', 'potion', 20)
 for i in FLASK: add(i, 'flask', 'flask', 120)
 
 # ---- enchants ---------------------------------------------------------------
@@ -120,7 +123,7 @@ def stats(d):
     return r
 # effects without a plain number: measured or estimated averages, see README
 SPECIAL = {
- 13898: ('dps=4.6', 'often 40 Fire damage', ''), 20034: ('str=25', '+100 Strength for 15 sec, heals', ''),
+ 13898: ('dps=4.6', 'often 40 Fire damage', ''), 20034: ('str=25', '+100 Strength for 15 sec, heals', ',up={40,80}'),
  1248760: ('', 'heals 5% health when parried or dodged', ',p={tank=80},from=40'),
  1248805: ('', 'more spell crits', ',p={caster=36}'), 1248757: ('', '+100% Spirit for 10 sec', ',p={healer=36,caster=30}'),
  21931: ('sp=15', '+15 Frost damage', ',c={MAGE=true}'),
@@ -157,7 +160,8 @@ with open(out_f, 'w', encoding='utf-8', newline='\n') as f:
 --   ranking until the game's text is loaded (never shown). How much it gives is read
 --   from the game, so it always fits the current patch.
 -- ENCHANTS: s spell or id item (kits, scopes), n name, k slot, st stats,
---   e effect as text, p points per role, from = from this level on,
+--   e effect as text, p points per role, from = from this level on, up = { level, points }
+--   for melee from that level on,
 --   l level, il item level the gear needs, m = materials { item, count, ... }
 local _, ns = ...
 

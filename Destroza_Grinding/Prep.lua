@@ -15,24 +15,24 @@ P.LIMITS = { { "No limit" }, { "50s", 5000 }, { "1g", 10000 }, { "2g", 20000 }, 
 --   dps = flat damage per second, move / crit / haste / block in percent
 P.ROLES = {
     { key = "str", name = "Melee (Strength)", w = { str = 2, agi = 1.2, ap = 1, crit = 20, dps = 14, sta = 0.6, hp = 0.05, armor = 0.03, regen = 0.5, haste = 8, move = 3, phys = 5 },
-        lines = { food = 1, weapon = 1, str = 1, agi = 1, ap = 1, phys = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0 } },
+        lines = { food = 1, weapon = 1, str = 1, agi = 1, ap = 1, phys = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0, potion = 1 } },
     { key = "agi", name = "Melee (Agility)", w = { str = 1, agi = 2, ap = 1, crit = 20, dps = 14, sta = 0.6, hp = 0.05, armor = 0.03, regen = 0.5, haste = 8, move = 3, phys = 5 },
-        lines = { food = 1, weapon = 1, str = 1, agi = 1, ap = 1, phys = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0 } },
+        lines = { food = 1, weapon = 1, str = 1, agi = 1, ap = 1, phys = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0, potion = 1 } },
     { key = "tank", name = "Tank", w = { str = 1.5, agi = 1.2, ap = 0.8, crit = 14, dps = 11, sta = 1.6, hp = 0.12, armor = 0.08, regen = 1.5, haste = 6, move = 2.5, def = 1.5, block = 6, phys = 4 },
-        lines = { food = 1, weapon = 1, str = 1, agi = 0, ap = 0, phys = 1, hp = 1, armor = 1, sta = 1, regen = 1, flask = 0 } },
+        lines = { food = 1, weapon = 1, str = 1, agi = 0, ap = 0, phys = 1, hp = 1, armor = 1, sta = 1, regen = 1, flask = 0, potion = 0 } },
     { key = "ranged", name = "Ranged", w = { agi = 2, ap = 1, crit = 20, int = 0.4, sta = 0.5, hp = 0.04, armor = 0.02, mana = 1, regen = 0.4, haste = 6, move = 3 },
-        lines = { food = 1, agi = 1, ap = 1, int = 0, mana = 0, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0 } },
+        lines = { food = 1, agi = 1, ap = 1, int = 0, mana = 0, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0, potion = 1 } },
     { key = "caster", name = "Caster", w = { sp = 1, int = 1, spi = 0.5, sta = 0.5, crit = 14, mana = 2, hp = 0.04, armor = 0.03, regen = 0.4, haste = 6, move = 3 },
-        lines = { food = 1, weapon = 1, sp = 1, school = 0, int = 1, spi = 0, mana = 0, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0 } },
+        lines = { food = 1, weapon = 1, sp = 1, school = 0, int = 1, spi = 0, mana = 0, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0, potion = 0 } },
     { key = "healer", name = "Healer", w = { heal = 0.55, sp = 0.2, int = 1, spi = 0.8, sta = 0.5, crit = 8, mana = 2.5, hp = 0.04, armor = 0.03, regen = 0.4, haste = 6, move = 3 },
-        lines = { food = 1, weapon = 1, heal = 1, int = 1, spi = 1, mana = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0 } },
+        lines = { food = 1, weapon = 1, heal = 1, int = 1, spi = 1, mana = 1, hp = 0, armor = 0, sta = 0, regen = 0, flask = 0, potion = 0 } },
 }
 -- order and names of the buff lines; one item per line, since two items with
 -- the same stat don't stack
 P.LINES = {
     { "food", "Food" }, { "weapon", "Weapon" }, { "str", "Strength" }, { "agi", "Agility" }, { "ap", "Attack Power" }, { "phys", "Weapon Damage" },
     { "sp", "Spell Power" }, { "school", "School Damage" }, { "heal", "Healing" }, { "int", "Intellect" }, { "spi", "Spirit" }, { "mana", "Mana Regen" },
-    { "hp", "Health" }, { "armor", "Armor" }, { "sta", "Stamina" }, { "regen", "Health Regen" }, { "flask", "Flask" },
+    { "hp", "Health" }, { "armor", "Armor" }, { "sta", "Stamina" }, { "regen", "Health Regen" }, { "flask", "Flask" }, { "potion", "Healing Potion" },
 }
 local CLASS_ROLE = { WARRIOR = "str", PALADIN = "str", SHAMAN = "str", DRUID = "agi", ROGUE = "agi", HUNTER = "ranged",
     MAGE = "caster", WARLOCK = "caster", PRIEST = "caster" }
@@ -240,7 +240,7 @@ function P.Minutes(c)
 end
 
 local function InLine(c, line, role, hand)
-    if line == "food" or line == "flask" then return c.k == line end
+    if line == "food" or line == "flask" or line == "potion" then return c.k == line end
     if line == "weapon" then
         if c.k ~= "weapon" then return false end
         if role.key == "caster" then return c.t.spelloil or c.t.manaoil end
@@ -288,7 +288,7 @@ function P.Options(line, level, hand)
             local best = 0
             for tag in pairs(e.c.t) do
                 local w = (tag == "sharp" or tag == "blunt" or tag == "phys") and 1 or tag == "spelloil" and role.w.sp
-                    or tag == "manaoil" and role.w.mana or (tag == "school" or tag == "flask") and 1 or role.w[tag]
+                    or tag == "manaoil" and role.w.mana or (tag == "school" or tag == "flask" or tag == "potion") and 1 or role.w[tag]
                 best = math.max(best, w or 0)
             end
             e.guess = best * e.c.g
@@ -326,7 +326,7 @@ function P.Consumables(level)
                     row.covered = taken[line]
                     -- an item must not raise a stat that is already covered
                     local function Free(e)
-                        if line == "food" or line == "weapon" or line == "flask" then return true end
+                        if line == "food" or line == "weapon" or line == "flask" or line == "potion" then return true end
                         for tag in pairs(e.c.t) do if taken[tag] then return false end end
                         return true
                     end
@@ -345,7 +345,7 @@ function P.Consumables(level)
                         row.tooDear = not row.covered
                     end
                     row.active = row.on and not row.covered and not row.tooDear
-                    if row.active and line ~= "food" and line ~= "weapon" and line ~= "flask" then
+                    if row.active and line ~= "food" and line ~= "weapon" and line ~= "flask" and line ~= "potion" then
                         for tag in pairs(row.e.c.t) do taken[tag] = row.e.c.n end
                     end
                     rows[#rows + 1] = row
@@ -432,6 +432,7 @@ function P.Enchants(level)
                     if e.k == "ranged" and not e.st and st then st = { sd = st.sd or st.wd } end
                     local pts
                     if e.p then pts = e.p[role.key] else pts = st and Points(st, role.w, kinds.twohand) or 0 end
+                    if e.up and level >= e.up[1] and (role.key == "str" or role.key == "agi") then pts = e.up[2] end
                     if pts and (pts > 0 or e.p) then
                         local cost, unknown = P.MatCost(e)
                         options[#options + 1] = { e = e, st = st, pts = pts, cost = cost, unknown = unknown,

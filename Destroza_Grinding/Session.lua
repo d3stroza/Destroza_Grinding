@@ -196,6 +196,10 @@ function S.FormatXP(n)
     return tostring(math.floor(n + 0.5))
 end
 
+function S.FormatK(n)
+    return n % 1000 == 0 and ("%dK"):format(n / 1000) or S.FormatXP(n)
+end
+
 function S.FormatTime(s)
     if s >= 3600 then return ("%dh %02dm"):format(math.floor(s / 3600), math.floor(s / 60) % 60) end
     return ("%dm"):format(math.max(1, math.floor(s / 60 + 0.5)))

@@ -242,15 +242,19 @@ end
 -------------------------------------------------------------------------------
 -- Consumables
 -------------------------------------------------------------------------------
-local KIND = { food = "Food", elixir = "Elixir", scroll = "Scroll", weapon = "Weapon buff", flask = "Flask" }
+local KIND = { food = "Food", elixir = "Elixir", scroll = "Scroll", weapon = "Weapon buff", flask = "Flask", potion = "Potion" }
 
 local function BuffTip(owner, e, row)
     local c = e.c
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(c.id) else GameTooltip:AddLine(c.n, 1, 1, 1) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, P.Minutes(c),
-        c.u and (", %d uses"):format(c.u) or ""), 0.8, 0.8, 0.8)
+    if c.k == "potion" then
+        GameTooltip:AddLine(("%d for %s hours: about 3 an hour keep the breaks short"):format(e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
+    else
+        GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, P.Minutes(c),
+            c.u and (", %d uses"):format(c.u) or ""), 0.8, 0.8, 0.8)
+    end
     if c.k == "food" and P.Gourmand() > 0 then
         GameTooltip:AddLine(("Legacy talent Gourmand %d/3: %d instead of %d min"):format(P.Gourmand(), P.Minutes(c), c.m), 0.4, 0.88, 0.44)
     end

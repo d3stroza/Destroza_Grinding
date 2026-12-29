@@ -1,5 +1,13 @@
 # Patch notes – Destroza Grinding
 
+## v1.10.0
+- New: 17 spots from Corealis' run to 60 by grinding only (video by NOHITJEROME), with exact positions from the spawn data. Among them the Twilight mobs in the Riverglades, Darkmist Cavern, the Ironjaw Basilisk cave and Andorhal.
+- New: XP and gold per hour that he measured, on 30 spots. In the list as "Video 61K XP/h" and in the details.
+- Changed: the bonus for these spots now depends on how good the measured XP per hour is for the level, instead of the same bonus for all.
+- New tag "Quiet": farms where he had hardly any competition.
+- Consumables: healing potions as their own row, about 3 an hour.
+- Enchants: Crusader ranks above Fiery Weapon for melee from level 40.
+
 ## v1.9.0
 - New: "Time running" on the tracker shows how long you have been measuring, from your first kill after a restart. It can be switched off in Options.
 
