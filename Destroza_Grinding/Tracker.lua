@@ -1,4 +1,5 @@
--- Destroza Grinding - Tracker: small frame while a spot is active
+-- Destroza Grinding - Tracker: small frame with the active spot and the values
+-- the player chose; "-" shrinks it to one line
 local _, ns = ...
 
 local W
@@ -9,6 +10,36 @@ ns.Tracker = T
 local frame, ticker
 
 local function DB() return ns.db.tracker end
+
+-- The values the player can choose: key, label, unit in the one-line version
+T.VALUES = {
+    { "rate", "XP per hour", "XP/h" }, { "time", "Time to level", "to level" }, { "kills", "Kills to level", "kills to level" },
+    { "xpkill", "XP per kill", "XP/kill" }, { "kph", "Kills per hour", "kills/h" }, { "left", "XP to level", "XP left" },
+    { "progress", "Level progress", "of level" },
+}
+
+-- nil = not known yet (no kills so far)
+local function Value(key)
+    local S = ns.Session
+    if key == "rate" or key == "kph" then
+        local xp, kills = S.Rate()
+        return xp and (key == "rate" and S.FormatXP(xp) or ("%d"):format(kills + 0.5))
+    elseif key == "time" then
+        local s = S.ToLevel()
+        return s and S.FormatTime(s)
+    elseif key == "kills" then
+        local n = S.KillsToLevel()
+        return n and tostring(n)
+    elseif key == "xpkill" then
+        local xp = S.XPPerKill()
+        return xp and S.FormatXP(xp)
+    elseif key == "left" then
+        return S.FormatXP(S.XPLeft())
+    elseif key == "progress" then
+        local max = UnitXPMax("player") or 0
+        return max > 0 and ("%.1f%%"):format((UnitXP("player") or 0) / max * 100) or nil
+    end
+end
 
 local function Place()
     frame:ClearAllPoints()
@@ -59,23 +90,71 @@ local function Build()
     close:SetPoint("TOPRIGHT", -4, -4)
     local nxt = Mini(">", { "Next alternative", "Too crowded here? Sets the waypoint to the next spot of the list." }, function() ns.GoNext() end)
     nxt:SetPoint("RIGHT", close, "LEFT", 0, 0)
+    local size = Mini("-", { "Small / large", "Switches between one line with your values and the full frame." }, function()
+        DB().mini = not DB().mini
+        T.Update()
+        ns.Refresh()
+    end)
+    frame.close, frame.nxt, frame.size = close, nxt, size
 
     frame.name = W.Text(frame, 12, 1)
     frame.name:SetPoint("TOPLEFT", 10, -8)
-    frame.name:SetPoint("RIGHT", nxt, "LEFT", -4, 0)
+    frame.name:SetPoint("RIGHT", size, "LEFT", -4, 0)
     frame.where = W.Text(frame, 11, 0.7)
     frame.where:SetPoint("TOPLEFT", 10, -28)
     frame.where:SetPoint("RIGHT", -8, 0)
-    frame.rate = W.Text(frame, 11, 0.9)
-    frame.rate:SetPoint("TOPLEFT", 10, -50)
-    frame.rate:SetPoint("RIGHT", -8, 0)
+    frame.rows = {}
+    frame.line = W.Text(frame, 12, 0.9)   -- the one line of the small version
+    frame.line:SetPoint("LEFT", 10, 0)
     frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then ns.Toggle("spots") end end)
     Place()
 end
 
+-- One line: only the values
+local function DrawMini(hex, keys)
+    local parts = {}
+    for _, v in ipairs(keys) do
+        parts[#parts + 1] = ("%s%s|r %s"):format(hex, Value(v[1]) or "--", v[3])
+    end
+    frame.line:SetText(#parts > 0 and table.concat(parts, "  |cff666666-|r  ") or "|cff888888No values chosen (Options)|r")
+    -- in steps, so that the frame does not twitch with every digit
+    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 38) / 10) * 10, 24)
+    frame.size:SetPoint("RIGHT", -4, 0)
+end
+
+local function DrawFull(hex, keys, spot)
+    if spot then
+        frame.name:SetText(spot.name)
+        local d, why = ns.Distance(spot)
+        frame.where:SetText(("%s %.1f, %.1f  -  %s%s|r"):format(ns.ZoneName(spot.map), spot.x, spot.y,
+            d and d < ns.HERE and hex or "|cffffffff", ns.FormatDistance(d, why)))
+        frame.size:SetPoint("RIGHT", frame.nxt, "LEFT", 0, 0)
+    else
+        frame.name:SetText("Grinding")
+        frame.where:SetText("|cff888888No active spot - right-click to choose one|r")
+        frame.size:SetPoint("TOPRIGHT", -4, -4)
+    end
+    local y = -48
+    for i, v in ipairs(keys) do
+        local row = frame.rows[i]
+        if not row then
+            row = { l = W.Text(frame, 11, 0.6), r = W.Text(frame, 11, 1) }
+            row.l:SetPoint("TOPLEFT", 10, y)
+            row.r:SetPoint("TOPRIGHT", -10, y)
+            frame.rows[i] = row
+        end
+        row.l:SetText(v[2])
+        row.r:SetText(Value(v[1]) and hex .. Value(v[1]) .. "|r" or "|cff888888--|r")
+        row.l:Show()
+        row.r:Show()
+        y = y - 16
+    end
+    frame:SetSize(270, #keys > 0 and 8 - y or 50)
+end
+
 function T.Update()
-    local spot = DB().enabled and ns.ActiveSpot()
-    if not spot then
+    local spot = ns.ActiveSpot()
+    if not DB().enabled or not (spot or DB().always) then
         if ticker then ticker:Cancel(); ticker = nil end
         if frame then frame:Hide() end
         return
@@ -83,19 +162,25 @@ function T.Update()
     if not frame then Build() end
     local r, g, b = W.Accent()
     local hex = ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
-    frame.name:SetText(spot.name)
-    local d, why = ns.Distance(spot)
-    frame.where:SetText(("%s %.1f, %.1f  -  %s%s|r"):format(ns.ZoneName(spot.map), spot.x, spot.y,
-        d and d < ns.HERE and hex or "|cffffffff", ns.FormatDistance(d, why)))
-    local rate = ns.Session.Rate()
-    if ns.Level() >= ns.MaxLevel() then
-        frame.rate:SetText("Maximum level reached")
-    elseif rate then
-        frame.rate:SetText(("%s%s|r XP/h  -  level in %s%s|r"):format(hex, ns.Session.FormatXP(rate), hex,
-            ns.Session.FormatTime(ns.Session.ToLevel() or 0)))
-    else
-        frame.rate:SetText(("|cff888888Mobs %d-%d - XP/h shows after a minute of kills|r"):format(spot.lo, spot.hi))
+    local keys = {}
+    if ns.Level() < ns.MaxLevel() then
+        for _, v in ipairs(T.VALUES) do
+            if DB().show[v[1]] then keys[#keys + 1] = v end
+        end
     end
+    local mini = DB().mini
+    frame.size:ClearAllPoints()
+    frame.size.text:SetText(mini and "+" or "-")
+    frame.name:SetShown(not mini)
+    frame.where:SetShown(not mini)
+    frame.line:SetShown(mini)
+    frame.close:SetShown(not mini and spot ~= nil)
+    frame.nxt:SetShown(not mini and spot ~= nil)
+    for i, row in ipairs(frame.rows) do
+        row.l:SetShown(not mini and i <= #keys)
+        row.r:SetShown(not mini and i <= #keys)
+    end
+    if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
     frame:Show()
     if not ticker then ticker = C_Timer.NewTicker(1, T.Update) end
 end

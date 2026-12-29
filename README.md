@@ -2,10 +2,11 @@
 
 Level by grinding in **WoW Forever**: the addon knows your level and faction, shows the best mob camps for you, sets a waypoint to the exact place and always has alternatives ready.
 
-- **Spots:** 221 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
-- **Go there:** map waypoint and a small tracker with distance, XP per hour and time to the next level. **>** on the tracker takes the next alternative when a camp is taken.
+- **Spots:** 217 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
+- **Go there:** map waypoint and a small tracker with the distance and your values. **>** on the tracker takes the next alternative when a camp is taken.
+- **Tracker values:** choose what you want to see: XP per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
-- **Filters:** AoE, Hyperspawn, Cloth, Skinning, + Elites. Sort by best or nearest.
+- **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
 - **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus.
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).
 - **Level-up:** a chat line tells you when another spot has become better.
@@ -22,13 +23,17 @@ Extract the ZIP to `World of Warcraft/_forever_/Interface/AddOns/`, so that `Add
 - Spawns, mob levels and flight masters: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever data). A spot is the middle of a camp, mobs within 60 yards count.
 - Respawn times: [cmangos classic-db](https://github.com/cmangos/classic-db).
 - Hyperspawn and "fast respawn" reports, place names: public WoW Forever guides (timesaver.gg, rankedboost.com, theforeverguides.com, pixelnitro.com, nohitjerome.com) and Blizzard's hotfix notes.
-- Spots marked **Player tip** were named in a WoW Forever video or in its comments, two of them below [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA).
+- Spots marked **Video**: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.
 
 ## Good to know
 
 - Levels and respawn times are Classic values. WoW Forever changed some of them, so the order of the list is an estimate; your measured XP per hour is the real number.
 - Riverglades is missing in the spawn data. Its spots are marked **Position approx.** and come from player sightings.
 - Hyperspawns are player reports. Blizzard changes respawns with hotfixes.
+
+## Planned
+
+- Show the quests that want exactly the mobs of a spot, so you can take them along while grinding.
 
 ## Patch notes
 All changes are listed in [CHANGELOG.md](CHANGELOG.md).

@@ -34,7 +34,8 @@ end
 -- Tags of a spot as short coloured words
 -------------------------------------------------------------------------------
 local TAGS = {
-    { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Player tip", "ff5a5a" },
+    { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Video", "ff5a5a" },
+    { "tip", "Player tip", "ff8080" },
     { "group", "Elites - group", "ff5050" }, { "slowed", "Slowed", "999999" }, { "aoe", "AoE", "69ccf0" },
     { "gold", "Gold", "ffd200" }, { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "c79c6e" },
     { "approx", "Position approx.", "999999" },
@@ -139,6 +140,7 @@ local function BuildSpots(page)
         { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 92 },
         { "Cloth", "cloth", "Only camps of humanoids.", 56 },
         { "Skinning", "skin", "Only camps of beasts.", 74 },
+        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments.", 50 },
         { "+ Elites", "group", "Also show camps of elites. These are for groups.", 74 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
@@ -322,7 +324,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 250)
+        col:SetSize(452, 400)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -347,18 +349,33 @@ local function BuildOptions(page)
     a.Head("Tracker")
     a.Check("Show the tracker while a spot is active", function() return ns.db.tracker.enabled end,
         function(v) ns.db.tracker.enabled = v; ns.Tracker.Update() end,
-        "Small frame with distance, XP an hour and time to the next level. Right-click on it opens this window.")
+        "Small frame with distance and the values you choose below. Right-click on it opens this window.")
+    a.Check("Also without an active spot", function() return ns.db.tracker.always end,
+        function(v) ns.db.tracker.always = v; ns.Tracker.Update() end, "Shows your values wherever you grind.")
+    a.Check("Small version: one line with your values", function() return ns.db.tracker.mini end,
+        function(v) ns.db.tracker.mini = v; ns.Tracker.Update() end, "The - and + on the tracker switch it as well.")
     a.Check("Lock its position", function() return ns.db.tracker.locked end,
         function(v) ns.db.tracker.locked = v end, "The tracker can't be dragged any more.")
     a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
-    a.Head("Measuring")
-    a.Button("Restart XP/h", 120, function() ns.Session.Reset(); ns.Print("XP per hour starts again.") end,
+    a.Head("Values on the tracker")
+    local TIPS = {
+        rate = "Measured from your kills. Shows after a minute.",
+        time = "At your current XP per hour.",
+        kills = "How many mobs are left at the XP of your last 10 kills.",
+        xpkill = "Average of your last 10 kills, rested bonus included.",
+    }
+    for _, v in ipairs(ns.Tracker.VALUES) do
+        a.Check(v[2], function() return ns.db.tracker.show[v[1]] end,
+            function(on) ns.db.tracker.show[v[1]] = on; ns.Tracker.Update() end, TIPS[v[1]])
+    end
+    local c = Column(468)
+    c.Head("Measuring")
+    c.Button("Restart XP/h", 120, function() ns.Session.Reset(); ns.Print("XP per hour starts again.") end,
         "Starts the XP per hour of this session again. The values saved for each spot stay.")
-    a.Button("Delete values of all spots", 180, function()
+    c.Button("Delete values of all spots", 180, function()
         W.Dialog({ title = "Delete measured values", text = "Delete the XP per hour you measured at every spot on this character?",
             ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })
     end, "Deletes the XP per hour measured at each spot on this character.")
-    local c = Column(468)
     c.Head("General")
     c.Check("Tell me when a level-up makes another spot better", function() return ns.db.levelUp end,
         function(v) ns.db.levelUp = v end, "One line in the chat, only while a spot is active and only when the other one is clearly better.")

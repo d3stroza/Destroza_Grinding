@@ -5,10 +5,13 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { aoe = false, hyper = false, cloth = false, skin = false, group = false }, -- group: also show elite spots
+    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false }, -- group: also show elite spots
     sort = "Best",              -- "Best" or "Nearest"
     levelUp = true,             -- chat hint when a level-up makes another spot better
-    tracker = { enabled = true, locked = false }, -- small frame while a spot is active (pos = where moved to)
+    -- small frame while a spot is active (pos = where moved to); mini = one line,
+    -- always = also without an active spot, show = which values (Tracker.lua)
+    tracker = { enabled = true, locked = false, mini = false, always = false,
+        show = { rate = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },

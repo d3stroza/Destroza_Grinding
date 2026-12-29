@@ -34,8 +34,10 @@ end
 function E.Score(spot, level)
     local t = spot.tags or {}
     local kills = spot.kph and spot.kph > 0 and spot.kph or 150
-    local bonus = t.video and 1.25 or (t.hyper or t.fast) and 1.15 or t.slowed and 0.8 or 1
+    local bonus = t.video and 1.25 or (t.hyper or t.fast or t.tip) and 1.15 or t.slowed and 0.8 or 1
     if spot.custom then bonus = 1.25 end
+    -- a good name does not help a camp you have outgrown
+    if bonus > 1 and spot.avg < level - 5 then bonus = 1 end
     return MobValue(level, spot.avg) * KILL_CAP * (1 - math.exp(-kills / KILL_CAP)) * bonus
 end
 
@@ -53,6 +55,7 @@ local function Allowed(spot, side, f)
     if t.group and not f.group then return false end
     if f.aoe and not t.aoe then return false end
     if f.hyper and not (t.hyper or t.fast) then return false end
+    if f.video and not (t.video or t.tip) then return false end
     if f.cloth and not t.cloth then return false end
     if f.skin and not t.skin then return false end
     return true

@@ -12,6 +12,7 @@ local NEAR = 250                -- yards around a spot that count as "at the spo
 
 local cur = { xp = 0, time = 0, kills = 0 }
 local lastKill, lastSpot
+local recent, RECENT = {}, 10   -- XP of the last kills, for "kills to level"
 
 -- Patterns from the client's own strings, so it works in every language
 -- (same way as XP per Pull in Destroza QoL).
@@ -63,6 +64,8 @@ end
 
 function S.OnKill(xp, now)
     now = now or GetTime()
+    recent[#recent + 1] = xp
+    if #recent > RECENT then table.remove(recent, 1) end
     local spot = SpotHere()
     local dt = lastKill and now - lastKill
     -- the first kill after a break only starts the clock
@@ -83,6 +86,7 @@ end
 function S.Reset()
     cur.xp, cur.time, cur.kills = 0, 0, 0
     lastKill, lastSpot = nil, nil
+    wipe(recent)
     ns.Refresh()
 end
 
@@ -92,11 +96,29 @@ function S.Rate()
     return cur.xp / cur.time * 3600, cur.kills / cur.time * 3600
 end
 
+-- Average XP of your last kills (rested bonus included), nil before the first
+function S.XPPerKill()
+    if #recent == 0 then return nil end
+    local sum = 0
+    for _, xp in ipairs(recent) do sum = sum + xp end
+    return sum / #recent
+end
+
+function S.XPLeft()
+    return math.max(0, (UnitXPMax("player") or 0) - (UnitXP("player") or 0))
+end
+
+-- Kills to the next level at the XP of your last kills
+function S.KillsToLevel()
+    local per = S.XPPerKill()
+    return per and math.ceil(S.XPLeft() / per) or nil
+end
+
 -- Seconds to the next level at the current rate
 function S.ToLevel()
     local rate = S.Rate()
     if not rate or rate <= 0 then return nil end
-    return math.max(0, (UnitXPMax("player") or 0) - (UnitXP("player") or 0)) / rate * 3600
+    return S.XPLeft() / rate * 3600
 end
 
 -- Measured XP an hour at a spot without rested bonus, kills an hour, level
