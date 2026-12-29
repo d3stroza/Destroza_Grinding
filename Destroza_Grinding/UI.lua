@@ -473,8 +473,8 @@ local function BuildOptions(page)
     end
     local c = Column(468)
     c.Head("Measuring")
-    c.Button("Restart measuring", 130, function() ns.Session.Reset(); ns.Print("XP and gold per hour start again.") end,
-        "Starts the XP and gold per hour of this session again. The values saved for each spot stay.")
+    c.Button("Restart measuring", 130, ns.Session.Restart,
+        "Starts all measured values of this session again, same as the round arrow on the tracker. The values saved for each spot stay.")
     c.Button("Delete values of all spots", 180, function()
         W.Dialog({ title = "Delete measured values", text = "Delete the XP and gold per hour you measured at every spot on this character?",
             ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })

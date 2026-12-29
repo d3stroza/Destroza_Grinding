@@ -98,11 +98,22 @@ local function Build()
         T.Update()
         ns.Refresh()
     end)
+    -- left of the others, so it is not hit by accident
+    local reset = Mini("", { "Restart measuring", "Starts XP, gold and kills per hour and the times and kills to level again. The values saved for each spot stay." },
+        function() ns.Session.Restart() end)
+    reset:SetPoint("RIGHT", size, "LEFT", 0, 0)
+    local icon = reset:CreateTexture(nil, "ARTWORK")
+    icon:SetSize(13, 13)
+    icon:SetPoint("CENTER")
+    icon:SetTexture("Interface\\AddOns\\Destroza_Grinding\\Media\\reset")
+    icon:SetAlpha(0.6)
+    reset:HookScript("OnEnter", function() icon:SetAlpha(1) end)
+    reset:HookScript("OnLeave", function() icon:SetAlpha(0.6) end)
     frame.close, frame.nxt, frame.size = close, nxt, size
 
     frame.name = W.Text(frame, 12, 1)
     frame.name:SetPoint("TOPLEFT", 10, -8)
-    frame.name:SetPoint("RIGHT", size, "LEFT", -4, 0)
+    frame.name:SetPoint("RIGHT", reset, "LEFT", -4, 0)
     frame.where = W.Text(frame, 11, 0.7)
     frame.where:SetPoint("TOPLEFT", 10, -28)
     frame.where:SetPoint("RIGHT", -8, 0)
@@ -121,7 +132,7 @@ local function DrawMini(hex, keys)
     end
     frame.line:SetText(#parts > 0 and table.concat(parts, "  |cff666666-|r  ") or "|cff888888No values chosen (Options)|r")
     -- in steps, so that the frame does not twitch with every digit
-    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 38) / 10) * 10, 24)
+    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 56) / 10) * 10, 24)
     frame.size:SetPoint("RIGHT", -4, 0)
 end
 

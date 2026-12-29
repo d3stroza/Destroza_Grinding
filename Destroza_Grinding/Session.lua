@@ -98,6 +98,12 @@ function S.Reset()
     ns.Refresh()
 end
 
+-- The restart buttons (tracker and options)
+function S.Restart()
+    S.Reset()
+    ns.Print("Measuring starts again. The values saved for each spot stay.")
+end
+
 -- XP an hour of this session, kills an hour (nil in the first minute)
 function S.Rate()
     if cur.time < 60 then return nil end

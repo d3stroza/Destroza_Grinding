@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.5.0
+- New: round arrow on the tracker (large and small version) restarts all measured values at once: XP, gold and kills per hour, XP per kill, time and kills to level. The values saved for each spot stay.
+
 ## v1.4.0
 - New: gold per hour, measured from the money and items you loot, over the same time as the XP per hour. On the tracker (can be switched off in Options) and saved for each spot.
 - New option: prices from the auction house (default, last scan of Naowh Forever or Auctionator, minus the 5% cut) or from the vendor. Changing it also converts what you have measured.
