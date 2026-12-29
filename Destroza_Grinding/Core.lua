@@ -1,0 +1,120 @@
+-- Destroza Grinding - Core: saved variables, startup, level-ups
+local ADDON, ns = ...
+
+ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
+ns.MIN_LEVEL = 5
+
+local DEFAULTS = {
+    filters = { aoe = false, hyper = false, cloth = false, skin = false, group = false }, -- group: also show elite spots
+    sort = "Best",              -- "Best" or "Nearest"
+    levelUp = true,             -- chat hint when a level-up makes another spot better
+    tracker = { enabled = true, locked = false }, -- small frame while a spot is active (pos = where moved to)
+    openMap = false,            -- "Go there" also opens the world map
+    custom = {},                -- own spots (account data, not part of the profiles)
+    minimap = { hide = false, minimapPos = 215 },
+    page = "spots",
+}
+
+local function Fill(dst, src)
+    for k, v in pairs(src) do
+        if type(v) == "table" then
+            if type(dst[k]) ~= "table" then dst[k] = {} end
+            Fill(dst[k], v)
+        elseif dst[k] == nil then
+            dst[k] = v
+        end
+    end
+end
+
+function ns.Print(msg) print(ns.PREFIX .. msg) end
+
+-------------------------------------------------------------------------------
+-- The character
+-------------------------------------------------------------------------------
+function ns.Level() return ns.levelNow or UnitLevel("player") or 1 end
+
+function ns.MaxLevel()
+    return (GetMaxPlayerLevel and GetMaxPlayerLevel()) or 60
+end
+
+-- "A", "H" or nil (a character that has not chosen a side yet)
+function ns.Side()
+    local f = UnitFactionGroup("player")
+    return f == "Alliance" and "A" or f == "Horde" and "H" or nil
+end
+
+function ns.ZoneName(map)
+    local info = C_Map.GetMapInfo and C_Map.GetMapInfo(map)
+    local z = ns.ZONES[map]
+    return (info and info.name) or (z and z[1]) or "?"
+end
+
+-------------------------------------------------------------------------------
+-- Startup
+-------------------------------------------------------------------------------
+local function OnLevelUp(level)
+    ns.levelNow = level         -- UnitLevel can lag behind the event
+    C_Timer.After(1, function()
+        ns.levelNow = nil
+        ns.Refresh()
+        if not ns.db.levelUp or level < ns.MIN_LEVEL or level >= ns.MaxLevel() then return end
+        local active = ns.ActiveSpot()
+        if not active then return end
+        local best = ns.Engine.Rank()[1]
+        if not best or best.spot.id == active.id then return end
+        -- only when it is clearly better: moving costs time
+        if ns.Engine.Score(active, level) < best.score * 0.7 then
+            ns.Print(("Level %d - %s is getting weak. Better now: |cffffffff%s|r (%s, mobs %d-%d). Click the arrow on the tracker or type /dgrind go."):format(
+                level, active.name, best.spot.name, ns.ZoneName(best.spot.map), best.spot.lo, best.spot.hi))
+        end
+    end)
+end
+
+function ns.Refresh()
+    if ns.RefreshWindow then ns.RefreshWindow() end
+    if ns.Tracker then ns.Tracker.Update() end
+end
+
+local f = CreateFrame("Frame")
+f:RegisterEvent("ADDON_LOADED")
+f:RegisterEvent("PLAYER_LOGIN")
+f:SetScript("OnEvent", function(self, event, arg1)
+    if event == "ADDON_LOADED" and arg1 == ADDON then
+        Destroza_GrindingDB = Destroza_GrindingDB or {}
+        DestrozaProfiles.Init({
+            id = "grinding", title = "Destroza Grinding", addon = ADDON,
+            keys = { "filters", "sort", "levelUp", "tracker", "openMap", "minimap" },
+        }, Destroza_GrindingDB)
+        Fill(Destroza_GrindingDB, DEFAULTS)
+        ns.db = Destroza_GrindingDB
+        Destroza_GrindingCharDB = Destroza_GrindingCharDB or {}
+        ns.cdb = Destroza_GrindingCharDB
+        ns.cdb.stats = ns.cdb.stats or {}
+        self:UnregisterEvent("ADDON_LOADED")
+    elseif event == "PLAYER_LOGIN" then
+        self:UnregisterEvent("PLAYER_LOGIN")
+        self:RegisterEvent("PLAYER_LEVEL_UP")
+        -- every module starts on its own: one that fails can't stop the rest
+        for _, m in ipairs({ { "Session", ns.Session.Init }, { "Tracker", ns.Tracker.Init }, { "Minimap", ns.InitMinimap } }) do
+            local ok, err = pcall(m[2])
+            if not ok then
+                ns.Print(m[1] .. " could not start - please send this to the author:")
+                print("|cffff5555" .. tostring(err) .. "|r")
+            end
+        end
+    elseif event == "PLAYER_LEVEL_UP" then
+        OnLevelUp(tonumber(arg1) or ns.Level())
+    end
+end)
+
+SLASH_DESTROZAGRINDING1 = "/dgrind"
+SLASH_DESTROZAGRINDING2 = "/grinding"
+SlashCmdList.DESTROZAGRINDING = function(msg)
+    msg = (msg or ""):lower():match("^%s*(.-)%s*$")
+    if msg == "go" then ns.GoBest()
+    elseif msg == "next" then ns.GoNext()
+    elseif msg == "stop" then ns.Stop()
+    elseif msg == "help" then
+        ns.Print("/dgrind - window, /dgrind go - best spot, /dgrind next - next alternative, /dgrind stop - end the current spot")
+    else ns.Toggle() end
+end

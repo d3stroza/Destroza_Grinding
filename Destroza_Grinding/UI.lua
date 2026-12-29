@@ -1,0 +1,462 @@
+-- Destroza Grinding - main window (EllesmereUI look): Spots | Options | Profiles
+local ADDON, ns = ...
+local W = ns.W
+
+local WIN_W, WIN_H = 940, 650
+local LIST_W, ROW_H = 440, 46
+local TABS = { { "spots", "Spots" }, { "options", "Options" }, { "profiles", "Profiles" } }
+
+local frame
+local pages, tabs = {}, {}
+local viewLevel                 -- nil = your own level
+local selected                  -- the spot shown on the right
+local spotsPage
+
+local function Hex()
+    local r, g, b = W.Accent()
+    return ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
+end
+
+local function ShowPage()
+    if not pages[ns.db.page] then ns.db.page = "spots" end
+    local r, g, b = W.Accent()
+    for key, p in pairs(pages) do
+        local on = ns.db.page == key
+        p:SetShown(on)
+        tabs[key].text:SetTextColor(1, 1, 1, on and 1 or 0.6)
+        tabs[key].under:SetColorTexture(r, g, b, 1)
+        tabs[key].under:SetShown(on)
+        if on and p.Refresh then p:Refresh() end
+    end
+end
+
+-------------------------------------------------------------------------------
+-- Tags of a spot as short coloured words
+-------------------------------------------------------------------------------
+local TAGS = {
+    { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Player tip", "ff5a5a" },
+    { "group", "Elites - group", "ff5050" }, { "slowed", "Slowed", "999999" }, { "aoe", "AoE", "69ccf0" },
+    { "gold", "Gold", "ffd200" }, { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "c79c6e" },
+    { "approx", "Position approx.", "999999" },
+}
+local function TagText(spot, max)
+    local out = {}
+    if spot.custom then out[1] = "|cffa0a0ffOwn spot|r" end
+    for _, t in ipairs(TAGS) do
+        if spot.tags[t[1]] and #out < max then out[#out + 1] = "|cff" .. t[3] .. t[2] .. "|r" end
+    end
+    return table.concat(out, "  ")
+end
+
+-------------------------------------------------------------------------------
+-- Spots page
+-------------------------------------------------------------------------------
+local function MakeRow(parent, i, onClick)
+    local row = CreateFrame("Button", nil, parent)
+    row:SetHeight(ROW_H - 4)
+    row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+    row:SetPoint("RIGHT", -8, 0)
+    W.Skin(row, 0.35, 0.06, 0, 0, 0)
+    row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+    row.hl:SetAllPoints()
+    row.hl:SetColorTexture(1, 1, 1, 0.05)
+    row.hl:Hide()
+    row.rank = W.Text(row, 13, 0.5)
+    row.rank:SetPoint("LEFT", 0, 0)
+    row.rank:SetWidth(32)
+    row.rank:SetJustifyH("CENTER")
+    row.right = W.Text(row, 10, 0.6)
+    row.right:SetPoint("BOTTOMRIGHT", -8, 7)
+    row.right:SetJustifyH("RIGHT")
+    row.lv = W.Text(row, 12, 0.95)
+    row.lv:SetPoint("TOPRIGHT", -8, -7)
+    row.lv:SetJustifyH("RIGHT")
+    row.name = W.Text(row, 12, 1)
+    row.name:SetPoint("TOPLEFT", 34, -7)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
+    row.sub = W.Text(row, 10, 0.6)
+    row.sub:SetPoint("BOTTOMLEFT", 34, 7)
+    row.sub:SetPoint("RIGHT", row, "RIGHT", -104, 0)
+    row:SetScript("OnEnter", function(self) self.hl:Show() end)
+    row:SetScript("OnLeave", function(self) self.hl:Hide() end)
+    row:SetScript("OnClick", function(self) onClick(self.spot) end)
+    row:SetScript("OnDoubleClick", function(self) ns.Go(self.spot) end)
+    return row
+end
+
+-- A small on/off button for the filters
+local function FilterButton(parent, label, key, tip, w)
+    local b = W.Button(parent, label, w, 20, function()
+        ns.db.filters[key] = not ns.db.filters[key]
+        selected = nil
+        ns.Refresh()
+    end, tip)
+    function b:Paint()
+        local on = ns.db.filters[key]
+        local r, g, bl = W.Accent()
+        if on then W.SetBorder(self, r, g, bl, 0.9) else W.SetBorder(self, 1, 1, 1, 0.15) end
+        self.text:SetTextColor(on and r or 1, on and g or 1, on and bl or 1, on and 1 or 0.6)
+    end
+    b:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
+    return b
+end
+
+local function BuildSpots(page)
+    spotsPage = page
+    -- line 1: level
+    local lvLabel = W.Text(page, 12, 0.6)
+    lvLabel:SetPoint("TOPLEFT", 14, -16)
+    lvLabel:SetText("Level")
+    local function Step(n)
+        viewLevel = math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, (viewLevel or ns.Level()) + n))
+        if viewLevel == ns.Level() then viewLevel = nil end
+        selected = nil
+        page:Refresh()
+    end
+    local minus = W.Button(page, "-", 24, 22, function() Step(-1) end, "Look at a lower level.")
+    minus:SetPoint("TOPLEFT", 56, -11)
+    local lv = W.Text(page, 15, 1)
+    lv:SetPoint("LEFT", minus, "RIGHT", 0, 0)
+    lv:SetWidth(40)
+    lv:SetJustifyH("CENTER")
+    local plus = W.Button(page, "+", 24, 22, function() Step(1) end, "Plan ahead: what comes at the next levels?")
+    plus:SetPoint("LEFT", minus, "RIGHT", 40, 0)
+    local mine = W.Button(page, "My level", 70, 22, function() viewLevel, selected = nil, nil; page:Refresh() end,
+        "Back to your current level. The list then follows your level-ups by itself.")
+    mine:SetPoint("LEFT", plus, "RIGHT", 8, 0)
+    local who = W.Text(page, 11, 0.6)
+    who:SetPoint("LEFT", mine, "RIGHT", 10, 0)
+
+    local sort = W.Dropdown(page, 100, function() return { "Best", "Nearest" } end,
+        function() return ns.db.sort end,
+        function(v) ns.db.sort = v; selected = nil; ns.Refresh() end)
+    sort:SetPoint("TOPRIGHT", page, "TOPLEFT", LIST_W + 6, -11)
+
+    -- line 2: filters
+    local filters, x = {}, 14
+    for _, f in ipairs({
+        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 48 },
+        { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 92 },
+        { "Cloth", "cloth", "Only camps of humanoids.", 56 },
+        { "Skinning", "skin", "Only camps of beasts.", 74 },
+        { "+ Elites", "group", "Also show camps of elites. These are for groups.", 74 },
+    }) do
+        local b = FilterButton(page, f[1], f[2], f[3], f[4])
+        b:SetPoint("TOPLEFT", x, -42)
+        x = x + f[4] + 6
+        filters[#filters + 1] = b
+    end
+
+    -- the list
+    local holder = CreateFrame("Frame", nil, page)
+    holder:SetPoint("TOPLEFT", 14, -72)
+    holder:SetPoint("BOTTOMLEFT", 14, 14)
+    holder:SetWidth(LIST_W - 8)
+    local content = W.ScrollPage(holder)
+    local rows = {}
+    local empty = W.Text(holder, 12, 0.6)
+    empty:SetPoint("TOPLEFT", 4, -20)
+    empty:SetWidth(LIST_W - 40)
+    empty:SetWordWrap(true)
+
+    -- right side: map and details
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPLEFT", LIST_W + 18, -11)
+    right:SetPoint("BOTTOMRIGHT", -14, 14)
+    local mapW = WIN_W - LIST_W - 18 - 14
+    local map = ns.MapView.Create(right, mapW)
+    map:SetPoint("TOPLEFT")
+    map.onPick = function(s) selected = s; page:Refresh() end
+
+    local name = W.Text(right, 15, 1)
+    name:SetPoint("TOPLEFT", map, "BOTTOMLEFT", 0, -12)
+    name:SetWidth(mapW - 90)
+    local fit = W.Text(right, 11, 1)
+    fit:SetPoint("TOPRIGHT", map, "BOTTOMRIGHT", 0, -15)
+    fit:SetJustifyH("RIGHT")
+    local place = W.Text(right, 11, 0.75)
+    place:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
+    place:SetWidth(mapW)
+    local info = W.Text(right, 11, 0.85)
+    info:SetPoint("TOPLEFT", place, "BOTTOMLEFT", 0, -8)
+    info:SetWidth(mapW)
+    info:SetWordWrap(true)
+    info:SetJustifyV("TOP")
+    if info.SetSpacing then info:SetSpacing(3) end
+
+    local go = W.Button(right, "Go there", 110, 26, function() if selected then ns.Go(selected) end end,
+        "Sets the map waypoint and shows the small tracker with distance, XP an hour and time to level.")
+    go:SetPoint("BOTTOMLEFT")
+    local onMap = W.Button(right, "World map", 90, 26, function() if selected then ns.ShowOnMap(selected) end end,
+        "Opens the world map at this spot.")
+    onMap:SetPoint("LEFT", go, "RIGHT", 6, 0)
+    local stop = W.Button(right, "Stop", 60, 26, function() ns.Stop() end, "Ends the active spot and removes the waypoint.")
+    stop:SetPoint("LEFT", onMap, "RIGHT", 6, 0)
+    local add = W.Button(right, "+ Save my place", 120, 26, function()
+        W.Dialog({ title = "Save this place as your own spot",
+            text = "Target one of the mobs first: its level and name are taken over. The spot is then part of the list on all your characters.",
+            input = "", ok = "Save",
+            onOk = function(t) selected = ns.AddSpotHere(t) or selected; ns.RefreshWindow() end })
+    end, "Found a good camp yourself? Save where you are standing.")
+    add:SetPoint("BOTTOMRIGHT")
+    local del = W.Button(right, "Delete", 60, 26, function()
+        local s = selected
+        if s and s.custom then
+            W.Dialog({ title = "Delete your spot", text = ("Delete \"%s\"?"):format(s.name), ok = "Delete",
+                onOk = function() selected = nil; ns.RemoveSpot(s) end })
+        end
+    end, "Deletes this spot of yours.")
+    del:SetPoint("RIGHT", add, "LEFT", -6, 0)
+
+    local function Detail(level, inZone)
+        local s = selected
+        for _, w in ipairs({ name, fit, place, info, go, onMap }) do w:SetShown(s ~= nil) end
+        del:SetShown(s ~= nil and s.custom == true)
+        stop:SetShown(ns.cdb.active ~= nil)
+        map:SetShown(s ~= nil)
+        if not s then return end
+        map:Show_(s.map, inZone, s)
+        local hex = Hex()
+        name:SetText(s.name)
+        local kind, text = ns.Engine.Fit(s, level)
+        fit:SetText((kind == "good" and hex or kind == "hard" and "|cffff7040" or "|cffaaaaaa") .. text .. "|r")
+        place:SetText(("%s  |cffffffff%.1f, %.1f|r   %s"):format(ns.ZoneName(s.map), s.x, s.y,
+            ns.FormatDistance(ns.Distance(s))))
+        local L = {}
+        L[#L + 1] = ("Mobs |cffffffff%d-%d|r: %s"):format(s.lo, s.hi, #s.mobs > 0 and table.concat(s.mobs, ", ") or "?")
+        if s.n > 0 then
+            L[#L + 1] = ("|cffffffff%d|r mobs within 60 yards, respawn about |cffffffff%s|r (Classic value)"):format(s.n,
+                s.resp >= 120 and ("%.1f min"):format(s.resp / 60) or s.resp .. " s")
+        end
+        local tags = TagText(s, 9)
+        if tags ~= "" then L[#L + 1] = tags end
+        local rate, kills, at = ns.Session.SpotRate(s)
+        if rate then
+            L[#L + 1] = ("%sYou measured %s XP/h|r here (%d kills/h, level %d, without rested bonus)"):format(hex,
+                ns.Session.FormatXP(rate), math.floor(kills + 0.5), at or 0)
+        end
+        local f, d = ns.Engine.Flight(s)
+        if f then
+            L[#L + 1] = ("Flight master: |cffffffff%s|r %.1f, %.1f%s"):format(f.name, f.x, f.y,
+                d and (" (%s from the spot)"):format(d < 1000 and ("%d yd"):format(d) or ("%.1fk yd"):format(d / 1000)) or "")
+        elseif not s.custom and s.map ~= 2548 then
+            L[#L + 1] = "|cffaaaaaaNo known flight master of your side in this zone.|r"
+        end
+        if s.note then L[#L + 1] = "|cffffd200" .. s.note .. "|r" end
+        info:SetText(table.concat(L, "\n"))
+    end
+
+    function page:Refresh()
+        local own = ns.Level()
+        local level = viewLevel or own
+        local side = ns.Side()
+        lv:SetText(tostring(level))
+        who:SetText(side == "A" and "|cff4a9effAlliance|r" or side == "H" and "|cffff4a4aHorde|r" or "No faction yet")
+        mine:SetAlpha(viewLevel and 1 or 0.4)
+        sort:Update()
+        for _, b in ipairs(filters) do b:Paint() end
+
+        local list = {}
+        if level < ns.MIN_LEVEL then
+            empty:SetText(("Do the first quests of your starting zone up to level %d. Grinding pays off after that - use + to look ahead."):format(ns.MIN_LEVEL))
+        elseif level >= ns.MaxLevel() then
+            empty:SetText("You are at the maximum level. Use - to look at the spots of lower levels.")
+        else
+            list = ns.Engine.Rank(level)
+            empty:SetText("No spot fits these filters. Switch some off.")
+        end
+        empty:SetShown(#list == 0)
+
+        local inList, zone = false, {}
+        for i, e in ipairs(list) do
+            zone[i] = e.spot
+            if e.spot == selected then inList = true end
+        end
+        if not inList then selected = list[1] and list[1].spot end
+
+        local hex = Hex()
+        local r, g, b = W.Accent()
+        for i, e in ipairs(list) do
+            local row = rows[i]
+            if not row then
+                row = MakeRow(content, i, function(s) selected = s; page:Refresh() end)
+                rows[i] = row
+            end
+            local s = e.spot
+            row.spot = s
+            row.rank:SetText(e.pct >= 0.999 and hex .. "1|r" or tostring(i))
+            row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
+            row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
+            local tags = TagText(s, 2)
+            row.sub:SetText(ns.ZoneName(s.map) .. (tags ~= "" and "   " .. tags or ""))
+            local rate = ns.Session.SpotRate(s)
+            row.right:SetText(rate and hex .. ns.Session.FormatXP(rate) .. " XP/h|r" or ns.FormatDistance(e.dist, e.why))
+            if s == selected then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
+            row:Show()
+        end
+        for i = #list + 1, #rows do rows[i]:Hide() end
+        content:SetHeight(math.max(1, #list * ROW_H))
+        holder.ScrollPaint()
+        Detail(level, zone)
+    end
+
+    -- your arrow on the map and the distance follow you while the window is open
+    local wait = 0
+    page:SetScript("OnUpdate", function(_, dt)
+        wait = wait + dt
+        if wait < 0.5 then return end
+        wait = 0
+        if selected then
+            map:UpdateMe()
+            place:SetText(("%s  |cffffffff%.1f, %.1f|r   %s"):format(ns.ZoneName(selected.map), selected.x, selected.y,
+                ns.FormatDistance(ns.Distance(selected))))
+        end
+    end)
+end
+
+-------------------------------------------------------------------------------
+-- Options page
+-------------------------------------------------------------------------------
+local function BuildOptions(page)
+    local checks = {}
+    local function Column(x)
+        local col = CreateFrame("Frame", nil, page)
+        col:SetPoint("TOPLEFT", x, -8)
+        col:SetSize(452, 250)
+        W.Skin(col, 0.25, 0.06, 0, 0, 0)
+        local y = -12
+        local C = {}
+        function C.Head(text) if y < -20 then y = y - 12 end
+            local s = W.Section(col, text); s:SetPoint("TOPLEFT", 12, y); y = y - 20 end
+        function C.Check(label, get, set, tip)
+            local c = W.Check(col, label, get, set, tip)
+            c:SetPoint("TOPLEFT", 12, y)
+            c:SetPoint("RIGHT", col, "RIGHT", -12, 0)
+            y = y - W.CHECK_ROW
+            checks[#checks + 1] = c
+        end
+        function C.Button(label, w, onClick, tip)
+            y = y - 4
+            local b = W.Button(col, label, w, 22, onClick, tip)
+            b:SetPoint("TOPLEFT", 12, y)
+            y = y - 28
+        end
+        return C
+    end
+    local a = Column(8)
+    a.Head("Tracker")
+    a.Check("Show the tracker while a spot is active", function() return ns.db.tracker.enabled end,
+        function(v) ns.db.tracker.enabled = v; ns.Tracker.Update() end,
+        "Small frame with distance, XP an hour and time to the next level. Right-click on it opens this window.")
+    a.Check("Lock its position", function() return ns.db.tracker.locked end,
+        function(v) ns.db.tracker.locked = v end, "The tracker can't be dragged any more.")
+    a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
+    a.Head("Measuring")
+    a.Button("Restart XP/h", 120, function() ns.Session.Reset(); ns.Print("XP per hour starts again.") end,
+        "Starts the XP per hour of this session again. The values saved for each spot stay.")
+    a.Button("Delete values of all spots", 180, function()
+        W.Dialog({ title = "Delete measured values", text = "Delete the XP per hour you measured at every spot on this character?",
+            ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })
+    end, "Deletes the XP per hour measured at each spot on this character.")
+    local c = Column(468)
+    c.Head("General")
+    c.Check("Tell me when a level-up makes another spot better", function() return ns.db.levelUp end,
+        function(v) ns.db.levelUp = v end, "One line in the chat, only while a spot is active and only when the other one is clearly better.")
+    c.Check("\"Go there\" also opens the world map", function() return ns.db.openMap end,
+        function(v) ns.db.openMap = v end)
+    c.Check("Minimap button", function() return not ns.db.minimap.hide end,
+        function(v) ns.db.minimap.hide = not v; ns.UpdateMinimapButton() end, "Without it: /dgrind opens the window.")
+    function page:Refresh() W.UpdateAll(checks) end
+end
+
+-------------------------------------------------------------------------------
+-- Window
+-------------------------------------------------------------------------------
+local function Build()
+    frame = CreateFrame("Frame", "Destroza_GrindingFrame", UIParent)
+    ns.frame = frame
+    frame:SetSize(WIN_W, WIN_H)
+    frame:SetPoint("CENTER")
+    frame:SetFrameStrata("HIGH")
+    frame:SetToplevel(true)
+    frame:SetClampedToScreen(true)
+    frame:EnableMouse(true)
+    frame:SetMovable(true)
+    frame:RegisterForDrag("LeftButton")
+    frame:SetScript("OnDragStart", frame.StartMoving)
+    frame:SetScript("OnDragStop", frame.StopMovingOrSizing)
+    W.Skin(frame, 0.96, 0.08)
+    tinsert(UISpecialFrames, frame:GetName())
+
+    local title = W.Text(frame, 14, 1)
+    title:SetPoint("TOPLEFT", 14, -12)
+    title:SetText(Hex() .. "Destroza|r Grinding")
+
+    local x = 170
+    for _, t in ipairs(TABS) do
+        local key = t[1]
+        local tb = CreateFrame("Button", nil, frame)
+        tb:SetHeight(30)
+        tb:SetPoint("TOPLEFT", x, -5)
+        tb.text = W.Text(tb, 13, 1)
+        tb.text:SetPoint("CENTER")
+        tb.text:SetText(t[2])
+        tb:SetWidth(math.ceil(tb.text:GetStringWidth()) + 22)
+        tb.under = tb:CreateTexture(nil, "OVERLAY")
+        tb.under:SetPoint("BOTTOMLEFT", 10, 0)
+        tb.under:SetPoint("BOTTOMRIGHT", -10, 0)
+        tb.under:SetHeight(2)
+        tb:SetScript("OnClick", function() ns.db.page = key; ShowPage() end)
+        tabs[key] = tb
+        x = x + tb:GetWidth()
+    end
+
+    local close = CreateFrame("Button", nil, frame)
+    close:SetSize(24, 24)
+    close:SetPoint("TOPRIGHT", -6, -6)
+    close.text = W.Text(close, 16, 0.6)
+    close.text:SetPoint("CENTER")
+    close.text:SetText("x")
+    close:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1) end)
+    close:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1, 0.6) end)
+    close:SetScript("OnClick", function() frame:Hide() end)
+
+    local ver = W.Text(frame, 10, W.DIM_A)
+    ver:SetPoint("RIGHT", close, "LEFT", -8, 0)
+    ver:SetJustifyH("RIGHT")
+    ver:SetText("v" .. (((C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata)(ADDON, "Version") or "?"))
+
+    local line = frame:CreateTexture(nil, "BORDER")
+    line:SetColorTexture(1, 1, 1, 0.08)
+    line:SetPoint("TOPLEFT", 1, -38)
+    line:SetPoint("TOPRIGHT", -1, -38)
+    line:SetHeight(1)
+
+    for _, t in ipairs(TABS) do
+        local p = CreateFrame("Frame", nil, frame)
+        p:SetPoint("TOPLEFT", 0, -38)
+        p:SetPoint("BOTTOMRIGHT")
+        p:Hide()
+        pages[t[1]] = p
+    end
+    BuildSpots(pages.spots)
+    BuildOptions(pages.options)
+    if DestrozaProfiles.Embed then DestrozaProfiles.Embed(pages.profiles, "grinding") end
+
+    frame:SetScript("OnShow", ShowPage)
+    frame:Hide()
+end
+
+function ns.Toggle(page)
+    if not frame then Build() end
+    if page then
+        ns.db.page = page
+        if frame:IsShown() then ShowPage() else frame:Show() end
+        return
+    end
+    frame:SetShown(not frame:IsShown())
+end
+
+function ns.RefreshWindow()
+    if frame and frame:IsShown() then ShowPage() end
+end
