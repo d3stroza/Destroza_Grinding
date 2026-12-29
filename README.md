@@ -7,6 +7,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Tracker values:** choose what you want to see: XP per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
 - **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
+- **Points:** 0 to 100 for every spot, compared with the best one in the list. Hover for the reasons: XP per kill, kills per hour, bonuses and open quests.
 - **Quests for these mobs:** each spot lists the quests that want its mobs, with their state and drop chance. Click one for a waypoint to the quest giver.
 - **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus.
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).

@@ -52,6 +52,38 @@ end
 -------------------------------------------------------------------------------
 -- Spots page
 -------------------------------------------------------------------------------
+local function PointsHex(p)
+    return p >= 90 and "|cff40e070" or p >= 75 and "|cffb4e04c" or p >= 60 and "|cffffd200" or "|cff999999"
+end
+
+local function Percent(f) return ("%+d%%"):format(math.floor((f - 1) * 100 + 0.5)) end
+
+-- Why a spot has its points
+local function PointsTip(row)
+    local e = row.entry
+    local s, p = e.spot, e.parts
+    local tt = GameTooltip
+    local function Line(a, b) tt:AddDoubleLine(a, b, 0.8, 0.8, 0.8, 1, 1, 1) end
+    tt:SetOwner(row, "ANCHOR_RIGHT")
+    tt:AddLine(("%s - %d points"):format(s.name, e.points), 1, 1, 1)
+    tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
+    tt:AddLine(" ")
+    Line("XP per kill at your level", ("about %d"):format(p.xp + 0.5))
+    if p.ease < 1 then Line("Mobs above your level (harder)", Percent(p.ease)) end
+    Line("Kills per hour (estimate)", ("about %d"):format(p.kills + 0.5))
+    if p.bonus ~= 1 then
+        local t = s.tags
+        Line(s.custom and "Own spot" or t.video and "Named in a video" or t.hyper and "Hyperspawn"
+            or t.fast and "Fast respawn" or t.tip and "Player tip" or "Respawn slowed", Percent(p.bonus))
+    end
+    if p.quests > 0 then
+        Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), Percent(p.questBonus))
+    end
+    tt:AddLine(" ")
+    tt:AddLine("Not counted: distance and your measured XP per hour.", 0.7, 0.7, 0.7, true)
+    tt:Show()
+end
+
 local function MakeRow(parent, i, onClick)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_H - 4)
@@ -62,9 +94,13 @@ local function MakeRow(parent, i, onClick)
     row.hl:SetAllPoints()
     row.hl:SetColorTexture(1, 1, 1, 0.05)
     row.hl:Hide()
-    row.rank = W.Text(row, 13, 0.5)
-    row.rank:SetPoint("LEFT", 0, 0)
-    row.rank:SetWidth(32)
+    row.points = W.Text(row, 15, 1)
+    row.points:SetPoint("TOPLEFT", 0, -6)
+    row.points:SetWidth(42)
+    row.points:SetJustifyH("CENTER")
+    row.rank = W.Text(row, 9, 0.5)
+    row.rank:SetPoint("BOTTOMLEFT", 0, 6)
+    row.rank:SetWidth(42)
     row.rank:SetJustifyH("CENTER")
     row.right = W.Text(row, 10, 0.6)
     row.right:SetPoint("BOTTOMRIGHT", -8, 7)
@@ -73,13 +109,13 @@ local function MakeRow(parent, i, onClick)
     row.lv:SetPoint("TOPRIGHT", -8, -7)
     row.lv:SetJustifyH("RIGHT")
     row.name = W.Text(row, 12, 1)
-    row.name:SetPoint("TOPLEFT", 34, -7)
+    row.name:SetPoint("TOPLEFT", 46, -7)
     row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
     row.sub = W.Text(row, 10, 0.6)
-    row.sub:SetPoint("BOTTOMLEFT", 34, 7)
+    row.sub:SetPoint("BOTTOMLEFT", 46, 7)
     row.sub:SetPoint("RIGHT", row, "RIGHT", -104, 0)
-    row:SetScript("OnEnter", function(self) self.hl:Show() end)
-    row:SetScript("OnLeave", function(self) self.hl:Hide() end)
+    row:SetScript("OnEnter", function(self) self.hl:Show(); PointsTip(self) end)
+    row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip_Hide() end)
     row:SetScript("OnClick", function(self) onClick(self.spot) end)
     row:SetScript("OnDoubleClick", function(self) ns.Go(self.spot) end)
     return row
@@ -315,12 +351,13 @@ local function BuildSpots(page)
                 rows[i] = row
             end
             local s = e.spot
-            row.spot = s
-            row.rank:SetText(e.pct >= 0.999 and hex .. "1|r" or tostring(i))
+            row.spot, row.entry = s, e
+            row.points:SetText(PointsHex(e.points) .. e.points .. "|r")
+            row.rank:SetText("#" .. i)
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
             local tags = TagText(s, 2)
-            local quests = ns.Quests.Count(s, level)
+            local quests = e.parts.quests
             row.sub:SetText(ns.ZoneName(s.map)
                 .. (quests > 0 and ("   |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or "")
                 .. (tags ~= "" and "   " .. tags or ""))

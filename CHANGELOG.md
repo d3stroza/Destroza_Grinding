@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.3.0
+- New: every spot has points from 0 to 100, coloured from green to grey. The best spot for your level has 100, so you see at a glance whether two spots are nearly equal or far apart.
+- New: hover over a spot to see what its points are made of (XP per kill, kills per hour, bonuses, quests).
+- Changed: open quests for the mobs of a spot now raise its place in "Best" (+4% per quest, at most +20%).
+
 ## v1.2.0
 - New: every spot shows the quests that want exactly its mobs (kills and drops), so you can take them along while grinding. Filtered by your level, faction and class; finished quests disappear.
 - Each quest shows its state: available, in your log, ready to turn in, or which quest comes first. Hover for objective, XP, quest giver, mobs and drop chance; click to set a waypoint to the quest giver.

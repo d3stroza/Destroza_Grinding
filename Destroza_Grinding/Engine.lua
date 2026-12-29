@@ -4,6 +4,8 @@
 --                 x kills an hour the camp can feed you (levels off: one
 --                   character can't kill 500 mobs an hour)
 --                 x small bonus for reported fast respawns and video spots
+--                 x small bonus for quests you can do there on the side
+-- Points = score in % of the best spot in the list (best = 100).
 -- It only ranks spots against each other. It is no XP-per-hour promise -
 -- that is what the measured value of each spot is for (Session.lua).
 local _, ns = ...
@@ -12,6 +14,7 @@ local E = {}
 ns.Engine = E
 
 local KILL_CAP = 170
+local QUEST_BONUS, QUEST_MAX = 0.04, 5     -- per open quest, at most 5 count
 
 -- Levels below you at which a mob turns grey (no XP)
 local function GreyDiff(level)
@@ -30,9 +33,10 @@ local function MobValue(level, mob)
     local xp = (level * 5 + 45) * (d >= 0 and (1 + 0.05 * d) or (1 + d / (grey + 4)))
     -- mobs above you resist, dodge and live longer
     local ease = d <= 0.75 and 1 or d <= 1.75 and 0.85 or d <= 2.75 and 0.65 or 0.4
-    return xp * ease
+    return xp * ease, xp, ease
 end
 
+-- The score and what it is made of (for the tooltip)
 function E.Score(spot, level)
     local t = spot.tags or {}
     local kills = spot.kph and spot.kph > 0 and spot.kph or 150
@@ -40,7 +44,13 @@ function E.Score(spot, level)
     if spot.custom then bonus = 1.25 end
     -- a good name does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus = 1 end
-    return MobValue(level, spot.avg) * KILL_CAP * (1 - math.exp(-kills / KILL_CAP)) * bonus
+    local value, xp, ease = MobValue(level, spot.avg)
+    if value <= 0 then return 0 end
+    local perHour = KILL_CAP * (1 - math.exp(-kills / KILL_CAP))
+    local quests = ns.Quests.Count(spot, level)
+    local extra = 1 + QUEST_BONUS * math.min(quests, QUEST_MAX)
+    return value * perHour * bonus * extra,
+        { xp = xp, ease = ease, kills = perHour, bonus = bonus, quests = quests, questBonus = extra }
 end
 
 -- Too low, fitting or too high for this level?
@@ -82,8 +92,8 @@ function E.Rank(level, side)
     local function Take(spots)
         for _, s in ipairs(spots) do
             if Allowed(s, side, ns.db.filters) then
-                local sc = E.Score(s, level)
-                if sc > 0 then list[#list + 1] = { spot = s, score = sc } end
+                local sc, parts = E.Score(s, level)
+                if sc > 0 then list[#list + 1] = { spot = s, score = sc, parts = parts } end
             end
         end
     end
@@ -97,6 +107,7 @@ function E.Rank(level, side)
     local out = {}
     for _, e in ipairs(list) do
         e.pct = e.score / top
+        e.points = math.floor(e.pct * 100 + 0.5)
         if e.pct >= 0.45 or #out < 3 then out[#out + 1] = e end
         if #out >= 40 then break end
     end
