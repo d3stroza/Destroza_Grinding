@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.6.0
+- New: available quests show how far the quest giver is from the spot. If he is in another zone, its name is shown in orange. Quests from the same zone come first.
+- Fixed: a few quests that are only available together with, or until, another quest now show that correctly.
+
 ## v1.5.1
 - Fixed: time and kills to level now know when your rested XP runs out. Before, they were too low while you were rested.
 - Fixed: the XP per hour saved for a spot now uses the exact rested bonus of each kill.

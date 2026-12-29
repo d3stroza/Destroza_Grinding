@@ -44,9 +44,23 @@ local function State(id, q, level)
     for _, other in ipairs(q.ex or {}) do
         if Done(other) or InLog(other) then return nil end
     end
+    if q.un and Done(q.un) or q.off and InLog(q.off) then return nil end
+    if q.pa and not InLog(q.pa) then
+        if Done(q.pa) then return nil end
+        return "later", q.pa
+    end
+    if q.sw and not (InLog(q.sw) or Done(q.sw)) then return "later", q.sw end
     local first = Missing(q)
     if first then return "later", first end
     return "open"
+end
+
+-- Way from the spot to the quest giver: in the same zone?, yards (nil = unknown)
+local function Way(spot, q)
+    if q.m ~= spot.map then return false end
+    local z = ns.ZONES[spot.map]
+    if not (z and z[2]) then return true end
+    return true, (((q.x - spot.x) * z[2]) ^ 2 + ((q.y - spot.y) * z[3]) ^ 2) ^ 0.5 / 100
 end
 
 local ORDER = { log = 1, open = 2, ready = 3, later = 4 }
@@ -64,13 +78,17 @@ function Q.ForSpot(spot, level)
                 local state, first = State(id, q, level)
                 e = state and { id = id, q = q, state = state, first = first, mobs = {} } or false
                 byId[id] = e
-                if e then list[#list + 1] = e end
+                if e then
+                    e.near, e.yards = Way(spot, q)
+                    list[#list + 1] = e
+                end
             end
             if e then e.mobs[#e.mobs + 1] = { spot.mobs[i] or "?", m[2], m[3] } end
         end
     end
     table.sort(list, function(a, b)
         if a.state ~= b.state then return ORDER[a.state] < ORDER[b.state] end
+        if a.state == "open" and a.near ~= b.near then return a.near end
         if a.q.l ~= b.q.l then return a.q.l < b.q.l end
         return a.id < b.id
     end)
@@ -89,9 +107,19 @@ end
 -------------------------------------------------------------------------------
 -- One line in the window
 -------------------------------------------------------------------------------
+-- From the spot to the quest giver; another zone by its name
+local function WhereText(e)
+    if e.q.i then return "|cffffffffdrops here|r" end
+    if not e.q.m then return nil end
+    if not e.near then return "|cffff9040" .. ns.ZoneName(e.q.m) .. "|r" end
+    if not e.yards then return "|cffffffffthis zone|r" end
+    return "|cffffffff" .. (e.yards < 1000 and ("%d yd"):format(e.yards) or ("%.1fk yd"):format(e.yards / 1000)) .. "|r"
+end
+
 -- parts of a chain often share one name
 local function Before(e)
     local name = NameOf(e.first)
+    if e.first == e.q.pa then return "Only with: " .. name end
     if name ~= e.q.n then return "After: " .. name end
     local prev = ns.QUESTS[e.first]
     return "After its previous part" .. (prev and (" [%d]"):format(prev.l) or "")
@@ -102,7 +130,10 @@ local function StateText(e)
         local r, g, b = ns.W.Accent()
         return ("|cff%02x%02x%02xIn your log|r"):format(r * 255, g * 255, b * 255)
     elseif e.state == "ready" then return "|cffffd200Ready to turn in|r"
-    elseif e.state == "open" then return "|cffffd200Available|r" end
+    elseif e.state == "open" then
+        local where = WhereText(e)
+        return "|cffffd200Available|r" .. (where and "  " .. where or "")
+    end
     return "|cff999999" .. Before(e) .. "|r"
 end
 
@@ -133,6 +164,7 @@ local function ShowTip(row)
     if e.first then GameTooltip:AddLine(Before(e), 1, 0.6, 0.2, true) end
     local from = Starter(q)
     if from then GameTooltip:AddLine(from, 0.7, 0.7, 0.7, true) end
+    if e.q.m then GameTooltip:AddLine("From the spot to the quest giver: " .. (e.near and WhereText(e) or "|cffff9040other zone|r"), 0.7, 0.7, 0.7) end
     if CanGo(e) then GameTooltip:AddLine("Click: waypoint to the quest giver", 0.6, 0.8, 1) end
     GameTooltip:Show()
 end
@@ -147,7 +179,7 @@ function Q.Row(parent)
     row.hl:Hide()
     row.state = W.Text(row, 11, 0.9)
     row.state:SetPoint("RIGHT", -2, 0)
-    row.state:SetWidth(170)
+    row.state:SetWidth(200)
     row.state:SetJustifyH("RIGHT")
     row.name = W.Text(row, 11, 0.95)
     row.name:SetPoint("LEFT", 0, 0)

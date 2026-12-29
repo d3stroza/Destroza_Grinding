@@ -8,7 +8,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
 - **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
 - **Points:** 0 to 100 for every spot, compared with the best one in the list. Hover for the reasons: XP per kill, kills per hour, bonuses and open quests.
-- **Quests for these mobs:** each spot lists the quests that want its mobs, with their state and drop chance. Click one for a waypoint to the quest giver.
+- **Quests for these mobs:** each spot lists the quests that want its mobs, with their state, drop chance and the way to the quest giver. Click one for a waypoint to the quest giver.
 - **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus.
 - **Gold per hour:** your loot at auction house prices (last scan of Naowh Forever or Auctionator, minus the 5% cut) or vendor prices, for the session and for each spot.
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).

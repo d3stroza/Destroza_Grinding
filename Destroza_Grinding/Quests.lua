@@ -4,7 +4,9 @@
 -- QUESTS[id]: n name, l quest level, r required level, s side, c class mask,
 --   xp, g giver, m/x/y its place, i starts with this item (drops from mobs),
 --   t objective, rep repeatable, all/any = quests needed before,
---   ex = not together with these, nx = next in chain
+--   ex = not together with these, nx = next in chain, pa = only while this one
+--   is active, sw = this one active or done, un = until this one is done,
+--   off = not while this one is active
 -- MOB_QUESTS[npc] = { { quest, drop % (0 = kill, -1 = unknown), item }, ... }
 local _, ns = ...
 
@@ -47,7 +49,7 @@ ns.QUESTS = {
   [267]={n="The Trogg Threat",l=12,r=10,s="A",xp=910,g="Captain Rugelfuss",m=1432,x=23.2,y=73.7,t="Bring 8 Trogg Stone Teeth to Captain Rugelfuss in the southern guard tower."},
   [276]={n="Tramping Paws",l=21,r=20,s="A",xp=1250,g="Rethiel the Greenwarden",m=1437,x=56.4,y=40.4,t="Kill 15 Mosshide Gnolls and 10 Mosshide Mongrels, then return to Rethiel the Greenwarden in the Wetlands.",nx=277},
   [277]={n="Fire Taboo",l=23,r=20,s="A",xp=1850,g="Rethiel the Greenwarden",m=1437,x=56.4,y=40.4,t="Bring Rethiel the Greenwarden 9 Crude Flints.",any={276},nx=275},
-  [287]={n="Frostmane Hold",l=9,r=7,s="A",xp=590,g="Senir Whitebeard",m=1426,x=46.7,y=53.8,t="Explore Frostmane Hold, and kill 5 Frostmane Headhunters for Senir Whitebeard in Kharanos."},
+  [287]={n="Frostmane Hold",l=9,r=7,s="A",xp=590,g="Senir Whitebeard",m=1426,x=46.7,y=53.8,t="Explore Frostmane Hold, and kill 5 Frostmane Headhunters for Senir Whitebeard in Kharanos.",off=420},
   [289]={n="The Cursed Crew",l=29,r=22,s="A",xp=1750,g="First Mate Fitzsimmons",m=1437,x=10.9,y=59.6,t="Kill 13 Cursed Sailors, 5 Cursed Marines and First Mate Snellig. Bring Snellig's Snuffbox to First Mate Fitzsimmons in Menethil Harbor.",any={288},nx=290},
   [297]={n="Gathering Idols",l=18,r=13,s="A",xp=1350,g="Magmar Fellhew",m=1432,x=64.9,y=66.7,t="Bring Magmar Fellhew 8 Carved Stone Idols."},
   [313]={n="The Grizzled Den",l=7,r=4,s="A",xp=630,g="Pilot Stonegear",m=1426,x=49.6,y=48.6,t="Gather 8 Wendigo Manes and bring them to Pilot Stonegear."},
@@ -117,12 +119,12 @@ ns.QUESTS = {
   [784]={n="Vanquish the Betrayers",l=7,r=3,s="H",xp=630,g="Gar'Thok",m=1411,x=52.0,y=43.5,t="Kill 10 Kul Tiras Sailors, 8 Kul Tiras Marines and Lieutenant Benedict and return to Gar'Thok in Razor Hill.",nx=825},
   [791]={n="Carry Your Weight",l=7,r=4,s="H",xp=630,g="Furl Scornbrow",m=1411,x=49.9,y=40.4,t="Furl Scornbrow in the Razor Hill watchtower wants 8 Canvas Scraps."},
   [821]={n="Chen's Empty Keg",l=15,r=11,s="H",xp=1350,g="Brewmaster Drohn",m=1413,x=62.3,y=38.4,t="Bring 5 Savannah Lion Tusks, 5 Plainstrider Kidneys, and 1 Thunder Lizard Horn to Brewmaster Drohn in Ratchet.",any={819},nx=822},
-  [826]={n="Zalazane",l=10,r=4,s="H",xp=840,g="Master Gadrin",m=1411,x=56.0,y=74.7,t="Defeat Zalazane.  Kill 8 Voodoo Trolls and 8 Hexed Trolls.  Bring Zalazane's Head to Gadrin."},
+  [826]={n="Zalazane",l=10,r=4,s="H",xp=840,g="Master Gadrin",m=1411,x=56.0,y=74.7,t="Defeat Zalazane.  Kill 8 Voodoo Trolls and 8 Hexed Trolls.  Bring Zalazane's Head to Gadrin.",off=805},
   [827]={n="Skull Rock",l=12,r=4,s="H",xp=910,g="Margoz",m=1411,x=56.4,y=20.0,t="Gather Searing Collars from the cultists in Skull Rock.  Bring them to Margoz at his camp.",any={828},nx=829},
   [833]={n="A Sacred Burial",l=10,r=7,s="H",xp=630,g="Lorekeeper Raintotem",m=1412,x=57.0,y=34.5,t="Lorekeeper Raintotem wants you to kill 8 Bristleback Interlopers at Red Rocks."},
   [835]={n="Securing the Lines",l=11,r=7,s="B",xp=880,g="Rezlak",m=1411,x=46.4,y=22.9,t="Kill 12 Dustwind Savages and 8 Dustwind Storm Witches for Rezlak near Drygulch Ravine.",any={834}},
   [837]={n="Encroachment",l=10,r=6,s="H",xp=630,g="Gar'Thok",m=1411,x=52.0,y=43.5,t="Kill 4 Razormane Quilboars, 4 Razormane Scouts, 4 Razormane Dustrunners and 4 Razormane Battleguards for Gar'Thok at Razor Hill."},
-  [841]={n="Another Power Source?",l=46,r=38,s="H",g="Chief Engineer Bilgewhizzle",m=1446,x=52.5,y=28.5,rep=true,t="Bring 10 Wastewander Water Pouches to Chief Engineer Bilgewhizzle in Gadgetzan in exchange for another power source.",any={379}},
+  [841]={n="Another Power Source?",l=46,r=38,s="H",g="Chief Engineer Bilgewhizzle",m=1446,x=52.5,y=28.5,rep=true,t="Bring 10 Wastewander Water Pouches to Chief Engineer Bilgewhizzle in Gadgetzan in exchange for another power source.",any={379},un=654},
   [843]={n="Gann's Reclamation",l=23,r=17,s="H",xp=1850,g="Gann Stonespire",m=1413,x=45.9,y=77.0,t="Gann Stonespire wants you to kill 15 Bael'dun Excavators and 5 Bael'dun Foremen.  Bring Khazgorm's Journal to Gann Stonespire.",nx=846},
   [846]={n="Revenge of Gann",l=26,r=17,s="H",xp=2100,g="Gann Stonespire",m=1413,x=45.9,y=77.0,t="Gann Stonespire wants you to bring him 6 vials of Nitroglycerin, 6 bundles of Wood Pulp, and 6 samples of Sodium Nitrate.",any={843},nx=849},
   [871]={n="Disrupt the Attacks",l=12,r=9,s="H",xp=910,g="Thork",m=1413,x=51.5,y=30.9,t="Of the Razormane tribe, kill 8 Water Seekers, 8 Thornweavers and 3 Hunters, and then return to Thork in the Crossroads.",nx=872},
@@ -142,9 +144,9 @@ ns.QUESTS = {
   [1066]={n="Blood of Innocents",l=23,r=13,s="H",xp=1850,g="Apothecary Lydon",m=1424,x=61.4,y=19.1,t="Bring 5 Vials of Innocent Blood to Apothecary Lydon in Tarren Mill.",any={1065},nx=1067},
   [1071]={n="A Gnome's Respite",l=21,r=17,s="A",xp=1650,g="Gaxim Rustfizzle",m=1442,x=59.5,y=67.2,t="Kill 10 Venture Co. Loggers, and 10 Venture Co. Deforesters and return to Gaxim Rustfizzle in Stonetalon.",any={1085}},
   [1093]={n="Super Reaper 6000",l=21,r=16,s="B",xp=1650,g="Ziz Fizziks",m=1442,x=59.0,y=62.6,t="Get the Super Reaper 6000 Blueprints for Ziz Fizziks in the Stonetalon Mountains.",nx=1094},
-  [1105]={n="Hardened Shells",l=30,r=28,s="B",xp=2450,g="Wizzle Brassbolts",m=1441,x=78.1,y=77.1,t="Bring 9 Hardened Tortoise Shells to Wizzle Brassbolts in the Shimmering Flats."},
+  [1105]={n="Hardened Shells",l=30,r=28,s="B",xp=2450,g="Wizzle Brassbolts",m=1441,x=78.1,y=77.1,t="Bring 9 Hardened Tortoise Shells to Wizzle Brassbolts in the Shimmering Flats.",off=1179},
   [1147]={n="The Swarm Grows",l=35,r=29,s="H",xp=2750,g="Moktar Krin",m=1441,x=67.6,y=63.9,t="Kill 5 Silithid Searchers, 5 Silithid Hive Drones, and 5 Silithid Invaders and return to Moktar Krin in Thousand Needles.",any={1146}},
-  [1148]={n="Parts of the Swarm",l=35,r=28,s="H",xp=2750,i="Cracked Silithid Carapace",t="Bring 1 Silithid Heart, 5 Silithid Talons, and 3 Intact Silithid Carapaces, to Korran at the Crossroads.",nx=1184},
+  [1148]={n="Parts of the Swarm",l=35,r=28,s="H",xp=2750,i="Cracked Silithid Carapace",t="Bring 1 Silithid Heart, 5 Silithid Talons, and 3 Intact Silithid Carapaces, to Korran at the Crossroads.",nx=1184,sw=1147},
   [1177]={n="Hungry!",l=36,r=32,s="B",xp=2800,g="Mudcrush Durtfeet",m=1445,x=35.1,y=38.3,t="Mudcrush Durtfeet in northern Dustwallow wants 12 Mirefin Heads."},
   [1322]={n="The Black Shield",l=37,r=30,s="H",xp=2850,g="Do'gol",m=1445,x=36.5,y=30.8,t="Acquire 6 Acidic Venom Sacs for Do'gol in Brackenwall Village.",any={1321},nx=1323},
   [1366]={n="Centaur Bounty",l=31,r=30,s="H",xp=3750,g="Felgur Twocuts",m=1443,x=56.2,y=59.6,t="Bring 15 Centaur Ears to Felgur Twocuts in Desolace.",any={1365}},
@@ -238,7 +240,7 @@ ns.QUESTS = {
   [8924]={n="Hunting for Ectoplasm",l=60,r=58,s="B",xp=6600,g="Mux Manascrambler",m=1446,x=52.5,y=27.2,t="Use the Ectoplasmic Distiller near incorporeal undead to collect 12 Scorched Ectoplasms in Silithus, 12 Frozen Ectoplasms in Winterspring and 12 Stable Ectoplasms in the Eastern Plaguelands.  Bring them along with the Ectoplasmic Distiller back to Mux Manascrambler in Gadgetzan.",any={8921},nx=8925},
   [78091]={n="Earning Your Salt",l=30,r=22,s="A",c=2,xp=2450,g="Ursula Deline",m=1453,x=39.9,y=84.2,t="Collect 14 Summoner's Salt from Blackrock Summoners in Redridge Mountains, then return to Ursula Deline in Stormwind.",any={78090},nx=78092},
   [78092]={n="It Must Be Destroyed",l=30,r=22,s="A",c=2,xp=3050,g="Ursula Deline",m=1453,x=39.9,y=84.2,t="Gather 12 Motes of Mannoroth from demons in Ashenvale. Bring them along with the Orb of Althalaxx to the Spear of Mannoroth at Demon Fall Canyon.",any={78091},nx=78093},
-  [78270]={n="Goblin Lockpicks",l=23,r=1,s="B",c=8,g="Veenix",m=1442,x=58.2,y=51.7,t="Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village."},
+  [78270]={n="Goblin Lockpicks",l=23,r=1,s="B",c=8,g="Veenix",m=1442,x=58.2,y=51.7,t="Find The Horn of Xelthos inside of Shadowfang Keep. Then, return it to C's dead drop near Pyrewood Village.",pa=78261},
   [78823]={n="Terror of the Desert Skies",l=40,r=26,s="B",xp=1550,i="Primitive Drawing",t="Bring the Primitive Drawing to Hemet Nesingwary in Stranglethorn Vale.",nx=78830},
   [79358]={n="Storm, Earth, and Fire",l=43,r=30,s="A",c=64,xp=3600,g="Veyric Thunderhame",m=1417,x=59.8,y=27.6,t="Collect 5 Twisted Fire Totems, 5 Twisted Earth Totems, 5 Twisted Air Totems, and 5 Twisted Water Totems for Veyric Thunderhame in Arathi Highlands.",any={96264},nx=96135},
   [79361]={n="Storm, Earth, and Fire",l=43,r=30,s="H",c=64,xp=3600,g="Prate Cloudseer",m=1441,x=53.5,y=42.6,t="Collect 5 Twisted Fire Totems, 5 Twisted Earth Totems, 5 Twisted Air Totems, and 5 Twisted Water Totems for Prate Cloudseer in Thousand Needles.",any={79364},nx=79366},
@@ -362,6 +364,7 @@ ns.QUEST_NAMES = {
   [8279]="The Twilight Lexicon",
   [8921]="The Ectoplasmic Distiller",
   [78090]="A Second Opinion",
+  [78261]="The Horn of Xelthos",
   [79364]="Eyes on the Sky",
   [91772]="Shhh! We're Hunting Kobolds",
   [91861]="Into Fenris Keep",

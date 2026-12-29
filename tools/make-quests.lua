@@ -154,7 +154,9 @@ W([[
 -- QUESTS[id]: n name, l quest level, r required level, s side, c class mask,
 --   xp, g giver, m/x/y its place, i starts with this item (drops from mobs),
 --   t objective, rep repeatable, all/any = quests needed before,
---   ex = not together with these, nx = next in chain
+--   ex = not together with these, nx = next in chain, pa = only while this one
+--   is active, sw = this one active or done, un = until this one is done,
+--   off = not while this one is active
 -- MOB_QUESTS[npc] = { { quest, drop %% (0 = kill, -1 = unknown), item }, ... }
 local _, ns = ...
 
@@ -180,6 +182,11 @@ for _, id in ipairs(Sorted(quests)) do
     if q[13] and #q[13] > 0 then W(",any=%s", Ids(q[13])) for _, p in ipairs(q[13]) do names[math.abs(p)] = true end end
     if q[16] and #q[16] > 0 then W(",ex=%s", Ids(q[16])) end
     if q[22] and q[22] > 0 then W(",nx=%d", q[22]) end
+    for key, i in pairs({ pa = 25, sw = 34 }) do
+        if (q[i] or 0) > 0 then W(",%s=%d", key, q[i]) names[q[i]] = true end
+    end
+    if (q[33] or 0) > 0 then W(",un=%d", q[33]) end
+    if (q[36] or 0) > 0 then W(",off=%d", q[36]) end
     W("},\n")
 end
 W("}\n\n-- names of quests that come before\nns.QUEST_NAMES = {\n")
