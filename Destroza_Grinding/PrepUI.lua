@@ -233,6 +233,7 @@ local function Live(page)
     page:SetScript("OnShow", function(self)
         self:RegisterEvent("BAG_UPDATE_DELAYED")
         self:RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
+        pcall(self.RegisterEvent, self, "TRAIT_CONFIG_UPDATED")     -- Legacy talents
         P.OnLoaded(Soon)
     end)
     page:SetScript("OnHide", function(self) self:UnregisterAllEvents(); if menu then menu:Hide() end end)
@@ -248,13 +249,22 @@ local function BuffTip(owner, e, row)
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(c.id) else GameTooltip:AddLine(c.n, 1, 1, 1) end
     GameTooltip:AddLine(" ")
-    GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, c.m,
+    GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, P.Minutes(c),
         c.u and (", %d uses"):format(c.u) or ""), 0.8, 0.8, 0.8)
+    if c.k == "food" and P.Gourmand() > 0 then
+        GameTooltip:AddLine(("Legacy talent Gourmand %d/3: %d instead of %d min"):format(P.Gourmand(), P.Minutes(c), c.m), 0.4, 0.88, 0.44)
+    end
     if c.k == "food" then GameTooltip:AddLine("Being well fed also gives 5% more XP from kills.", 0.8, 0.8, 0.8, true) end
     if e.each then GameTooltip:AddLine("Price: " .. ns.Gold.Format(e.each) .. " each", 0.8, 0.8, 0.8) end
     if row and row.covered then GameTooltip:AddLine(row.covered .. " already gives this. Two of them don't stack.", 1, 0.6, 0.2, true) end
     if row then GameTooltip:AddLine("Click: other items for this buff", 0.6, 0.8, 1) end
     GameTooltip:Show()
+end
+
+-- "Auto: 3/3", or "Auto: ?" when the talent can't be read
+local function Auto()
+    local _, read = P.Gourmand()
+    return "Auto: " .. (read and read .. "/3" or "?")
 end
 
 function U.BuildConsumables(page)
@@ -276,6 +286,11 @@ function U.BuildConsumables(page)
             function() local t = {} for i, l in ipairs(P.LIMITS) do t[i] = l[1] end return t end,
             function() return ns.db.prep.buffLimit end,
             function(v) ns.db.prep.buffLimit = v; Refresh() end),
+        Drop(page, 624, 110, "Gourmand", "The Legacy talent makes food buffs last longer. Automatic reads it from this character. "
+            .. "Choose a rank to shop for another character.",
+            function() return { Auto(), "Rank 0", "Rank 1", "Rank 2", "Rank 3" } end,
+            function() local r = P.Char().gourmand return r and "Rank " .. r or Auto() end,
+            function(v) P.Char().gourmand = tonumber(v:match("^Rank (%d)")); Refresh() end),
     }
     local reset = W.Button(page, "Reset choices", 100, 22, function()
         local c = P.Char()
@@ -316,7 +331,8 @@ function U.BuildConsumables(page)
             row.kind:SetText(d.name)
             row.name:SetText(e.c.n .. (d.picked and "  " .. hex .. "your choice|r" or ""))
             local effect = P.Effect(e.st)
-            row.sub:SetText(KIND[e.c.k] .. ", level " .. e.c.l .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or ""))
+            row.sub:SetText(KIND[e.c.k] .. ", level " .. e.c.l .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
+                .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %sGourmand: %d min|r"):format(hex, P.Minutes(e.c)) or ""))
             row.cost:SetText(Cost(e.cost))
             row.note:SetText(d.covered and "|cffff9040covered by " .. d.covered .. "|r"
                 or d.tooDear and "|cffff9040nothing within your limit|r"

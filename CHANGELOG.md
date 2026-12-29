@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.8.0
+- New: the Consumables tab reads the Legacy talent Gourmand from your character. Food buffs last up to twice as long with it, so less food is counted and put on the Shopping List.
+- New: a "Gourmand" menu to set the rank by hand, for example when a bank character shops for your main.
+
 ## v1.7.1
 - Fixed: shield spikes are now suggested for both melee roles too, not only for tanks. With a shield, the best spike within your limit comes first; the enchants stay as alternatives.
 - Shield spikes show their damage per block.

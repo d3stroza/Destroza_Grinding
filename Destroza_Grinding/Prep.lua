@@ -198,6 +198,47 @@ local function Hands()
     return out
 end
 
+-------------------------------------------------------------------------------
+-- Legacy talent Gourmand: food buffs last 33 / 66 / 100% longer. The Legacy
+-- trees are ordinary trait trees, readable without opening their window
+-- (same way as in Destroza Crafts).
+-------------------------------------------------------------------------------
+local GOURMAND, GOURMAND_MAX = 1225499, 3
+local FOOD_MINUTES = { [0] = 15, 20, 25, 30 }
+local gourmandNode
+
+local function ReadGourmand()
+    local tree = Constants and Constants.LegacyConsts and Constants.LegacyConsts.LEGACY_TREE_PROGRESSION_ID or 1189
+    local config = C_Traits.GetConfigIDByTreeID(tree)
+    if not config then return nil end
+    if not gourmandNode then
+        for _, node in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
+            local info = C_Traits.GetNodeInfo(config, node)
+            for _, entry in ipairs(info and info.entryIDs or {}) do
+                local e = C_Traits.GetEntryInfo(config, entry)
+                local def = e and e.definitionID and C_Traits.GetDefinitionInfo(e.definitionID)
+                if def and def.spellID == GOURMAND then gourmandNode = node end
+            end
+        end
+    end
+    local info = gourmandNode and C_Traits.GetNodeInfo(config, gourmandNode)
+    local rank = info and (info.activeRank or info.currentRank)
+    if type(rank) ~= "number" or issecretvalue and issecretvalue(rank) then return nil end
+    return math.max(0, math.min(GOURMAND_MAX, rank))
+end
+
+-- rank that counts, and the one read from this character (nil = not readable)
+function P.Gourmand()
+    local ok, read = pcall(ReadGourmand)
+    if not ok then read = nil end
+    return P.Char().gourmand or read or 0, read
+end
+
+-- How long one use lasts on this character
+function P.Minutes(c)
+    return c.k == "food" and FOOD_MINUTES[P.Gourmand()] or c.m
+end
+
 local function InLine(c, line, role, hand)
     if line == "food" or line == "flask" then return c.k == line end
     if line == "weapon" then
@@ -211,7 +252,7 @@ end
 
 function P.Uses(c)
     local d = ns.db.prep
-    local n = math.ceil(d.hours * 60 / c.m)
+    local n = math.ceil(d.hours * 60 / P.Minutes(c))
     -- food, elixirs and scrolls are lost when you die
     if c.k == "food" or c.k == "elixir" or c.k == "scroll" then n = n + d.deaths end
     return n
