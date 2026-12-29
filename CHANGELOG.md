@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.5.1
+- Fixed: time and kills to level now know when your rested XP runs out. Before, they were too low while you were rested.
+- Fixed: the XP per hour saved for a spot now uses the exact rested bonus of each kill.
+
 ## v1.5.0
 - New: round arrow on the tracker (large and small version) restarts all measured values at once: XP, gold and kills per hour, XP per kill, time and kills to level. The values saved for each spot stay.
 

@@ -463,8 +463,8 @@ local function BuildOptions(page)
     local TIPS = {
         rate = "Measured from your kills. Shows after a minute.",
         gold = "Money and items you looted, over the same time as the XP. Shows after a minute. Prices: see Gold per hour on the right.",
-        time = "At your current XP per hour.",
-        kills = "How many mobs are left at the XP of your last 10 kills.",
+        time = "At the pace of this session. Knows when your rested XP runs out.",
+        kills = "How many mobs are left, from your last 10 kills. Knows when your rested XP runs out.",
         xpkill = "Average of your last 10 kills, rested bonus included.",
     }
     for _, v in ipairs(ns.Tracker.VALUES) do

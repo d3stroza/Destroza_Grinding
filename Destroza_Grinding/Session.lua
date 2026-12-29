@@ -10,13 +10,20 @@ local GAP = 180                 -- seconds without a kill = a break
 local MIN_TIME = 300            -- a spot's value is shown after 5 minutes
 local NEAR = 250                -- yards around a spot that count as "at the spot"
 
-local cur = { xp = 0, time = 0, kills = 0, loot = {} }
+local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
 local lastKill, lastSpot
 local lootTo = {}               -- the sums that get the loot of the last kill
-local recent, RECENT = {}, 10   -- XP of the last kills, for "kills to level"
+local recent, RECENT = {}, 10   -- the last kills: { XP, XP without the rested bonus }
 
 -- Patterns from the client's own strings, so it works in every language
 -- (same way as XP per Pull in Destroza QoL).
+local function ToPattern(fmt)
+    return "^" .. fmt:gsub("%%%d%$", "%%")
+        :gsub("%%s", "\1"):gsub("%%d", "\2")
+        :gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
+        :gsub("\1", "(.-)"):gsub("\2", "(%%d+)")
+end
+
 local patterns
 local function Patterns()
     if patterns then return patterns end
@@ -24,11 +31,7 @@ local function Patterns()
     for key, fmt in pairs(_G) do
         if type(key) == "string" and type(fmt) == "string"
             and key:find("^COMBATLOG_XPGAIN_FIRSTPERSON") and not key:find("UNNAMED") then
-            local pat = fmt:gsub("%%%d%$", "%%")
-                :gsub("%%s", "\1"):gsub("%%d", "\2")
-                :gsub("([%(%)%.%%%+%-%*%?%[%]%^%$])", "%%%1")
-                :gsub("\1", "(.-)"):gsub("\2", "(%%d+)")
-            patterns[#patterns + 1] = "^" .. pat
+            patterns[#patterns + 1] = ToPattern(fmt)
         end
     end
     table.sort(patterns, function(a, b) return #a > #b end)
@@ -41,6 +44,22 @@ local function KillXP(msg)
         xp = tonumber(xp)
         if name and xp and xp > 0 then return xp end
     end
+end
+
+local function RestedLeft()
+    return GetXPExhaustion and GetXPExhaustion() or 0
+end
+
+-- The part of a kill's XP that is the rested bonus. The message names it:
+-- "... you gain 200 experience. (+100 exp Rested bonus)"
+local restedPattern
+local function Bonus(msg, xp)
+    local fmt = _G.COMBATLOG_XPGAIN_EXHAUSTION1
+    if type(fmt) ~= "string" then return RestedLeft() > 0 and xp / 2 or 0 end
+    restedPattern = restedPattern or ToPattern(fmt)
+    local _, _, bonus = msg:match(restedPattern)
+    bonus = bonus and tonumber((bonus:gsub("%D", ""))) or 0
+    return bonus < xp and bonus or 0
 end
 
 -- The spot you are standing at: the active one first, else the closest
@@ -63,23 +82,24 @@ local function SpotHere()
     return best
 end
 
-function S.OnKill(xp, now)
+-- base = the XP without the rested bonus
+function S.OnKill(xp, base, now)
+    base = base or xp
     now = now or GetTime()
-    recent[#recent + 1] = xp
+    recent[#recent + 1] = { xp, base }
     if #recent > RECENT then table.remove(recent, 1) end
     local spot = SpotHere()
     local dt = lastKill and now - lastKill
     lootTo = {}
     -- the first kill after a break only starts the clock
     if dt and dt <= GAP then
-        cur.xp, cur.time, cur.kills = cur.xp + xp, cur.time + dt, cur.kills + 1
+        cur.xp, cur.base, cur.time, cur.kills = cur.xp + xp, cur.base + base, cur.time + dt, cur.kills + 1
         lootTo[1] = cur.loot
         if spot and lastSpot == spot.id then
             -- stored without the rested bonus, so spots stay comparable
-            local rested = GetXPExhaustion and (GetXPExhaustion() or 0) > 0
             local st = ns.cdb.stats[spot.id] or { xp = 0, time = 0, kills = 0 }
             ns.cdb.stats[spot.id] = st
-            st.xp, st.time, st.kills = st.xp + (rested and xp / 2 or xp), st.time + dt, st.kills + 1
+            st.xp, st.time, st.kills = st.xp + base, st.time + dt, st.kills + 1
             st.level = ns.Level()
             -- loot has its own clock: older values were measured without it
             st.loot = st.loot or { time = 0 }
@@ -91,7 +111,7 @@ function S.OnKill(xp, now)
 end
 
 function S.Reset()
-    cur.xp, cur.time, cur.kills = 0, 0, 0
+    cur.xp, cur.base, cur.time, cur.kills = 0, 0, 0, 0
     cur.loot, lootTo = {}, {}
     lastKill, lastSpot = nil, nil
     wipe(recent)
@@ -120,7 +140,7 @@ end
 function S.XPPerKill()
     if #recent == 0 then return nil end
     local sum = 0
-    for _, xp in ipairs(recent) do sum = sum + xp end
+    for _, k in ipairs(recent) do sum = sum + k[1] end
     return sum / #recent
 end
 
@@ -128,17 +148,25 @@ function S.XPLeft()
     return math.max(0, (UnitXPMax("player") or 0) - (UnitXP("player") or 0))
 end
 
--- Kills to the next level at the XP of your last kills
-function S.KillsToLevel()
-    local per = S.XPPerKill()
-    return per and math.ceil(S.XPLeft() / per) or nil
+-- What is left to the next level, as XP without rested bonus: the rested
+-- part goes twice as fast, and ends when the rested XP is used up
+local function BaseLeft()
+    local left = S.XPLeft()
+    return left - math.min(left, RestedLeft()) / 2
 end
 
--- Seconds to the next level at the current rate
+-- Kills to the next level, from your last kills
+function S.KillsToLevel()
+    if #recent == 0 then return nil end
+    local sum = 0
+    for _, k in ipairs(recent) do sum = sum + k[2] end
+    return sum > 0 and math.ceil(BaseLeft() / (sum / #recent)) or nil
+end
+
+-- Seconds to the next level at the pace of this session
 function S.ToLevel()
-    local rate = S.Rate()
-    if not rate or rate <= 0 then return nil end
-    return S.XPLeft() / rate * 3600
+    if cur.time < 60 or cur.base <= 0 then return nil end
+    return BaseLeft() / (cur.base / cur.time)
 end
 
 -- Measured XP an hour at a spot without rested bonus, kills an hour, level
@@ -179,6 +207,8 @@ function S.Init()
     ev:SetScript("OnEvent", function(_, _, msg)
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp = pcall(KillXP, msg)
-        if ok and xp then S.OnKill(xp) end
+        if not (ok and xp) then return end
+        local read, bonus = pcall(Bonus, msg, xp)
+        S.OnKill(xp, xp - (read and bonus or 0))
     end)
 end
