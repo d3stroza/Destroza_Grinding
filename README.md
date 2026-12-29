@@ -9,7 +9,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
 - **Points:** 0 to 100 for every spot, compared with the best one in the list. Hover for the reasons: XP per kill, kills per hour, bonuses and open quests.
 - **Quests for these mobs:** each spot lists the quests that want its mobs, with their state, drop chance and the way to the quest giver. Click one for a waypoint to the quest giver.
-- **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus.
+- **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus. Options: leave out breaks of more than 3 minutes (default) or count in real time.
 - **Gold per hour:** your loot at auction house prices (last scan of Naowh Forever or Auctionator, minus the 5% cut) or vendor prices, for the session and for each spot.
 - **Consumables:** what you can use at your level and role, how many for your play time (2 hours by default), what you have and what it costs. Counts with your Legacy talent Gourmand.
 - **Enchants:** the best enchant, armor kit or scope per slot within your price limit, for your own gear or an alt.

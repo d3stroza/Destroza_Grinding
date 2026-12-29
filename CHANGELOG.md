@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.11.0
+- New option under Measuring: the values per hour can count in real time, with every vendor trip and death since your first kill. By default breaks of more than 3 minutes are left out, as before.
+- Both are measured all the time, so you can switch without starting again. The values saved for each spot stay without long breaks.
+
 ## v1.10.0
 - New: 17 spots from Corealis' run to 60 by grinding only (video by NOHITJEROME), with exact positions from the spawn data. Among them the Twilight mobs in the Riverglades, Darkmist Cavern, the Ironjaw Basilisk cave and Andorhal.
 - New: XP and gold per hour that he measured, on 30 spots. In the list as "Video 61K XP/h" and in the details.

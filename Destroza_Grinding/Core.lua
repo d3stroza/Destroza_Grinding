@@ -15,6 +15,7 @@ local DEFAULTS = {
     gold = { source = "Auction house", gear = true }, -- prices for gold per hour (Gold.lua); gear: also at auction prices
     -- Consumables and Enchants tabs (Prep.lua)
     prep = { hours = 2, deaths = 0, buffLimit = "2g", enchLimit = "5g", setup = "My gear" },
+    timeMode = "Without long breaks", -- time behind the values per hour (Session.lua)
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
@@ -89,7 +90,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "openMap", "minimap" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "openMap", "minimap" },
         }, Destroza_GrindingDB)
         Fill(Destroza_GrindingDB, DEFAULTS)
         ns.db = Destroza_GrindingDB

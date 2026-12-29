@@ -1,6 +1,8 @@
 -- Destroza Grinding - Session: measured XP per hour, overall and per spot
 -- Counts mob kills only (quest XP would falsify it). Time runs from kill to
 -- kill; a gap of more than 3 minutes (trip to town, break) is left out.
+-- "Real time" instead divides by everything since the first kill. Both are
+-- counted all the time, so the option can be switched at any moment.
 local _, ns = ...
 
 local S = {}
@@ -11,6 +13,8 @@ local MIN_TIME = 300            -- a spot's value is shown after 5 minutes
 local NEAR = 250                -- yards around a spot that count as "at the spot"
 
 local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
+local all = { xp = 0, base = 0, kills = 0, loot = {} }    -- breaks included
+S.TIME_MODES = { "Without long breaks", "Real time" }
 local lastKill, lastSpot
 local started                   -- first kill since the last restart
 local lootTo = {}               -- the sums that get the loot of the last kill
@@ -93,10 +97,15 @@ function S.OnKill(xp, base, now)
     local spot = SpotHere()
     local dt = lastKill and now - lastKill
     lootTo = {}
+    -- the very first kill only starts the clock
+    if lastKill then
+        all.xp, all.base, all.kills = all.xp + xp, all.base + base, all.kills + 1
+        lootTo[1] = all.loot
+    end
     -- the first kill after a break only starts the clock
     if dt and dt <= GAP then
         cur.xp, cur.base, cur.time, cur.kills = cur.xp + xp, cur.base + base, cur.time + dt, cur.kills + 1
-        lootTo[1] = cur.loot
+        lootTo[#lootTo + 1] = cur.loot
         if spot and lastSpot == spot.id then
             -- stored without the rested bonus, so spots stay comparable
             local st = ns.cdb.stats[spot.id] or { xp = 0, time = 0, kills = 0 }
@@ -106,7 +115,7 @@ function S.OnKill(xp, base, now)
             -- loot has its own clock: older values were measured without it
             st.loot = st.loot or { time = 0 }
             st.loot.time = st.loot.time + dt
-            lootTo[2] = st.loot
+            lootTo[#lootTo + 1] = st.loot
         end
     end
     lastKill, lastSpot = now, spot and spot.id
@@ -114,7 +123,8 @@ end
 
 function S.Reset()
     cur.xp, cur.base, cur.time, cur.kills = 0, 0, 0, 0
-    cur.loot, lootTo = {}, {}
+    all.xp, all.base, all.kills = 0, 0, 0
+    cur.loot, all.loot, lootTo = {}, {}, {}
     lastKill, lastSpot, started = nil, nil, nil
     wipe(recent)
     ns.Refresh()
@@ -131,16 +141,29 @@ function S.Running()
     return started and GetTime() - started
 end
 
--- XP an hour of this session, kills an hour (nil in the first minute)
-function S.Rate()
+-- The sums and the seconds the values per hour are made of, nil in the first minute
+local function Counted()
+    if ns.db.timeMode == S.TIME_MODES[2] then
+        local time = S.Running()
+        if not time or time < 60 or all.kills == 0 then return nil end
+        return all, time
+    end
     if cur.time < 60 then return nil end
-    return cur.xp / cur.time * 3600, cur.kills / cur.time * 3600
+    return cur, cur.time
+end
+
+-- XP an hour of this session, kills an hour
+function S.Rate()
+    local c, time = Counted()
+    if not c then return nil end
+    return c.xp / time * 3600, c.kills / time * 3600
 end
 
 -- Gold an hour of this session in copper (nil in the first minute)
 function S.GoldRate()
-    if cur.time < 60 then return nil end
-    return ns.Gold.Value(cur.loot) / cur.time * 3600
+    local c, time = Counted()
+    if not c then return nil end
+    return ns.Gold.Value(c.loot) / time * 3600
 end
 
 -- Average XP of your last kills (rested bonus included), nil before the first
@@ -172,8 +195,9 @@ end
 
 -- Seconds to the next level at the pace of this session
 function S.ToLevel()
-    if cur.time < 60 or cur.base <= 0 then return nil end
-    return BaseLeft() / (cur.base / cur.time)
+    local c, time = Counted()
+    if not c or c.base <= 0 then return nil end
+    return BaseLeft() / (c.base / time)
 end
 
 -- Measured XP an hour at a spot without rested bonus, kills an hour, level

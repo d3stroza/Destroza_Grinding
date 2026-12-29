@@ -472,7 +472,7 @@ local function BuildOptions(page)
     a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
     a.Head("Values on the tracker")
     local TIPS = {
-        run = "Since your first kill after a restart, breaks included. The values per hour leave out breaks of more than 3 minutes.",
+        run = "Since your first kill after a restart, breaks included.",
         rate = "Measured from your kills. Shows after a minute.",
         gold = "Money and items you looted, over the same time as the XP. Shows after a minute. Prices: see Gold per hour on the right.",
         time = "At the pace of this session. Knows when your rested XP runs out.",
@@ -485,6 +485,13 @@ local function BuildOptions(page)
     end
     local c = Column(468)
     c.Head("Measuring")
+    c.Dropdown("Time for the values per hour", 150, function() return ns.Session.TIME_MODES end,
+        function() return ns.db.timeMode end,
+        function(v) ns.db.timeMode = v; ns.Tracker.Update() end, function()
+            return "Without long breaks: breaks of more than 3 minutes between two kills are left out. Shows how good the spot is.\n"
+                .. "Real time: everything since your first kill counts, also vendor trips and deaths. Shows how fast you level.\n"
+                .. "For XP, gold and kills per hour and time to level. The values saved for each spot never contain long breaks."
+        end)
     c.Button("Restart measuring", 130, ns.Session.Restart,
         "Starts all measured values of this session again, same as the round arrow on the tracker. The values saved for each spot stay.")
     c.Button("Delete values of all spots", 180, function()
