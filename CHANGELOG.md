@@ -1,5 +1,11 @@
 # Patch notes – Destroza Grinding
 
+## v1.7.0
+- New tab "Consumables": the best food, weapon stone or oil, elixir and scroll you can use at your level, for your role. Shows how many you need for your play time (2 hours by default), what is in your bags and what it costs.
+- Two items with the same stat are never suggested together, because they don't stack. Every row can be switched off or swapped for another item, and a limit keeps expensive items out.
+- New tab "Enchants": the best enchant, armor kit, scope or shield spike for each slot of your gear or of an alt, with materials, cost and a limit per enchant.
+- New: "Shopping List" on both tabs puts what is missing on Naowh Forever's Shopping List. Nothing is added twice.
+
 ## v1.6.0
 - New: available quests show how far the quest giver is from the spot. If he is in another zone, its name is shown in orange. Quests from the same zone come first.
 - Fixed: a few quests that are only available together with, or until, another quest now show that correctly.

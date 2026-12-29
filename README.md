@@ -11,6 +11,9 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Quests for these mobs:** each spot lists the quests that want its mobs, with their state, drop chance and the way to the quest giver. Click one for a waypoint to the quest giver.
 - **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus.
 - **Gold per hour:** your loot at auction house prices (last scan of Naowh Forever or Auctionator, minus the 5% cut) or vendor prices, for the session and for each spot.
+- **Consumables:** what you can use at your level and role, how many for your play time (2 hours by default), what you have and what it costs.
+- **Enchants:** the best enchant, armor kit or scope per slot within your price limit, for your own gear or an alt.
+- **Shopping List:** puts missing consumables and enchanting materials on Naowh Forever's Shopping List.
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).
 - **Level-up:** a chat line tells you when another spot has become better.
 
@@ -25,6 +28,8 @@ Extract the ZIP to `World of Warcraft/_forever_/Interface/AddOns/`, so that `Add
 
 - Spawns, mob levels and flight masters: [QuestieDB](https://github.com/Questie/QuestieDB) (WoW Forever data). A spot is the middle of a camp, mobs within 60 yards count.
 - Quests, quest givers and drop chances: also QuestieDB. Only quests that players have been seen with in WoW Forever; quests that need a profession or reputation are left out.
+- Consumables: levels from QuestieDB, effects read from the game, durations and stacking rules from [nohitjerome.com](https://nohitjerome.com/wow-forever/tools/consumes/).
+- Enchants: texts from the game client, armor kits and scopes from nohitjerome.com, materials from Naowh Forever's recipe data. The ranking uses estimated stat weights; Fiery Weapon and Crusader count with an estimated average.
 - Respawn times: [cmangos classic-db](https://github.com/cmangos/classic-db).
 - Hyperspawn and "fast respawn" reports, place names: public WoW Forever guides (timesaver.gg, rankedboost.com, theforeverguides.com, pixelnitro.com, nohitjerome.com) and Blizzard's hotfix notes.
 - Spots marked **Video**: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.

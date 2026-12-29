@@ -4,7 +4,7 @@ local W = ns.W
 
 local WIN_W, WIN_H = 940, 650
 local LIST_W, ROW_H = 440, 46
-local TABS = { { "spots", "Spots" }, { "options", "Options" }, { "profiles", "Profiles" } }
+local TABS = { { "spots", "Spots" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
 
 local frame
 local pages, tabs = {}, {}
@@ -580,6 +580,8 @@ local function Build()
         pages[t[1]] = p
     end
     BuildSpots(pages.spots)
+    ns.PrepUI.BuildConsumables(pages.consumables)
+    ns.PrepUI.BuildEnchants(pages.enchants)
     BuildOptions(pages.options)
     if DestrozaProfiles.Embed then DestrozaProfiles.Embed(pages.profiles, "grinding") end
 
