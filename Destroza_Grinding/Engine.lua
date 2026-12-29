@@ -21,6 +21,8 @@ local function GreyDiff(level)
     return 13
 end
 
+E.GreyDiff = GreyDiff
+
 local function MobValue(level, mob)
     local d = mob - level
     local grey = GreyDiff(level)

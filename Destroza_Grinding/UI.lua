@@ -179,9 +179,14 @@ local function BuildSpots(page)
     local place = W.Text(right, 11, 0.75)
     place:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
     place:SetWidth(mapW)
-    local info = W.Text(right, 11, 0.85)
-    info:SetPoint("TOPLEFT", place, "BOTTOMLEFT", 0, -8)
-    info:SetWidth(mapW)
+    -- details and quests share one scrollable area
+    local body = CreateFrame("Frame", nil, right)
+    body:SetPoint("TOPLEFT", place, "BOTTOMLEFT", 0, -8)
+    body:SetPoint("BOTTOMRIGHT", 0, 34)
+    local inner = W.ScrollPage(body)
+    local info = W.Text(inner, 11, 0.85)
+    info:SetPoint("TOPLEFT", 0, 0)
+    info:SetWidth(mapW - 12)
     info:SetWordWrap(true)
     info:SetJustifyV("TOP")
     if info.SetSpacing then info:SetSpacing(3) end
@@ -210,9 +215,33 @@ local function BuildSpots(page)
     end, "Deletes this spot of yours.")
     del:SetPoint("RIGHT", add, "LEFT", -6, 0)
 
+    local questHead = W.Section(inner, "Quests for these mobs")
+    local questRows, bodySpot = {}, nil
+    local function Quests(s, level)
+        local list = ns.Quests.ForSpot(s, level)
+        questHead:SetShown(#list > 0)
+        questHead:ClearAllPoints()
+        questHead:SetPoint("TOPLEFT", info, "BOTTOMLEFT", 0, -10)
+        for i, e in ipairs(list) do
+            local row = questRows[i]
+            if not row then
+                row = ns.Quests.Row(inner)
+                row:SetPoint("TOPLEFT", questHead, "BOTTOMLEFT", 0, -4 - (i - 1) * ns.Quests.ROW_H)
+                row:SetPoint("RIGHT", inner, "RIGHT", -8, 0)
+                questRows[i] = row
+            end
+            row:Set(e)
+            row:Show()
+        end
+        for i = #list + 1, #questRows do questRows[i]:Hide() end
+        inner:SetHeight(info:GetStringHeight() + (#list > 0 and 28 + #list * ns.Quests.ROW_H or 0) + 4)
+        if bodySpot ~= s then bodySpot = s; body.scroll:SetVerticalScroll(0) end
+        body.ScrollPaint()
+    end
+
     local function Detail(level, inZone)
         local s = selected
-        for _, w in ipairs({ name, fit, place, info, go, onMap }) do w:SetShown(s ~= nil) end
+        for _, w in ipairs({ name, fit, place, body, go, onMap }) do w:SetShown(s ~= nil) end
         del:SetShown(s ~= nil and s.custom == true)
         stop:SetShown(ns.cdb.active ~= nil)
         map:SetShown(s ~= nil)
@@ -246,6 +275,7 @@ local function BuildSpots(page)
         end
         if s.note then L[#L + 1] = "|cffffd200" .. s.note .. "|r" end
         info:SetText(table.concat(L, "\n"))
+        Quests(s, level)
     end
 
     function page:Refresh()
@@ -290,7 +320,10 @@ local function BuildSpots(page)
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
             local tags = TagText(s, 2)
-            row.sub:SetText(ns.ZoneName(s.map) .. (tags ~= "" and "   " .. tags or ""))
+            local quests = ns.Quests.Count(s, level)
+            row.sub:SetText(ns.ZoneName(s.map)
+                .. (quests > 0 and ("   |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or "")
+                .. (tags ~= "" and "   " .. tags or ""))
             local rate = ns.Session.SpotRate(s)
             row.right:SetText(rate and hex .. ns.Session.FormatXP(rate) .. " XP/h|r" or ns.FormatDistance(e.dist, e.why))
             if s == selected then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
@@ -301,6 +334,16 @@ local function BuildSpots(page)
         holder.ScrollPaint()
         Detail(level, zone)
     end
+
+    -- quests taken or turned in while the window is open
+    local pending
+    page:SetScript("OnEvent", function()
+        if pending then return end
+        pending = true
+        C_Timer.After(0.5, function() pending = nil; if page:IsVisible() then page:Refresh() end end)
+    end)
+    page:SetScript("OnShow", function(self) self:RegisterEvent("QUEST_LOG_UPDATE") end)
+    page:SetScript("OnHide", function(self) self:UnregisterEvent("QUEST_LOG_UPDATE") end)
 
     -- your arrow on the map and the distance follow you while the window is open
     local wait = 0

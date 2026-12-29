@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.2.0
+- New: every spot shows the quests that want exactly its mobs (kills and drops), so you can take them along while grinding. Filtered by your level, faction and class; finished quests disappear.
+- Each quest shows its state: available, in your log, ready to turn in, or which quest comes first. Hover for objective, XP, quest giver, mobs and drop chance; click to set a waypoint to the quest giver.
+- New: the spot list shows how many of these quests are open for you.
+
 ## v1.1.0
 - New: 38 spots from the video "We Counted Every Quest to Find a Faster Way to 60" and 10 tips from its comments, with exact places from the spawn data, kills per hour and advice from the video. New filter "Video".
 - New: choose the values on the tracker (Options): XP per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress.
