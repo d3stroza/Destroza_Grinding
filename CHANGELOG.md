@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.7.1
+- Fixed: shield spikes are now suggested for both melee roles too, not only for tanks. With a shield, the best spike within your limit comes first; the enchants stay as alternatives.
+- Shield spikes show their damage per block.
+
 ## v1.7.0
 - New tab "Consumables": the best food, weapon stone or oil, elixir and scroll you can use at your level, for your role. Shows how many you need for your play time (2 hours by default), what is in your bags and what it costs.
 - Two items with the same stat are never suggested together, because they don't stack. Every row can be switched off or swapped for another item, and a limit keeps expensive items out.

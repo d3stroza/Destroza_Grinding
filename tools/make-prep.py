@@ -146,7 +146,8 @@ KIT = [(2304,0,'sta=1,armor=8'),(2313,0,'sta=2,armor=16'),(252437,0,'ap=4,armor=
 for i, il, st in KIT: en.append('  {id=%d,n="%s",k="kit",l=%d,il=%d,st={%s},m={%d,1}},' % (i, ITEM[i][0], ITEM[i][1], il, st, i))
 for i, v in ((4405,1),(4406,2),(4407,3)): en.append('  {id=%d,n="%s",k="ranged",l=%d,il=0,st={sd=%d},m={%d,1}},' % (i, ITEM[i][0], ITEM[i][1], v, i))
 for i in (10546, 10548): en.append('  {id=%d,n="%s",k="ranged",l=%d,il=0,m={%d,1}},' % (i, ITEM[i][0], ITEM[i][1], i))
-for i, p in ((6042,18),(7967,26),(12645,34)): en.append('  {id=%d,n="%s",k="shield",l=0,il=0,st={},e="damages attackers you block",p={tank=%d},m={%d,1}},' % (i, ITEM[i][0], p, i))
+# a spike always ranks above the shield enchants (chosen for grinding: many attackers)
+for i, p, d in ((6042,60,'8-12'),(7967,70,'16-20'),(12645,80,'20-30')): en.append('  {id=%d,n="%s",k="shield",l=0,il=0,st={},e="%s damage to attackers per block",p={tank=%d,str=%d,agi=%d},m={%d,1}},' % (i, ITEM[i][0], d, p, p, p, i))
 used = sorted({int(x) for l in en for x in re.search(r'm=\{([\d,]*)\}', l)[1].split(',')[::2]})
 with open(out_f, 'w', encoding='utf-8', newline='\n') as f:
     f.write('''-- Destroza Grinding - PrepData: consumables and enchants for leveling.

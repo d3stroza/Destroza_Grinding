@@ -375,9 +375,9 @@ ns.ENCHANTS = {
   {id=4407,n="Accurate Scope",k="ranged",l=20,il=0,st={sd=3},m={4407,1}},
   {id=10546,n="Deadly Scope",k="ranged",l=30,il=0,m={10546,1}},
   {id=10548,n="Sniper Scope",k="ranged",l=40,il=0,m={10548,1}},
-  {id=6042,n="Iron Shield Spike",k="shield",l=0,il=0,st={},e="damages attackers you block",p={tank=18},m={6042,1}},
-  {id=7967,n="Mithril Shield Spike",k="shield",l=0,il=0,st={},e="damages attackers you block",p={tank=26},m={7967,1}},
-  {id=12645,n="Thorium Shield Spike",k="shield",l=0,il=0,st={},e="damages attackers you block",p={tank=34},m={12645,1}},
+  {id=6042,n="Iron Shield Spike",k="shield",l=0,il=0,st={},e="8-12 damage to attackers per block",p={tank=60,str=60,agi=60},m={6042,1}},
+  {id=7967,n="Mithril Shield Spike",k="shield",l=0,il=0,st={},e="16-20 damage to attackers per block",p={tank=70,str=70,agi=70},m={7967,1}},
+  {id=12645,n="Thorium Shield Spike",k="shield",l=0,il=0,st={},e="20-30 damage to attackers per block",p={tank=80,str=80,agi=80},m={12645,1}},
 }
 
 ns.MAT_NAMES = {
