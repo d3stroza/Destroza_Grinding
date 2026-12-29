@@ -11,7 +11,7 @@ local DEFAULTS = {
     -- small frame while a spot is active (pos = where moved to); mini = one line,
     -- always = also without an active spot, show = which values (Tracker.lua)
     tracker = { enabled = true, locked = false, mini = false, always = false,
-        show = { rate = true, gold = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
+        show = { run = true, rate = true, gold = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
     gold = { source = "Auction house", gear = true }, -- prices for gold per hour (Gold.lua); gear: also at auction prices
     -- Consumables and Enchants tabs (Prep.lua)
     prep = { hours = 2, deaths = 0, buffLimit = "2g", enchLimit = "5g", setup = "My gear" },

@@ -409,7 +409,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 400)
+        col:SetSize(452, 430)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -461,6 +461,7 @@ local function BuildOptions(page)
     a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
     a.Head("Values on the tracker")
     local TIPS = {
+        run = "Since your first kill after a restart, breaks included. The values per hour leave out breaks of more than 3 minutes.",
         rate = "Measured from your kills. Shows after a minute.",
         gold = "Money and items you looted, over the same time as the XP. Shows after a minute. Prices: see Gold per hour on the right.",
         time = "At the pace of this session. Knows when your rested XP runs out.",

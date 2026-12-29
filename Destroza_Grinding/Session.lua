@@ -12,6 +12,7 @@ local NEAR = 250                -- yards around a spot that count as "at the spo
 
 local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
 local lastKill, lastSpot
+local started                   -- first kill since the last restart
 local lootTo = {}               -- the sums that get the loot of the last kill
 local recent, RECENT = {}, 10   -- the last kills: { XP, XP without the rested bonus }
 
@@ -85,6 +86,7 @@ end
 -- base = the XP without the rested bonus
 function S.OnKill(xp, base, now)
     base = base or xp
+    started = started or now or GetTime()
     now = now or GetTime()
     recent[#recent + 1] = { xp, base }
     if #recent > RECENT then table.remove(recent, 1) end
@@ -113,7 +115,7 @@ end
 function S.Reset()
     cur.xp, cur.base, cur.time, cur.kills = 0, 0, 0, 0
     cur.loot, lootTo = {}, {}
-    lastKill, lastSpot = nil, nil
+    lastKill, lastSpot, started = nil, nil, nil
     wipe(recent)
     ns.Refresh()
 end
@@ -122,6 +124,11 @@ end
 function S.Restart()
     S.Reset()
     ns.Print("Measuring starts again. The values saved for each spot stay.")
+end
+
+-- Seconds since the first kill after a restart, breaks included
+function S.Running()
+    return started and GetTime() - started
 end
 
 -- XP an hour of this session, kills an hour (nil in the first minute)
@@ -198,6 +205,13 @@ end
 local function LootTargets()
     if not lastKill or GetTime() - lastKill > GAP then return {} end
     return lootTo
+end
+
+-- A running clock: 12:05, 1:12:05
+function S.FormatClock(s)
+    s = math.floor(s)
+    if s >= 3600 then return ("%d:%02d:%02d"):format(math.floor(s / 3600), math.floor(s / 60) % 60, s % 60) end
+    return ("%d:%02d"):format(math.floor(s / 60), s % 60)
 end
 
 function S.Init()
