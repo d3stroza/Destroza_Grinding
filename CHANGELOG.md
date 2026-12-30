@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.17.0
+- Gold per hour no longer counts the loot of Target Dummies (Target Dummy, Advanced and Masterwork). The addon looks at the corpse the item comes from, so the same item from a real mob still counts.
+- New button in the Options: delete only the measured gold of all spots. XP and kills stay. Useful to get rid of dummy loot that was counted before this version.
+
 ## v1.16.0
 - Routes can be saved under a name and loaded on all characters of the account. Save, Save as, Rename and Delete are in the Route tab. Each character works on its own copy, so changes only reach the saved route when you save them.
 - Plan for another character: the Route tab has a start level and a faction. The route can now also be planned at max level.

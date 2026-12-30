@@ -534,7 +534,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 452)
+        col:SetSize(452, 484)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -588,7 +588,7 @@ local function BuildOptions(page)
     local TIPS = {
         run = "Since your first kill after a restart, breaks included.",
         rate = "Measured from your kills. Shows after a minute.",
-        gold = "Money and items you looted, over the same time as the XP. Shows after a minute. Prices: see Gold per hour on the right.",
+        gold = "Money and items you looted, over the same time as the XP. Loot of your own Target Dummies does not count. Shows after a minute. Prices: see Gold per hour on the right.",
         time = "At the pace of this session. Knows when your rested XP runs out.",
         kills = "How many mobs are left, from your last 10 kills. Knows when your rested XP runs out.",
         xpkill = "Average of your last 10 kills, rested bonus included.",
@@ -612,6 +612,10 @@ local function BuildOptions(page)
         W.Dialog({ title = "Delete measured values", text = "Delete the XP and gold per hour you measured at every spot on this character?",
             ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })
     end, "Deletes the XP and gold per hour measured at each spot on this character.")
+    c.Button("Delete only the gold of all spots", 210, function()
+        W.Dialog({ title = "Delete measured gold", text = "Delete the gold per hour you measured at every spot on this character? XP and kills stay.",
+            ok = "Delete", onOk = function() for _, st in pairs(ns.cdb.stats) do st.loot = nil end ns.Refresh() end })
+    end, "Useful when something wrong was counted, for example the loot of Target Dummies before version 1.17.0. XP and kills per hour stay.")
     c.Head("Points of the spots")
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,

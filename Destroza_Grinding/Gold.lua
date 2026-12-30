@@ -95,6 +95,50 @@ local function Loot(msg)
     if id then return link, id, tonumber(n) or 1 end
 end
 
+-------------------------------------------------------------------------------
+-- Loot of your own Target Dummies (engineering) is material you paid for, not
+-- income of the spot. The loot window tells which corpse an item comes from
+-- (same way as in Destroza Crafts); the chat message follows right after.
+-------------------------------------------------------------------------------
+local DUMMIES = { [2673] = true, [2674] = true, [12426] = true }    -- Target Dummy, Advanced, Masterwork
+local AFTER = 5                 -- seconds the messages may come after the window closed
+local fromDummy = {}            -- [corpse] = { [item id] = amount still to come }
+local closedAt
+
+local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+
+local function ReadWindow()
+    if closedAt and GetTime() - closedAt > AFTER then wipe(fromDummy) end
+    closedAt = nil
+    if not GetLootSourceInfo then return end
+    local now = {}
+    for slot = 1, GetNumLootItems() do
+        local src = { GetLootSourceInfo(slot) }
+        for i = 1, #src, 2 do
+            local guid, qty = src[i], src[i + 1]
+            local npc = Plain(guid) and type(guid) == "string" and tonumber((select(6, strsplit("-", guid))))
+            if npc and DUMMIES[npc] then
+                now[guid] = now[guid] or {}
+                local link = GetLootSlotLink(slot)
+                local id = Plain(link) and tonumber(link:match("item:(%d+)"))
+                if id then now[guid][id] = (now[guid][id] or 0) + (Plain(qty) and qty or 1) end
+            end
+        end
+    end
+    for guid, items in pairs(now) do fromDummy[guid] = items end
+end
+
+-- How many of these n items are real loot
+local function WithoutDummies(id, n)
+    if not next(fromDummy) then return n end
+    if closedAt and GetTime() - closedAt > AFTER then wipe(fromDummy) return n end
+    for _, items in pairs(fromDummy) do
+        local take = math.min(n, items[id] or 0)
+        if take > 0 then items[id], n = items[id] - take, n - take end
+    end
+    return n
+end
+
 -- targets() -> the sums this loot belongs to (none while you are not grinding)
 function G.Init(targets)
     local function Add(sums, key, v)
@@ -105,8 +149,11 @@ function G.Init(targets)
         local set = on and ev.RegisterEvent or ev.UnregisterEvent
         set(ev, "CHAT_MSG_LOOT")
         set(ev, "CHAT_MSG_MONEY")
+        for _, e in ipairs({ "LOOT_READY", "LOOT_OPENED", "LOOT_CLOSED" }) do set(ev, e) end
     end
     ev:SetScript("OnEvent", function(_, event, msg)
+        if event == "LOOT_READY" or event == "LOOT_OPENED" then pcall(ReadWindow) return end
+        if event == "LOOT_CLOSED" then closedAt = GetTime() return end
         local sums = targets()
         if #sums == 0 then return end
         if event == "CHAT_MSG_MONEY" then
@@ -116,6 +163,8 @@ function G.Init(targets)
         end
         local ok, link, id, n = pcall(Loot, msg)
         if not (ok and link) then return end
+        n = WithoutDummies(id, n)
+        if n <= 0 then return end
         Item:CreateFromItemLink(link):ContinueOnItemLoad(function()
             local ven, ah, gear = G.Price(link, id)
             Add(sums, "ven", ven * n)
