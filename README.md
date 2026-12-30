@@ -7,9 +7,9 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Gold estimate:** for nearly every spot, from the mobs' loot tables and your auction house prices (Naowh Forever or a built-in price list). It names the drops behind it and keeps rare luck apart. Sort the list by **Gold** to see the best paying spots for your level. Not in it: ore, herbs, chests, skinning, and green gear above its vendor price.
 - **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
-- **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
+- **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, Cave, + Elites. Sort by best or nearest.
 - **Points:** 0 to 100 for every spot, compared with the best one in the list. Hover for the reasons: XP per kill, kills per hour, bonuses and open quests. The kills per hour follow the pace you measured yourself, AoE spots have a pace of their own, and where you have measured a spot your own XP per hour counts. "~" marks an estimate.
-- **Favorites:** click the star of a spot. The Favorites button lists only these, also the ones for later levels. Right-click a spot for favorite, route and hide.
+- **Favorites:** click the star of a spot. The Favorites button lists only these, also the ones for later levels. Right-click a spot for favorite, route, cave and hide.
 - **Route:** plan the spots for the coming levels, or let the addon suggest a route up to 60. A level-up tells you when the next stop is due, and **>** on the tracker takes you there. Saved for each character.
 - **Quests for these mobs:** each spot lists the quests that want its mobs, with their state, drop chance and the way to the quest giver. Click one for a waypoint to the quest giver.
 - **Measured XP per hour:** kills are measured and saved for each spot, without quest XP and without the rested bonus. Options: leave out breaks of more than 3 minutes (default) or count in real time.

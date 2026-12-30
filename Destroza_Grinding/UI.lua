@@ -36,7 +36,7 @@ end
 -------------------------------------------------------------------------------
 local TAGS = {
     { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Video", "ff5a5a" },
-    { "tip", "Player tip", "ff8080" }, { "quiet", "Quiet", "6fe08a" },
+    { "cave", "Cave", "d9a066" }, { "tip", "Player tip", "ff8080" }, { "quiet", "Quiet", "6fe08a" },
     { "group", "Elites - group", "ff5050" }, { "slowed", "Slowed", "999999" }, { "aoe", "AoE", "69ccf0" },
     { "gold", "Gold", "ffd200" }, { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "c79c6e" },
     { "approx", "Position approx.", "999999" },
@@ -48,6 +48,7 @@ local function TagText(spot, max)
         local has = spot.tags[t[1]]
         -- gold: what the loot tables say, or what was measured in the video
         if t[1] == "gold" and ns.Loot.Guess(spot) then has = ns.Loot.IsGood(spot) or has and spot.gph end
+        if t[1] == "cave" then has = ns.Engine.IsCave(spot) end
         if has and #out < max then
             local text = t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or t[2]
             out[#out + 1] = "|cff" .. t[3] .. text .. "|r"
@@ -99,10 +100,11 @@ local function PointsTip(row)
         if p.own.share < 1 then Line("Your value counts so far", ("%d%%"):format(p.own.share * 100)) end
     end
     Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
-    if math.abs(p.bonus - 1) >= 0.005 then
+    if p.cave > 1.005 then Line("Cave", Percent(p.cave)) end
+    if math.abs(p.bonus / p.cave - 1) >= 0.005 then
         local t = s.tags
         Line(s.custom and "Own spot" or p.measured and "Measured in a video" or t.hyper and "Hyperspawn"
-            or t.fast and "Fast respawn" or t.tip and "Player tip" or t.video and "Named in a video" or "Respawn slowed", Percent(p.bonus))
+            or t.fast and "Fast respawn" or t.tip and "Player tip" or t.video and "Named in a video" or "Respawn slowed", Percent(p.bonus / p.cave))
     end
     if p.quests > 0 then
         Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), Percent(p.questBonus))
@@ -111,7 +113,7 @@ local function PointsTip(row)
     tt:AddLine((p.own and "Your own value counts here instead of the estimate. "
         or p.paced and "Kills per hour follow the pace you measured at other spots. "
         or "Kills per hour follow your own pace once you have measured a spot. ") .. "Not counted: distance and gold.", 0.7, 0.7, 0.7, true)
-    tt:AddLine("Right-click: favorite, route, hide", 0.7, 0.7, 0.7)
+    tt:AddLine("Right-click: favorite, route, cave, hide", 0.7, 0.7, 0.7)
     tt:Show()
 end
 
@@ -147,6 +149,7 @@ local function SpotMenu(s, level)
         stop and { text = ("Take off the route (from level %d)"):format(stop.from), click = function() ns.Route.Remove(s.id) end }
             or { text = "Add to route", click = function() ns.Route.Add(s, level) end },
         { text = "Go there", click = function() ns.Go(s) end },
+        { text = ns.Engine.IsCave(s) and "Not a cave" or "Mark as cave", click = function() ns.Engine.SetCave(s, not ns.Engine.IsCave(s)) end },
         { text = "Hide this spot", click = function() ns.Ignore(s) end },
     }, 230)
 end
@@ -262,12 +265,13 @@ local function BuildSpots(page)
     -- line 2: filters
     local filters, x = { favs }, 14
     for _, f in ipairs({
-        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 48 },
-        { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 92 },
-        { "Cloth", "cloth", "Only camps of humanoids.", 56 },
-        { "Skinning", "skin", "Only camps of beasts.", 74 },
-        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 50 },
-        { "+ Elites", "group", "Also show camps of elites. These are for groups.", 74 },
+        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 44 },
+        { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 80 },
+        { "Cloth", "cloth", "Only camps of humanoids.", 48 },
+        { "Skinning", "skin", "Only camps of beasts.", 60 },
+        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 48 },
+        { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 48 },
+        { "+ Elites", "group", "Also show camps of elites. These are for groups.", 62 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
         b:SetPoint("TOPLEFT", x, -42)
@@ -526,7 +530,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 430)
+        col:SetSize(452, 452)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -608,6 +612,9 @@ local function BuildOptions(page)
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,
         "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
+    c.Check("Caves get a bonus", function() return ns.db.caveBonus end,
+        function(v) ns.db.caveBonus = v; ns.Refresh() end,
+        "10% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

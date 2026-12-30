@@ -14,6 +14,36 @@ local E = {}
 ns.Engine = E
 
 local QUEST_BONUS, QUEST_MAX = 0.04, 5     -- per open quest, at most 5 count
+local CAVE_BONUS = 1.1
+
+-- Camps inside a cave, mine or den. The spawn data does not know this: by
+-- place name, mobs and coordinates; camps that are only partly inside are left
+-- out. A right-click on a spot changes it (ns.db.caves).
+local CAVES = {
+    ["1429-391-826"] = true, ["1429-610-492"] = true,       -- Fargodeep Mine, Jasperlode Mine
+    ["1426-425-550"] = true, ["1438-530-503"] = true,       -- Wendigo cave, Fel Rock
+    ["1438-448-587"] = true, ["1438-440-611"] = true,       -- Ban'ethil Barrow Den
+    ["1412-618-456"] = true, ["1411-525-92"] = true,        -- Venture Co. Mine, Skull Rock
+    ["1413-603-36"] = true, ["1442-726-612"] = true,        -- Boulder Lode Mine, Windshear Mine
+    ["1440-409-328"] = true, ["1424-296-553"] = true,       -- Thistlefur Hold, Azurelode Mine
+    ["1424-440-302"] = true, ["1441-274-510"] = true,       -- Yeti cave, Roguefeather Den
+    ["1431-657-682"] = true, ["1434-474-66"] = true,        -- Roland's Doom, Kurzen's Stockpile
+    ["1445-311-217"] = true, ["1434-434-481"] = true,       -- Darkmist Cavern, Ironjaw Basilisk cave
+    ["2548-296-740"] = true, ["1425-575-428"] = true,       -- Cinder Scale Cave, Skulk Rock
+}
+E.CAVES = CAVES
+
+function E.IsCave(spot)
+    local own = ns.db.caves[spot.id]
+    if own ~= nil then return own end
+    return CAVES[spot.id] == true
+end
+
+function E.SetCave(spot, on)
+    ns.db.caves[spot.id] = on
+    if on == (CAVES[spot.id] == true) then ns.db.caves[spot.id] = nil end
+    ns.Refresh()
+end
 
 -- Levels below you at which a mob turns grey (no XP)
 local function GreyDiff(level)
@@ -109,8 +139,12 @@ function E.Score(spot, level, opt)
     -- XP an hour measured in a video: better farms get more than weaker ones
     local measured = ns.VideoFactor(spot)
     if measured then bonus = measured end
+    -- a cave: short ways between many mobs, corners to pull casters around. A
+    -- measured value has that in it already.
+    local cave = not measured and ns.db.caveBonus and E.IsCave(spot) and CAVE_BONUS or 1
+    bonus = bonus * cave
     -- a good name does not help a camp you have outgrown
-    if bonus > 1 and spot.avg < level - 5 then bonus = 1 end
+    if bonus > 1 and spot.avg < level - 5 then bonus, cave = 1, 1 end
 
     -- your own value beats all of that, more and more over the first half hour
     local own
@@ -121,13 +155,14 @@ function E.Score(spot, level, opt)
             own = { share = math.min(1, st.time / ENOUGH), time = st.time, kills = st.kills / st.time * 3600,
                 xph = st.xp / st.time * 3600 * xp / was }
             bonus = 1 + (bonus - 1) * (1 - own.share)
+            cave = 1 + (cave - 1) * (1 - own.share)
             perHour = own.share * own.xph + (1 - own.share) * perHour
         end
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     local extra = 1 + QUEST_BONUS * math.min(quests, QUEST_MAX)
     return perHour * bonus * extra,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, measured = measured, quests = quests, questBonus = extra,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, measured = measured, quests = quests, questBonus = extra,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
@@ -152,6 +187,7 @@ function E.Allowed(spot, side, f)
     if t.group and not f.group then return false end
     if f.aoe and not t.aoe then return false end
     if f.hyper and not (t.hyper or t.fast) then return false end
+    if f.cave and not E.IsCave(spot) then return false end
     if f.video and not (t.video or t.tip) then return false end
     if f.cloth and not t.cloth then return false end
     if f.skin and not t.skin then return false end

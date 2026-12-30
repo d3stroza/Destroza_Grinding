@@ -5,7 +5,7 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, fav = false }, -- group: also show elite spots
+    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, fav = false, cave = false }, -- group: also show elite spots
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     levelUp = true,             -- chat hint when a level-up makes another spot better
     -- small frame while a spot is active (pos = where moved to); mini = one line,
@@ -19,7 +19,9 @@ local DEFAULTS = {
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
+    caveBonus = true,           -- caves get a few points more (Engine.lua)
     favs = {}, ignored = {},    -- [spot id] = true, for all characters
+    caves = {},                 -- [spot id] = true / false, where you corrected the list
     page = "spots",
 }
 
@@ -98,7 +100,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "openMap", "minimap" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "caveBonus", "openMap", "minimap" },
         }, Destroza_GrindingDB)
         Fill(Destroza_GrindingDB, DEFAULTS)
         ns.db = Destroza_GrindingDB

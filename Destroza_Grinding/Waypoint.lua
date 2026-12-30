@@ -168,7 +168,7 @@ function ns.RemoveSpot(spot)
         if s.id == spot.id then table.remove(ns.db.custom, i) break end
     end
     if ns.cdb.active == spot.id then ns.Stop() end
-    ns.cdb.stats[spot.id], ns.db.favs[spot.id], ns.db.ignored[spot.id] = nil, nil, nil
+    ns.cdb.stats[spot.id], ns.db.favs[spot.id], ns.db.ignored[spot.id], ns.db.caves[spot.id] = nil, nil, nil, nil
     ns.Route.Remove(spot.id)
     ns.Refresh()
 end

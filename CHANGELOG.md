@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.15.0
+- New tag and filter "Cave" for 20 camps inside caves, mines and dens, among them Azurelode Mine, Roguefeather Den and the Yeti cave.
+- Points: caves get 10%, because many mobs stand close together and there are corners to pull casters around. Not where XP per hour was measured. Options has a switch for it.
+- Camps that are only partly inside a cave are not marked. A right-click on any spot, also your own ones, adds or removes the mark.
+
 ## v1.14.0
 - New: favorites. Click the star of a spot; the Favorites button lists only these, also the ones for later levels. For all your characters.
 - New tab "Route": plan your spots for the coming levels, each with its start level. "Suggest route" fills the levels up to 60 with good spots, favorites first, and leaves your own stops alone. On the level-up of the next stop you get a line in the chat, and > on the tracker takes you there. Saved for each character.
