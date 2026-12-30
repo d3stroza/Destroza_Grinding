@@ -94,7 +94,7 @@ local function Build()
     end
     local close = Mini("x", { "End this spot", "Removes the waypoint and hides this frame." }, function() ns.Stop() end)
     close:SetPoint("TOPRIGHT", -4, -4)
-    local nxt = Mini(">", { "Next alternative", "Too crowded here? Sets the waypoint to the next spot of the list." }, function() ns.GoNext() end)
+    local nxt = Mini(">", { "Next spot", "Goes to the stop of your route if one is due. Otherwise the next alternative of the list, when it is too crowded here." }, function() ns.GoNext() end)
     nxt:SetPoint("RIGHT", close, "LEFT", 0, 0)
     local size = Mini("-", { "Small / large", "Switches between one line with your values and the full frame." }, function()
         DB().mini = not DB().mini

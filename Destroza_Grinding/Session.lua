@@ -113,6 +113,7 @@ function S.OnKill(xp, base, now)
             ns.cdb.stats[spot.id] = st
             st.xp, st.time, st.kills = st.xp + base, st.time + dt, st.kills + 1
             st.level = ns.Level()
+            st.lt = (st.lt or 0) + st.level * dt     -- for the average level
             -- loot has its own clock: older values were measured without it
             st.loot = st.loot or { time = 0 }
             st.loot.time = st.loot.time + dt
@@ -201,6 +202,12 @@ function S.ToLevel()
     return BaseLeft() / (c.base / time)
 end
 
+-- What was measured at a spot, once it is enough to say something
+function S.Measured(id)
+    local st = ns.cdb.stats[id]
+    return st and st.time >= MIN_TIME and st.kills > 0 and st or nil
+end
+
 -- Measured XP an hour at a spot without rested bonus, kills an hour, level
 function S.SpotRate(spot)
     local st = ns.cdb.stats[spot.id]
@@ -261,7 +268,21 @@ function S.Watch(on)
     end
 end
 
+-- Values from before 1.14.0 only know the level at the end. The XP gained
+-- there tells how many levels it took.
+local function AddAverageLevel()
+    local max = UnitXPMax("player") or 0
+    for _, st in pairs(ns.cdb.stats) do
+        if not st.lt then
+            local back = max > 0 and math.min(3, st.xp / max) / 2 or 0
+            st.level = st.level or ns.Level()
+            st.lt = (st.level - back) * st.time
+        end
+    end
+end
+
 function S.Init()
+    AddAverageLevel()
     ns.Gold.Init(LootTargets)
     ev = CreateFrame("Frame")
     ev:SetScript("OnEvent", function(_, _, msg)

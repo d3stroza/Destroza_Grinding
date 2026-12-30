@@ -1,19 +1,18 @@
 -- Destroza Grinding - Engine: which spots suit a level, best first
 --
 -- Score of a spot = XP a mob of that level is worth to you
---                 x kills an hour the camp can feed you (levels off: one
---                   character can't kill 500 mobs an hour)
+--                 x kills an hour: what the camp has, limited by your pace
+--                   (measured; higher at AoE spots if you pull several mobs)
 --                 x small bonus for reported fast respawns and video spots
+--                   Where you measured yourself, your XP an hour counts instead
 --                 x small bonus for quests you can do there on the side
 -- Points = score in % of the best spot in the list (best = 100).
--- It only ranks spots against each other. It is no XP-per-hour promise -
--- that is what the measured value of each spot is for (Session.lua).
+-- The XP an hour next to them is an estimate until you have measured a spot.
 local _, ns = ...
 
 local E = {}
 ns.Engine = E
 
-local KILL_CAP = 170
 local QUEST_BONUS, QUEST_MAX = 0.04, 5     -- per open quest, at most 5 count
 
 -- Levels below you at which a mob turns grey (no XP)
@@ -36,24 +35,105 @@ local function MobValue(level, mob)
     return xp * ease, xp, ease
 end
 
+-------------------------------------------------------------------------------
+-- Your pace: how many mobs an hour you could kill if there were always enough.
+-- A camp then feeds you  pace x (1 - e^(-mobs an hour / pace)).
+-------------------------------------------------------------------------------
+local USUAL, USUAL_AOE = 170, 215       -- as long as you have not measured any
+local ENOUGH = 1800                     -- seconds until your own value counts in full
+local AOE_CLASS = { MAGE = true, PALADIN = true, WARLOCK = true }
+
+local function CampKills(spot) return spot.kph and spot.kph > 0 and spot.kph or 150 end
+local function Fed(camp, pace) return pace * (1 - math.exp(-camp / pace)) end
+
+-- The pace behind measured kills an hour at a camp. Who empties a camp could
+-- be far faster than it shows: then at most half as much again.
+local function PaceOf(kills, camp)
+    local lo, hi = kills, kills * 1.5
+    if Fed(camp, hi) <= kills then return hi end
+    for _ = 1, 20 do
+        local mid = (lo + hi) / 2
+        if Fed(camp, mid) < kills then lo = mid else hi = mid end
+    end
+    return hi
+end
+
+-- { aoe = pull several mobs?, fast = pace at AoE spots, slow = everywhere
+--   else, xp = your XP per kill compared with the formula }
+function E.Pace()
+    local sum = { [true] = { 0, 0 }, [false] = { 0, 0 } }
+    local xpSum, xpTime, level = 0, 0, ns.Level()
+    for id, st in pairs(ns.cdb.stats) do
+        local spot = ns.Session.Measured(id) and E.Find(id)
+        if spot then
+            -- what you did many levels ago says less about you today
+            local w = st.time * math.exp(-math.abs(level - st.level) / 5)
+            local t = sum[spot.tags.aoe == true]
+            t[1], t[2] = t[1] + w * PaceOf(st.kills / st.time * 3600, CampKills(spot)), t[2] + w
+            local _, xp = MobValue(st.lt / st.time, spot.avg)
+            if xp and not spot.custom then
+                xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, st.xp / st.kills / xp)), xpTime + w
+            end
+        end
+    end
+    local function Mean(key) return sum[key][2] > 0 and sum[key][1] / sum[key][2] or nil end
+    local many, single = Mean(true), Mean(false)
+    local aoe = ns.cdb.aoe
+    if aoe == nil then      -- not chosen: by class, or because you clearly do it
+        aoe = AOE_CLASS[select(2, UnitClass("player"))] or (many or 0) > USUAL
+    end
+    local p = { aoe = aoe, xp = xpTime > 0 and xpSum / xpTime or 1, measured = many or single }
+    if aoe then
+        p.fast, p.slow = many or math.max(USUAL_AOE, single or 0), single or USUAL
+    else
+        local n = sum[true][2] + sum[false][2]
+        p.fast = n > 0 and (sum[true][1] + sum[false][1]) / n or USUAL
+        p.slow = p.fast
+    end
+    return p
+end
+
 -- The score and what it is made of (for the tooltip)
-function E.Score(spot, level)
+-- opt.pace: result of E.Pace (for many spots in a row), opt.plain: without quests
+function E.Score(spot, level, opt)
     local t = spot.tags or {}
-    local kills = spot.kph and spot.kph > 0 and spot.kph or 150
-    local bonus = t.video and 1.25 or (t.hyper or t.fast or t.tip) and 1.15 or t.slowed and 0.8 or 1
+    local pace = opt and opt.pace or E.Pace()
+    local value, xp, ease = MobValue(level, spot.avg)
+    if value <= 0 then return 0 end
+    local kills = Fed(CampKills(spot), t.aoe and pace.fast or pace.slow)
+    local perHour = value * pace.xp * kills
+
+    local bonus = t.slowed and 0.8 or 1
+    if t.hyper or t.fast or t.tip then bonus = 1.15 elseif t.video then bonus = 1.1 end
     if spot.custom then bonus = 1.25 end
     -- XP an hour measured in a video: better farms get more than weaker ones
     local measured = ns.VideoFactor(spot)
-    if measured then bonus = 1.25 * measured end
+    if measured then bonus = measured end
     -- a good name does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus = 1 end
-    local value, xp, ease = MobValue(level, spot.avg)
-    if value <= 0 then return 0 end
-    local perHour = KILL_CAP * (1 - math.exp(-kills / KILL_CAP))
-    local quests = ns.Quests.Count(spot, level)
+
+    -- your own value beats all of that, more and more over the first half hour
+    local own
+    local st = ns.Session.Measured(spot.id)
+    if st then
+        local _, was = MobValue(st.lt / st.time, spot.avg)
+        if was and was > 0 then
+            own = { share = math.min(1, st.time / ENOUGH), time = st.time, kills = st.kills / st.time * 3600,
+                xph = st.xp / st.time * 3600 * xp / was }
+            bonus = 1 + (bonus - 1) * (1 - own.share)
+            perHour = own.share * own.xph + (1 - own.share) * perHour
+        end
+    end
+    local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     local extra = 1 + QUEST_BONUS * math.min(quests, QUEST_MAX)
-    return value * perHour * bonus * extra,
-        { xp = xp, ease = ease, kills = perHour, bonus = bonus, measured = measured, quests = quests, questBonus = extra }
+    return perHour * bonus * extra,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, measured = measured, quests = quests, questBonus = extra,
+          xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
+end
+
+-- The first level a spot is good at: its mobs at most one level above you
+function E.StartLevel(spot)
+    return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, math.ceil(spot.avg - 1)))
 end
 
 -- Too low, fitting or too high for this level?
@@ -64,7 +144,9 @@ function E.Fit(spot, level)
     return "good", "Good level"
 end
 
-local function Allowed(spot, side, f)
+function E.Allowed(spot, side, f)
+    if ns.db.ignored[spot.id] then return false end
+    if f.fav and not ns.db.favs[spot.id] then return false end
     if side and spot.side ~= "B" and spot.side ~= side then return false end
     local t = spot.tags or {}
     if t.group and not f.group then return false end
@@ -91,12 +173,13 @@ end
 function E.Rank(level, side)
     level = level or ns.Level()
     side = side or ns.Side()
-    local list = {}
+    local list, f, opt = {}, ns.db.filters, { pace = E.Pace() }
     local function Take(spots)
         for _, s in ipairs(spots) do
-            if Allowed(s, side, ns.db.filters) then
-                local sc, parts = E.Score(s, level)
-                if sc > 0 then list[#list + 1] = { spot = s, score = sc, parts = parts } end
+            if E.Allowed(s, side, f) then
+                local sc, parts = E.Score(s, level, opt)
+                -- favorites for other levels are listed too, at the end
+                if sc > 0 or f.fav then list[#list + 1] = { spot = s, score = sc, parts = parts } end
             end
         end
     end
@@ -104,11 +187,12 @@ function E.Rank(level, side)
     Take(ns.db.custom)
     table.sort(list, function(a, b)
         if a.score ~= b.score then return a.score > b.score end
+        if a.score == 0 and a.spot.avg ~= b.spot.avg then return a.spot.avg < b.spot.avg end
         return a.spot.id < b.spot.id
     end)
-    local top = list[1] and list[1].score or 1
+    local top = list[1] and list[1].score > 0 and list[1].score or 1
     -- small rich camps feed fewer kills: the gold list goes further down
-    local floor = ns.db.sort == "Gold" and 0.3 or 0.45
+    local floor = f.fav and 0 or ns.db.sort == "Gold" and 0.3 or 0.45
     local out = {}
     for _, e in ipairs(list) do
         e.pct = e.score / top

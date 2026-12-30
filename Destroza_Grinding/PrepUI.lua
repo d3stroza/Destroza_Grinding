@@ -25,7 +25,7 @@ local menu
 local MENU_W, MENU_ROW, MENU_MAX = 420, 20, 18
 
 -- items = { { text, right, on, tip = function(row), click = function }, ... }
-local function OpenMenu(title, items)
+local function OpenMenu(title, items, width)
     if not menu then
         menu = CreateFrame("Frame", "Destroza_GrindingMenu", UIParent)
         menu:SetFrameStrata("FULLSCREEN_DIALOG")
@@ -71,10 +71,11 @@ local function OpenMenu(title, items)
         r:Show()
     end
     for i = n + 1, #menu.rows do menu.rows[i]:Hide() end
-    menu:SetSize(MENU_W, 30 + n * MENU_ROW)
+    menu:SetSize(width or MENU_W, 30 + n * MENU_ROW)
     W.AtCursor(menu)
     menu:Show()
 end
+U.OpenMenu = OpenMenu
 
 -------------------------------------------------------------------------------
 -- Shared parts of both tabs

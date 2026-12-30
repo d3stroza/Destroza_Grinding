@@ -13,6 +13,8 @@ local function World(map, x, y)
     return cont, px, py
 end
 
+function ns.Continent(spot) return (World(spot.map, spot.x / 100, spot.y / 100)) end
+
 function ns.PlayerPos()
     local map = C_Map.GetBestMapForUnit("player")
     if not map then return nil end
@@ -80,6 +82,7 @@ function ns.ActiveSpot() return ns.Engine.Find(ns.cdb.active) end
 
 function ns.Go(spot)
     ns.cdb.active = spot.id
+    if ns.Route.Has(spot.id) then ns.cdb.routeSeen = spot.id end
     local ok = ns.SetWaypoint(spot)
     ns.Print(("%s |cffffffff%s|r - %s %.1f, %.1f (mobs %d-%d)"):format(
         ok and "Waypoint set:" or "Your spot (the game allows no waypoint on this map):",
@@ -109,8 +112,11 @@ function ns.GoBest()
     if best then ns.Go(best.spot) else NothingHere() end
 end
 
--- The alternative after the active one (camp full, someone was faster ...)
+-- The stop of your route if one is due, else the alternative after the active
+-- one (camp full, someone was faster ...)
 function ns.GoNext()
+    local due = ns.Route.Waiting()
+    if due then return ns.Go(due.spot) end
     local list = ns.Level() < ns.MaxLevel() and ns.Engine.Rank() or {}
     if #list == 0 then return NothingHere() end
     local at = 0
@@ -146,11 +152,23 @@ function ns.AddSpotHere(name)
     return s
 end
 
+function ns.ToggleFavorite(spot)
+    ns.db.favs[spot.id] = not ns.db.favs[spot.id] or nil
+    ns.Refresh()
+end
+
+function ns.Ignore(spot)
+    ns.db.ignored[spot.id] = true
+    ns.Print(("%s is hidden now. Options has a button that brings hidden spots back."):format(spot.name))
+    ns.Refresh()
+end
+
 function ns.RemoveSpot(spot)
     for i, s in ipairs(ns.db.custom) do
         if s.id == spot.id then table.remove(ns.db.custom, i) break end
     end
     if ns.cdb.active == spot.id then ns.Stop() end
-    ns.cdb.stats[spot.id] = nil
+    ns.cdb.stats[spot.id], ns.db.favs[spot.id], ns.db.ignored[spot.id] = nil, nil, nil
+    ns.Route.Remove(spot.id)
     ns.Refresh()
 end

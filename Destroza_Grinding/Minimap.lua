@@ -18,6 +18,9 @@ local function OnTooltip(tt)
     if best then
         tt:AddLine(("Best for level %d: %s (%s)"):format(ns.Level(), best.spot.name, ns.ZoneName(best.spot.map)), 0.8, 0.8, 0.8, true)
     end
+    local due, after = ns.Route.Due(ns.Level())
+    if due then tt:AddLine(("Route now: %s (%s)"):format(due.spot.name, ns.ZoneName(due.spot.map)), 0.8, 0.8, 0.8, true) end
+    if after then tt:AddLine(("Route from level %d: %s (%s)"):format(after.from, after.spot.name, ns.ZoneName(after.spot.map)), 0.8, 0.8, 0.8, true) end
     tt:AddLine(" ")
     tt:AddLine("|cffffd200Left-click:|r Open the window", 0.9, 0.9, 0.9)
     tt:AddLine("|cffffd200Right-click:|r " .. (ns.Tracker.IsShown() and "Hide" or "Show") .. " the tracker", 0.9, 0.9, 0.9)

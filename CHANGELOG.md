@@ -1,5 +1,16 @@
 # Patch notes – Destroza Grinding
 
+## v1.14.0
+- New: favorites. Click the star of a spot; the Favorites button lists only these, also the ones for later levels. For all your characters.
+- New tab "Route": plan your spots for the coming levels, each with its start level. "Suggest route" fills the levels up to 60 with good spots, favorites first, and leaves your own stops alone. On the level-up of the next stop you get a line in the chat, and > on the tracker takes you there. Saved for each character.
+- Right-click on a spot opens a menu: favorite, route, go there, hide. Options brings hidden spots back.
+- Points: the kills per hour now follow the pace you measured yourself instead of a fixed limit.
+- Points: AoE spots have a pace of their own. Options has a switch for characters that kill one mob at a time.
+- Points: where you have measured a spot, your XP per hour counts instead of the estimate, converted to your level. It counts in full after 30 minutes.
+- Points: being named in a video gives 10% instead of 25%. Where XP per hour was measured in the video, only that value counts and can also lower a spot.
+- The list shows XP per hour for every spot; "~" marks an estimate.
+- Measured values now remember the average level you had there, because XP per kill drops with every level-up.
+
 ## v1.13.0
 - Right-click on the minimap button now shows or hides the tracker. Before, it set the waypoint to the best spot; that is still in the window and under /dgrind go.
 - Nothing runs in the background while the tracker is hidden: no timer, and no listening to XP, loot or money. XP and gold are measured only while the tracker is on screen; showing it again carries on where it stopped.

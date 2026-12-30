@@ -1,15 +1,16 @@
--- Destroza Grinding - main window (EllesmereUI look): Spots | Options | Profiles
+-- Destroza Grinding - main window (EllesmereUI look): Spots | Route | ... | Options | Profiles
 local ADDON, ns = ...
 local W = ns.W
 
 local WIN_W, WIN_H = 940, 650
 local LIST_W, ROW_H = 440, 46
-local TABS = { { "spots", "Spots" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
+local TABS = { { "spots", "Spots" }, { "route", "Route" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
 
 local frame
 local pages, tabs = {}, {}
 local viewLevel                 -- nil = your own level
 local selected                  -- the spot shown on the right
+local keep                      -- opened from the route: shown even if the list lacks it
 local spotsPage
 
 local function Hex()
@@ -62,6 +63,14 @@ local function PointsHex(p)
     return p >= 90 and "|cff40e070" or p >= 75 and "|cffb4e04c" or p >= 60 and "|cffffd200" or "|cff999999"
 end
 
+-- XP an hour of a spot: yours in accent colour, "~" = estimate
+function ns.XPText(p)
+    local text = ns.Session.FormatXP(p.xph)
+    if p.xph >= 1000 then text = ("%.0fK"):format(p.xph / 1000) end
+    if p.own and p.own.share >= 1 then return Hex() .. text .. " XP/h|r" end
+    return "~" .. text .. " XP/h"
+end
+
 local function Percent(f) return ("%+d%%"):format(math.floor((f - 1) * 100 + 0.5)) end
 
 -- Why a spot has its points
@@ -71,22 +80,38 @@ local function PointsTip(row)
     local tt = GameTooltip
     local function Line(a, b) tt:AddDoubleLine(a, b, 0.8, 0.8, 0.8, 1, 1, 1) end
     tt:SetOwner(row, "ANCHOR_RIGHT")
+    if not p then       -- a favorite for another level
+        tt:AddLine(s.name, 1, 1, 1)
+        tt:AddLine(s.avg > ns.Level() and ("Favorite for later, good from level %d."):format(ns.Engine.StartLevel(s))
+            or "Its mobs give no XP at this level any more.", 0.8, 0.8, 0.8, true)
+        tt:Show()
+        return
+    end
     tt:AddLine(("%s - %d points"):format(s.name, e.points), 1, 1, 1)
     tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
     tt:AddLine(" ")
     Line("XP per kill at your level", ("about %d"):format(p.xp + 0.5))
     if p.ease < 1 then Line("Mobs above your level (harder)", Percent(p.ease)) end
-    Line("Kills per hour (estimate)", ("about %d"):format(p.kills + 0.5))
-    if p.bonus ~= 1 then
+    Line(p.aoe and "Kills per hour (AoE spot)" or "Kills per hour", ("about %d"):format(p.kills + 0.5))
+    if p.own then
+        Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)),
+            ("%s XP/h at this level"):format(ns.Session.FormatXP(p.own.xph)))
+        if p.own.share < 1 then Line("Your value counts so far", ("%d%%"):format(p.own.share * 100)) end
+    end
+    Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
+    if math.abs(p.bonus - 1) >= 0.005 then
         local t = s.tags
-        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or t.video and "Named in a video" or t.hyper and "Hyperspawn"
-            or t.fast and "Fast respawn" or t.tip and "Player tip" or "Respawn slowed", Percent(p.bonus))
+        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or t.hyper and "Hyperspawn"
+            or t.fast and "Fast respawn" or t.tip and "Player tip" or t.video and "Named in a video" or "Respawn slowed", Percent(p.bonus))
     end
     if p.quests > 0 then
         Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), Percent(p.questBonus))
     end
     tt:AddLine(" ")
-    tt:AddLine("Not counted: distance and your measured XP per hour.", 0.7, 0.7, 0.7, true)
+    tt:AddLine((p.own and "Your own value counts here instead of the estimate. "
+        or p.paced and "Kills per hour follow the pace you measured at other spots. "
+        or "Kills per hour follow your own pace once you have measured a spot. ") .. "Not counted: distance and gold.", 0.7, 0.7, 0.7, true)
+    tt:AddLine("Right-click: favorite, route, hide", 0.7, 0.7, 0.7)
     tt:Show()
 end
 
@@ -115,6 +140,17 @@ local function GoldLines(s)
     return out
 end
 
+local function SpotMenu(s, level)
+    local stop = ns.Route.Has(s.id)
+    ns.PrepUI.OpenMenu(s.name, {
+        { text = ns.db.favs[s.id] and "Remove from favorites" or "Add to favorites", click = function() ns.ToggleFavorite(s) end },
+        stop and { text = ("Take off the route (from level %d)"):format(stop.from), click = function() ns.Route.Remove(s.id) end }
+            or { text = "Add to route", click = function() ns.Route.Add(s, level) end },
+        { text = "Go there", click = function() ns.Go(s) end },
+        { text = "Hide this spot", click = function() ns.Ignore(s) end },
+    }, 230)
+end
+
 local function MakeRow(parent, i, onClick)
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(ROW_H - 4)
@@ -141,14 +177,27 @@ local function MakeRow(parent, i, onClick)
     row.lv:SetJustifyH("RIGHT")
     row.name = W.Text(row, 12, 1)
     row.name:SetPoint("TOPLEFT", 46, -7)
-    row.name:SetPoint("RIGHT", row, "RIGHT", -64, 0)
+    row.name:SetPoint("RIGHT", row, "RIGHT", -84, 0)
     row.sub = W.Text(row, 10, 0.6)
     row.sub:SetPoint("BOTTOMLEFT", 46, 7)
-    row.sub:SetPoint("RIGHT", row, "RIGHT", -104, 0)
+    row.sub:SetPoint("RIGHT", row, "RIGHT", -126, 0)
+    local star = CreateFrame("Button", nil, row)
+    star:SetSize(20, 20)
+    star:SetPoint("TOPRIGHT", -58, -3)
+    star.tex = star:CreateTexture(nil, "ARTWORK")
+    star.tex:SetSize(13, 13)
+    star.tex:SetPoint("CENTER")
+    star.tex:SetTexture("Interface\\AddOns\\Destroza_Grinding\\Media\\star")
+    star:SetScript("OnClick", function() ns.ToggleFavorite(row.spot) end)
+    W.Tip(star, "Favorite", "Marks this spot for all your characters. The Favorites button above lists only these, also the ones for later levels.")
+    row.star = star
     row:SetScript("OnEnter", function(self) self.hl:Show(); PointsTip(self) end)
     row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip_Hide() end)
-    row:SetScript("OnClick", function(self) onClick(self.spot) end)
-    row:SetScript("OnDoubleClick", function(self) ns.Go(self.spot) end)
+    row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    row:SetScript("OnClick", function(self, button)
+        if button == "RightButton" then GameTooltip_Hide(); SpotMenu(self.spot, viewLevel) else onClick(self.spot) end
+    end)
+    row:SetScript("OnDoubleClick", function(self, button) if button ~= "RightButton" then ns.Go(self.spot) end end)
     return row
 end
 
@@ -206,9 +255,12 @@ local function BuildSpots(page)
     end)
     sort:HookScript("OnLeave", GameTooltip_Hide)
     sort:SetPoint("TOPRIGHT", page, "TOPLEFT", LIST_W + 6, -11)
+    local favs = FilterButton(page, "Favorites", "fav", "Only your favorites, also those for other levels. Mark a spot with the star or a right-click.", 64)
+    favs:SetHeight(22)
+    favs:SetPoint("RIGHT", sort, "LEFT", -6, 0)
 
     -- line 2: filters
-    local filters, x = {}, 14
+    local filters, x = { favs }, 14
     for _, f in ipairs({
         { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 48 },
         { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 92 },
@@ -252,7 +304,12 @@ local function BuildSpots(page)
     fit:SetJustifyH("RIGHT")
     local place = W.Text(right, 11, 0.75)
     place:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
-    place:SetWidth(mapW)
+    place:SetWidth(mapW - 130)
+    local plan = W.Button(right, "Add to route", 124, 18, function()
+        if not selected then return end
+        if ns.Route.Has(selected.id) then ns.Toggle("route") else ns.Route.Add(selected, viewLevel) end
+    end, "Plans this spot for the level shown on the left, or for the first level it is good at. Change the level in the Route tab.")
+    plan:SetPoint("TOPRIGHT", map, "BOTTOMRIGHT", 0, -31)
     -- details and quests share one scrollable area
     local body = CreateFrame("Frame", nil, right)
     body:SetPoint("TOPLEFT", place, "BOTTOMLEFT", 0, -8)
@@ -315,7 +372,7 @@ local function BuildSpots(page)
 
     local function Detail(level, inZone)
         local s = selected
-        for _, w in ipairs({ name, fit, place, body, go, onMap }) do w:SetShown(s ~= nil) end
+        for _, w in ipairs({ name, fit, place, body, go, onMap, plan }) do w:SetShown(s ~= nil) end
         del:SetShown(s ~= nil and s.custom == true)
         stop:SetShown(ns.cdb.active ~= nil)
         map:SetShown(s ~= nil)
@@ -323,6 +380,8 @@ local function BuildSpots(page)
         map:Show_(s.map, inZone, s)
         local hex = Hex()
         name:SetText(s.name)
+        local stop_ = ns.Route.Has(s.id)
+        plan.text:SetText(stop_ and ("On route from %d"):format(stop_.from) or "Add to route")
         local kind, text = ns.Engine.Fit(s, level)
         fit:SetText((kind == "good" and hex or kind == "hard" and "|cffff7040" or "|cffaaaaaa") .. text .. "|r")
         place:SetText(("%s  |cffffffff%.1f, %.1f|r   %s"):format(ns.ZoneName(s.map), s.x, s.y,
@@ -347,6 +406,10 @@ local function BuildSpots(page)
         if rate then
             L[#L + 1] = ("%sYou measured %s XP/h|r here (%d kills/h, level %d, without rested bonus)"):format(hex,
                 ns.Session.FormatXP(rate), math.floor(kills + 0.5), at or 0)
+            local _, p = ns.Engine.Score(s, level)
+            if p and p.own and math.abs(p.own.xph / rate - 1) > 0.03 then
+                L[#L] = L[#L] .. ("\n   At level %d that is about |cffffffff%s XP/h|r"):format(level, ns.Session.FormatXP(p.own.xph))
+            end
         end
         local gold = ns.Session.SpotGold(s)
         if gold then
@@ -371,7 +434,7 @@ local function BuildSpots(page)
         local level = viewLevel or own
         local side = ns.Side()
         lv:SetText(tostring(level))
-        who:SetText(side == "A" and "|cff4a9effAlliance|r" or side == "H" and "|cffff4a4aHorde|r" or "No faction yet")
+        who:SetText(side == "A" and "|cff4a9effAlliance|r" or side == "H" and "|cffff4a4aHorde|r" or "No side")
         mine:SetAlpha(viewLevel and 1 or 0.4)
         sort:Update()
         for _, b in ipairs(filters) do b:Paint() end
@@ -383,7 +446,8 @@ local function BuildSpots(page)
             empty:SetText("You are at the maximum level. Use - to look at the spots of lower levels.")
         else
             list = ns.Engine.Rank(level)
-            empty:SetText("No spot fits these filters. Switch some off.")
+            empty:SetText(ns.db.filters.fav and "No favorites with these filters. Click the star of a spot to mark it."
+                or "No spot fits these filters. Switch some off.")
         end
         empty:SetShown(#list == 0)
 
@@ -392,7 +456,7 @@ local function BuildSpots(page)
             zone[i] = e.spot
             if e.spot == selected then inList = true end
         end
-        if not inList then selected = list[1] and list[1].spot end
+        if not inList and not (selected and selected == keep) then selected = list[1] and list[1].spot end
 
         local hex = Hex()
         local r, g, b = W.Accent()
@@ -404,19 +468,23 @@ local function BuildSpots(page)
             end
             local s = e.spot
             row.spot, row.entry = s, e
-            row.points:SetText(PointsHex(e.points) .. e.points .. "|r")
+            row.points:SetText(e.parts and PointsHex(e.points) .. e.points .. "|r" or "|cff888888--|r")
+            local fav = ns.db.favs[s.id]
+            row.star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.18)
             row.rank:SetText("#" .. i)
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
-            local tags = TagText(s, 2)
-            local quests = e.parts.quests
-            row.sub:SetText(ns.ZoneName(s.map)
+            local stop_ = ns.Route.Has(s.id)
+            local tags = TagText(s, stop_ and 1 or 2)
+            local quests = e.parts and e.parts.quests or 0
+            row.sub:SetText(ns.ZoneName(s.map) .. (stop_ and ("   %sRoute %d+|r"):format(hex, stop_.from) or "")
                 .. (quests > 0 and ("   |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or "")
                 .. (tags ~= "" and "   " .. tags or ""))
-            local rate = ns.Session.SpotRate(s)
+            local far = e.why == "other continent" and "overseas" or ns.FormatDistance(e.dist, e.why)
             local guess = ns.db.sort == "Gold" and ns.Loot.Gold(s) or 0
             row.right:SetText(guess > 0 and "|cffffd200~|r" .. ns.Gold.Format(guess) .. "/h"
-                or rate and hex .. ns.Session.FormatXP(rate) .. " XP/h|r" or ns.FormatDistance(e.dist, e.why))
+                or not e.parts and (s.avg > level and "from level " .. ns.Engine.StartLevel(s) or "no XP any more")
+                or ns.XPText(e.parts) .. "   " .. far)
             if s == selected then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
             row:Show()
         end
@@ -536,6 +604,12 @@ local function BuildOptions(page)
         W.Dialog({ title = "Delete measured values", text = "Delete the XP and gold per hour you measured at every spot on this character?",
             ok = "Delete", onOk = function() wipe(ns.cdb.stats); ns.Refresh() end })
     end, "Deletes the XP and gold per hour measured at each spot on this character.")
+    c.Head("Points of the spots")
+    c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
+        function(v) ns.cdb.aoe = v; ns.Refresh() end,
+        "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
+    c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
+        "Shows the spots again that you hid with a right-click.")
     c.Head("General")
     c.Check("Tell me when a level-up makes another spot better", function() return ns.db.levelUp end,
         function(v) ns.db.levelUp = v end, "One line in the chat, only while a spot is active and only when the other one is clearly better.")
@@ -637,6 +711,7 @@ local function Build()
         pages[t[1]] = p
     end
     BuildSpots(pages.spots)
+    ns.RouteUI.Build(pages.route)
     ns.PrepUI.BuildConsumables(pages.consumables)
     ns.PrepUI.BuildEnchants(pages.enchants)
     BuildOptions(pages.options)
@@ -654,6 +729,13 @@ function ns.Toggle(page)
         return
     end
     frame:SetShown(not frame:IsShown())
+end
+
+-- Opens the Spots tab at this spot, seen from this level
+function ns.ShowSpot(spot, level)
+    viewLevel = level ~= ns.Level() and level or nil
+    selected, keep = spot, spot
+    ns.Toggle("spots")
 end
 
 function ns.HideWindow()

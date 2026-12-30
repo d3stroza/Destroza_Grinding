@@ -5,7 +5,7 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false }, -- group: also show elite spots
+    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, fav = false }, -- group: also show elite spots
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     levelUp = true,             -- chat hint when a level-up makes another spot better
     -- small frame while a spot is active (pos = where moved to); mini = one line,
@@ -19,6 +19,7 @@ local DEFAULTS = {
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
+    favs = {}, ignored = {},    -- [spot id] = true, for all characters
     page = "spots",
 }
 
@@ -65,8 +66,15 @@ local function OnLevelUp(level)
         ns.levelNow = nil
         ns.Refresh()
         if not ns.db.levelUp or level < ns.MIN_LEVEL or level >= ns.MaxLevel() then return end
+        local due = ns.Route.Due(level)
+        if due and due.from == level then
+            ns.Print(("Level %d - next stop on your route: |cffffffff%s|r (%s, mobs %d-%d). Click > on the tracker."):format(
+                level, due.spot.name, ns.ZoneName(due.spot.map), due.spot.lo, due.spot.hi))
+            return
+        end
         local active = ns.ActiveSpot()
         if not active then return end
+        if due and due.spot.id == active.id then return end     -- your plan
         local best = ns.Engine.Rank()[1]
         if not best or best.spot.id == active.id then return end
         -- only when it is clearly better: moving costs time
