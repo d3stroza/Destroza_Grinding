@@ -49,6 +49,7 @@ end
 local ns = {}
 assert(loadfile(out .. "/Data.lua"))("x", ns)
 assert(loadfile(out .. "/VideoSpots.lua"))("x", ns)
+assert(loadfile(out .. "/GoldSpots.lua"))("x", ns)
 local used = {}
 for _, s in ipairs(ns.SPOTS) do for _, id in ipairs(s.ids) do used[id] = true end end
 

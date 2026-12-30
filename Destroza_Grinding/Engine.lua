@@ -107,15 +107,24 @@ function E.Rank(level, side)
         return a.spot.id < b.spot.id
     end)
     local top = list[1] and list[1].score or 1
+    -- small rich camps feed fewer kills: the gold list goes further down
+    local floor = ns.db.sort == "Gold" and 0.3 or 0.45
     local out = {}
     for _, e in ipairs(list) do
         e.pct = e.score / top
         e.points = math.floor(e.pct * 100 + 0.5)
-        if e.pct >= 0.45 or #out < 3 then out[#out + 1] = e end
-        if #out >= 40 then break end
+        if e.pct >= floor or #out < 3 then out[#out + 1] = e end
+        if #out >= 40 and ns.db.sort ~= "Gold" then break end
     end
     for _, e in ipairs(out) do e.dist, e.why = ns.Distance(e.spot) end
-    if ns.db.sort == "Nearest" then
+    if ns.db.sort == "Gold" then
+        table.sort(out, function(a, b)
+            local ga, gb = ns.Loot.Gold(a.spot), ns.Loot.Gold(b.spot)
+            if ga ~= gb then return ga > gb end
+            return a.spot.id < b.spot.id
+        end)
+        for i = #out, 41, -1 do out[i] = nil end
+    elseif ns.db.sort == "Nearest" then
         table.sort(out, function(a, b)
             local da, db = a.dist or math.huge, b.dist or math.huge
             if da ~= db then return da < db end

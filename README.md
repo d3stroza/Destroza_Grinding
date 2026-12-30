@@ -4,6 +4,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 
 - **Spots:** 234 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
 - **Go there:** map waypoint and a small tracker with the distance and your values. **>** on the tracker takes the next alternative when a camp is taken.
+- **Gold estimate:** for nearly every spot, from the mobs' loot tables and your auction house prices (Naowh Forever or a built-in price list). It names the drops behind it and keeps rare luck apart. Sort the list by **Gold** to see the best paying spots for your level. Not in it: ore, herbs, chests, skinning, and green gear above its vendor price.
 - **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.
 - **Filters:** AoE, Hyperspawn, Cloth, Skinning, Video, + Elites. Sort by best or nearest.
@@ -30,7 +31,7 @@ Extract the ZIP to `World of Warcraft/_forever_/Interface/AddOns/`, so that `Add
 - Quests, quest givers and drop chances: also QuestieDB. Only quests that players have been seen with in WoW Forever; quests that need a profession or reputation are left out.
 - Consumables: levels from QuestieDB, effects read from the game, durations and stacking rules from [nohitjerome.com](https://nohitjerome.com/wow-forever/tools/consumes/).
 - Enchants: texts from the game client, armor kits and scopes from nohitjerome.com, materials from Naowh Forever's recipe data. The ranking uses estimated stat weights; Fiery Weapon and Crusader count with an estimated average.
-- Respawn times: [cmangos classic-db](https://github.com/cmangos/classic-db).
+- Respawn times and loot tables: [cmangos classic-db](https://github.com/cmangos/classic-db), spot-checked against Wowhead's WoW Forever drop counts. `tools/make-loot.py` builds the loot data.
 - Hyperspawn and "fast respawn" reports, place names: public WoW Forever guides (timesaver.gg, rankedboost.com, theforeverguides.com, pixelnitro.com, nohitjerome.com) and Blizzard's hotfix notes.
 - Measured XP and gold per hour, and 17 spots: Corealis' run from 1 to 60 by grinding only, in the video [ONLY Grinding to 60 Was 59 Hours Faster](https://youtu.be/tpdWCh2w6T8) by NOHITJEROME. One player's numbers with his class and gear, so take them as a comparison between spots.
 - Spots marked **Video**: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.

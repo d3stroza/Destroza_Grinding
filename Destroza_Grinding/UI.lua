@@ -44,7 +44,10 @@ local function TagText(spot, max)
     local out = {}
     if spot.custom then out[1] = "|cffa0a0ffOwn spot|r" end
     for _, t in ipairs(TAGS) do
-        if spot.tags[t[1]] and #out < max then
+        local has = spot.tags[t[1]]
+        -- gold: what the loot tables say, or what was measured in the video
+        if t[1] == "gold" and ns.Loot.Guess(spot) then has = ns.Loot.IsGood(spot) or has and spot.gph end
+        if has and #out < max then
             local text = t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or t[2]
             out[#out + 1] = "|cff" .. t[3] .. text .. "|r"
         end
@@ -85,6 +88,31 @@ local function PointsTip(row)
     tt:AddLine(" ")
     tt:AddLine("Not counted: distance and your measured XP per hour.", 0.7, 0.7, 0.7, true)
     tt:Show()
+end
+
+-- Estimated gold of a spot: an hour, what brings it, what is luck
+local function GoldLines(s)
+    local g = ns.Loot.Guess(s)
+    if not g then return {} end
+    local steady, luck, out = {}, {}, {}
+    for _, p in ipairs(g.top) do
+        local list = p.rate >= 0.01 and steady or luck
+        if #list < 4 and p.share >= g.gold * 0.04 then
+            local r = p.rate * 100
+            list[#list + 1] = ("%s |cffaaaaaa%s, %s%s|r"):format(p.name,
+                r > 100 and ("%.1fx"):format(p.rate) or (r < 1 and "%.2f%%" or r < 10 and "%.1f%%" or "%.0f%%"):format(r),
+                ns.Gold.Format(p.each), p.auction and "" or " vendor")
+        end
+    end
+    out[1] = ("|cffffd200Gold:|r about |cffffffff%s|r an hour from normal loot (estimate, %d kills)"):format(
+        ns.Gold.Format(g.gold - g.lucky), math.floor(g.kills + 0.5))
+        .. (ns.Loot.IsGood(s) and "  |cffffd200very good for this level|r" or "")
+    if #steady > 0 then out[2] = "   " .. table.concat(steady, " - ") end
+    if g.lucky >= 5000 and g.lucky >= g.gold * 0.1 then
+        out[#out + 1] = ("   Rare drops: on average |cffffffff%s|r more an hour, but most hours bring none"):format(ns.Gold.Format(g.lucky))
+        if #luck > 0 then out[#out + 1] = "   " .. table.concat(luck, " - ") end
+    end
+    return out
 end
 
 local function MakeRow(parent, i, onClick)
@@ -167,9 +195,16 @@ local function BuildSpots(page)
     local who = W.Text(page, 11, 0.6)
     who:SetPoint("LEFT", mine, "RIGHT", 10, 0)
 
-    local sort = W.Dropdown(page, 100, function() return { "Best", "Nearest" } end,
+    local sort = W.Dropdown(page, 100, function() return { "Best", "Gold", "Nearest" } end,
         function() return ns.db.sort end,
         function(v) ns.db.sort = v; selected = nil; ns.Refresh() end)
+    sort:HookScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        GameTooltip:AddLine("Sort the list", 1, 1, 1)
+        GameTooltip:AddLine("Best: XP for your level (points).\nGold: estimated gold an hour from the mobs' loot, among spots that still give decent XP.\nNearest: distance to you.", 0.8, 0.8, 0.8, true)
+        GameTooltip:Show()
+    end)
+    sort:HookScript("OnLeave", GameTooltip_Hide)
     sort:SetPoint("TOPRIGHT", page, "TOPLEFT", LIST_W + 6, -11)
 
     -- line 2: filters
@@ -318,6 +353,7 @@ local function BuildSpots(page)
             L[#L + 1] = ("Your loot here: |cffffffff%s|r an hour (%s)"):format(ns.Gold.Format(gold),
                 ns.db.gold.source == ns.Gold.VENDOR and "vendor prices" or "auction prices")
         end
+        for _, line in ipairs(GoldLines(s)) do L[#L + 1] = line end
         local f, d = ns.Engine.Flight(s)
         if f then
             L[#L + 1] = ("Flight master: |cffffffff%s|r %.1f, %.1f%s"):format(f.name, f.x, f.y,
@@ -378,7 +414,9 @@ local function BuildSpots(page)
                 .. (quests > 0 and ("   |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or "")
                 .. (tags ~= "" and "   " .. tags or ""))
             local rate = ns.Session.SpotRate(s)
-            row.right:SetText(rate and hex .. ns.Session.FormatXP(rate) .. " XP/h|r" or ns.FormatDistance(e.dist, e.why))
+            local guess = ns.db.sort == "Gold" and ns.Loot.Gold(s) or 0
+            row.right:SetText(guess > 0 and "|cffffd200~|r" .. ns.Gold.Format(guess) .. "/h"
+                or rate and hex .. ns.Session.FormatXP(rate) .. " XP/h|r" or ns.FormatDistance(e.dist, e.why))
             if s == selected then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
             row:Show()
         end

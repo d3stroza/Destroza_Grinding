@@ -1,5 +1,13 @@
 # Patch notes – Destroza Grinding
 
+## v1.12.0
+- Gold estimate for nearly every spot: what the mobs' loot tables bring an hour at your auction house prices (or vendor prices, as set under Options). The details name the drops that make the gold, with drop chance and price.
+- Rare, expensive drops count with their average and are shown on a line of their own, because most hours bring none.
+- The "Gold" tag now marks spots that pay clearly more than others at the same level.
+- New sorting "Gold" next to Best and Nearest.
+- 9 new gold spots, among them the elementals of Arathi, the tigers of Stranglethorn, Dust Stormers in Silithus and the Scarlet Spellbinders with the Crusader formula.
+- Careful on purpose: green and white gear counts at its vendor price, and ore, herbs, chests and skinning are not in it.
+
 ## v1.11.0
 - New option under Measuring: the values per hour can count in real time, with every vendor trip and death since your first kill. By default breaks of more than 3 minutes are left out, as before.
 - Both are measured all the time, so you can switch without starting again. The values saved for each spot stay without long breaks.
