@@ -101,8 +101,11 @@ function G.Init(targets)
         for _, s in ipairs(sums) do s[key] = (s[key] or 0) + v end
     end
     local ev = CreateFrame("Frame")
-    ev:RegisterEvent("CHAT_MSG_LOOT")
-    ev:RegisterEvent("CHAT_MSG_MONEY")
+    function G.Watch(on)
+        local set = on and ev.RegisterEvent or ev.UnregisterEvent
+        set(ev, "CHAT_MSG_LOOT")
+        set(ev, "CHAT_MSG_MONEY")
+    end
     ev:SetScript("OnEvent", function(_, event, msg)
         local sums = targets()
         if #sums == 0 then return end

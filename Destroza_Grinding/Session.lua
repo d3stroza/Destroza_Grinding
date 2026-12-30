@@ -3,6 +3,7 @@
 -- kill; a gap of more than 3 minutes (trip to town, break) is left out.
 -- "Real time" instead divides by everything since the first kill. Both are
 -- counted all the time, so the option can be switched at any moment.
+-- Only while the tracker is on screen: hidden, no event is listened to.
 local _, ns = ...
 
 local S = {}
@@ -242,10 +243,27 @@ function S.FormatClock(s)
     return ("%d:%02d"):format(math.floor(s / 60), s % 60)
 end
 
+-- Measuring on / off, follows the tracker. The time in between counts nowhere.
+local ev, watching, paused
+function S.Watch(on)
+    on = on and true or false
+    if not ev or on == watching then return end
+    watching = on
+    ns.Gold.Watch(on)
+    if on then
+        ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+        if started and paused then started = started + GetTime() - paused end
+        paused = nil
+    else
+        ev:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+        paused = GetTime()
+        lastKill, lastSpot, lootTo = nil, nil, {}
+    end
+end
+
 function S.Init()
     ns.Gold.Init(LootTargets)
-    local ev = CreateFrame("Frame")
-    ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+    ev = CreateFrame("Frame")
     ev:SetScript("OnEvent", function(_, _, msg)
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp = pcall(KillXP, msg)

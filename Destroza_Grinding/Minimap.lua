@@ -1,5 +1,5 @@
 -- Destroza Grinding - Minimap button
--- Left-click: window. Right-click: waypoint to the best spot. Drag: move it.
+-- Left-click: window. Right-click: tracker on / off. Drag: move it.
 -- Uses LibDBIcon when another addon (Naowh Forever) has loaded it, so the
 -- EllesmereUI Minimap can collect it like other addon buttons; otherwise a
 -- small button of our own.
@@ -9,7 +9,7 @@ local NAME = "Destroza_Grinding"
 local ICON = "Interface\\AddOns\\Destroza_Grinding\\Media\\icon"
 
 local function OnClick(_, button)
-    if button == "RightButton" then ns.GoBest() else ns.Toggle() end
+    if button == "RightButton" then ns.Tracker.Toggle() else ns.Toggle() end
 end
 
 local function OnTooltip(tt)
@@ -20,7 +20,7 @@ local function OnTooltip(tt)
     end
     tt:AddLine(" ")
     tt:AddLine("|cffffd200Left-click:|r Open the window", 0.9, 0.9, 0.9)
-    tt:AddLine("|cffffd200Right-click:|r Go to the best spot", 0.9, 0.9, 0.9)
+    tt:AddLine("|cffffd200Right-click:|r " .. (ns.Tracker.IsShown() and "Hide" or "Show") .. " the tracker", 0.9, 0.9, 0.9)
     tt:AddLine("|cffffd200Drag:|r Move", 0.9, 0.9, 0.9)
 end
 

@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.13.0
+- Right-click on the minimap button now shows or hides the tracker. Before, it set the waypoint to the best spot; that is still in the window and under /dgrind go.
+- Nothing runs in the background while the tracker is hidden: no timer, and no listening to XP, loot or money. XP and gold are measured only while the tracker is on screen; showing it again carries on where it stopped.
+- At max level the one-line tracker says that there is no XP to measure.
+
 ## v1.12.1
 - 5 new gold spots for Small Flame Sacs (Dragonbreath Chili): the whelps around Onyxia's Lair in Dustwallow Marsh, in the Badlands and in the Swamp of Sorrows.
 

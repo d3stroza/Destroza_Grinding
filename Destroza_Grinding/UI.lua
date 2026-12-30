@@ -500,7 +500,7 @@ local function BuildOptions(page)
     a.Head("Tracker")
     a.Check("Show the tracker while a spot is active", function() return ns.db.tracker.enabled end,
         function(v) ns.db.tracker.enabled = v; ns.Tracker.Update() end,
-        "Small frame with distance and the values you choose below. Right-click on it opens this window.")
+        "Small frame with distance and the values you choose below. Right-click on it opens this window, right-click on the minimap button shows or hides it.\nXP and gold are only measured while it is on screen; hidden, the addon does nothing in the background.")
     a.Check("Also without an active spot", function() return ns.db.tracker.always end,
         function(v) ns.db.tracker.always = v; ns.Tracker.Update() end, "Shows your values wherever you grind.")
     a.Check("Small version: one line with your values", function() return ns.db.tracker.mini end,
@@ -654,6 +654,10 @@ function ns.Toggle(page)
         return
     end
     frame:SetShown(not frame:IsShown())
+end
+
+function ns.HideWindow()
+    if frame then frame:Hide() end
 end
 
 function ns.RefreshWindow()

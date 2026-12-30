@@ -133,7 +133,8 @@ local function DrawMini(hex, keys)
     for _, v in ipairs(keys) do
         parts[#parts + 1] = ("%s%s|r %s"):format(hex, Value(v[1]) or "--", v[3])
     end
-    frame.line:SetText(#parts > 0 and table.concat(parts, "  |cff666666-|r  ") or "|cff888888No values chosen (Options)|r")
+    frame.line:SetText(#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
+        or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r")
     -- in steps, so that the frame does not twitch with every digit
     frame:SetSize(math.ceil((frame.line:GetStringWidth() + 56) / 10) * 10, 24)
     frame.size:SetPoint("RIGHT", -4, 0)
@@ -174,8 +175,10 @@ function T.Update()
     if not DB().enabled or not (spot or DB().always) then
         if ticker then ticker:Cancel(); ticker = nil end
         if frame then frame:Hide() end
+        ns.Session.Watch(false)
         return
     end
+    ns.Session.Watch(true)
     if not frame then Build() end
     local r, g, b = W.Accent()
     local hex = ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
@@ -200,6 +203,20 @@ function T.Update()
     if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
     frame:Show()
     if not ticker then ticker = C_Timer.NewTicker(1, T.Update) end
+end
+
+function T.IsShown() return frame ~= nil and frame:IsShown() end
+
+-- Right-click on the minimap button
+function T.Toggle()
+    if T.IsShown() then
+        DB().enabled = false
+    else
+        DB().enabled = true
+        if not ns.ActiveSpot() then DB().always = true end
+        ns.HideWindow()
+    end
+    ns.Refresh()
 end
 
 function T.ResetPos()

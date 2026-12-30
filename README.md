@@ -19,7 +19,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Level-up:** a chat line tells you when another spot has become better.
 
 Commands: `/dgrind` (or `/grinding`), `/dgrind go`, `/dgrind next`, `/dgrind stop`.
-Minimap button: left-click opens the window, right-click goes to the best spot.
+Minimap button: left-click opens the window, right-click shows or hides the tracker. While the tracker is hidden nothing is measured and nothing runs in the background.
 
 ## Installation
 
