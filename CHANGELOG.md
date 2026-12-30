@@ -1,5 +1,11 @@
 # Patch notes – Destroza Grinding
 
+## v1.16.0
+- Routes can be saved under a name and loaded on all characters of the account. Save, Save as, Rename and Delete are in the Route tab. Each character works on its own copy, so changes only reach the saved route when you save them.
+- Plan for another character: the Route tab has a start level and a faction. The route can now also be planned at max level.
+- The faction in the Spots tab can be clicked to look at the spots of the other side.
+- Export and Import as text, for a second WoW account or friends. Your own spots are left out, because they only exist on your account.
+
 ## v1.15.0
 - New tag and filter "Cave" for 20 camps inside caves, mines and dens, among them Azurelode Mine, Roguefeather Den and the Yeti cave.
 - Points: caves get 10%, because many mobs stand close together and there are corners to pull casters around. Not where XP per hour was measured. Options has a switch for it.

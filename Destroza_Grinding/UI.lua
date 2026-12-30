@@ -241,11 +241,16 @@ local function BuildSpots(page)
     lv:SetJustifyH("CENTER")
     local plus = W.Button(page, "+", 24, 22, function() Step(1) end, "Plan ahead: what comes at the next levels?")
     plus:SetPoint("LEFT", minus, "RIGHT", 40, 0)
-    local mine = W.Button(page, "My level", 70, 22, function() viewLevel, selected = nil, nil; page:Refresh() end,
-        "Back to your current level. The list then follows your level-ups by itself.")
+    local mine = W.Button(page, "My level", 70, 22, function() viewLevel, selected, ns.viewSide = nil, nil, nil; page:Refresh() end,
+        "Back to your own level and faction. The list then follows your level-ups by itself.")
     mine:SetPoint("LEFT", plus, "RIGHT", 8, 0)
-    local who = W.Text(page, 11, 0.6)
-    who:SetPoint("LEFT", mine, "RIGHT", 10, 0)
+    local who = CreateFrame("Button", nil, page)
+    who:SetSize(50, 22)
+    who:SetPoint("LEFT", mine, "RIGHT", 3, 0)
+    who.text = W.Text(who, 11, 0.8)
+    who.text:SetPoint("CENTER")
+    who:SetScript("OnClick", function() selected = nil; ns.SwitchSide() end)
+    W.Tip(who, "Faction", "Click to look at the spots of the other faction, to plan for another character.")
 
     local sort = W.Dropdown(page, 100, function() return { "Best", "Gold", "Nearest" } end,
         function() return ns.db.sort end,
@@ -421,7 +426,7 @@ local function BuildSpots(page)
                 ns.db.gold.source == ns.Gold.VENDOR and "vendor prices" or "auction prices")
         end
         for _, line in ipairs(GoldLines(s)) do L[#L + 1] = line end
-        local f, d = ns.Engine.Flight(s)
+        local f, d = ns.Engine.Flight(s, ns.ViewSide())
         if f then
             L[#L + 1] = ("Flight master: |cffffffff%s|r %.1f, %.1f%s"):format(f.name, f.x, f.y,
                 d and (" (%s from the spot)"):format(d < 1000 and ("%d yd"):format(d) or ("%.1fk yd"):format(d / 1000)) or "")
@@ -436,10 +441,9 @@ local function BuildSpots(page)
     function page:Refresh()
         local own = ns.Level()
         local level = viewLevel or own
-        local side = ns.Side()
         lv:SetText(tostring(level))
-        who:SetText(side == "A" and "|cff4a9effAlliance|r" or side == "H" and "|cffff4a4aHorde|r" or "No side")
-        mine:SetAlpha(viewLevel and 1 or 0.4)
+        who.text:SetText(ns.SideText())
+        mine:SetAlpha((viewLevel or ns.viewSide) and 1 or 0.4)
         sort:Update()
         for _, b in ipairs(filters) do b:Paint() end
 
@@ -449,7 +453,7 @@ local function BuildSpots(page)
         elseif level >= ns.MaxLevel() then
             empty:SetText("You are at the maximum level. Use - to look at the spots of lower levels.")
         else
-            list = ns.Engine.Rank(level)
+            list = ns.Engine.Rank(level, ns.ViewSide())
             empty:SetText(ns.db.filters.fav and "No favorites with these filters. Click the star of a spot to mark it."
                 or "No spot fits these filters. Switch some off.")
         end

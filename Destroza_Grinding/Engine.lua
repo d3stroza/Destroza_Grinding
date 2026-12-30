@@ -209,7 +209,8 @@ end
 function E.Rank(level, side)
     level = level or ns.Level()
     side = side or ns.Side()
-    local list, f, opt = {}, ns.db.filters, { pace = E.Pace() }
+    -- planning for the other side: this character's quests say nothing there
+    local list, f, opt = {}, ns.db.filters, { pace = E.Pace(), plain = side ~= ns.Side() }
     local function Take(spots)
         for _, s in ipairs(spots) do
             if E.Allowed(s, side, f) then

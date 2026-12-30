@@ -21,6 +21,7 @@ local DEFAULTS = {
     minimap = { hide = false, minimapPos = 215 },
     caveBonus = true,           -- caves get a few points more (Engine.lua)
     favs = {}, ignored = {},    -- [spot id] = true, for all characters
+    routes = {},                -- saved routes: { id, name, side, stops } (Route.lua)
     caves = {},                 -- [spot id] = true / false, where you corrected the list
     page = "spots",
 }
@@ -51,6 +52,21 @@ end
 function ns.Side()
     local f = UnitFactionGroup("player")
     return f == "Alliance" and "A" or f == "Horde" and "H" or nil
+end
+
+-- The side the Spots and Route tabs show: yours, or the one you plan for
+function ns.ViewSide() return ns.viewSide or ns.Side() end
+
+function ns.SwitchSide()
+    local now = ns.ViewSide()
+    ns.viewSide = now == "H" and "A" or "H"
+    if ns.viewSide == ns.Side() then ns.viewSide = nil end
+    ns.Refresh()
+end
+
+function ns.SideText()
+    local side = ns.ViewSide()
+    return side == "A" and "|cff4a9effAlliance|r" or side == "H" and "|cffff4a4aHorde|r" or "No side"
 end
 
 function ns.ZoneName(map)
