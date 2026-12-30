@@ -23,6 +23,16 @@ local NEW = {
     note="Elemental Air, and now and then Essence of Air." },
   { id="1422-549-235", map=1422, x=54.9, y=23.5, side="B", lo=56, hi=58, avg=57.3, n=9, resp=315, kph=102, name="Scarlet Spellbinders", mobs={"Scarlet Spellbinder", "Scarlet Avenger"}, ids={4494, 4493}, tags={cloth=true},
     note="The only mobs with Formula: Enchant Weapon - Crusader (under 1%). Casters - and most hours go without the drop." },
+  { id="1445-402-737", map=1445, x=40.2, y=73.7, side="B", lo=41, hi=43, avg=41.9, n=27, resp=350, kph=277, name="Dustwallow whelps (west)", mobs={"Searing Hatchling", "Searing Whelp", "Firemane Scout", "Firemane Ash Tail"}, ids={4323, 4324, 4329, 4331}, tags={skin=true},
+    note="Small Flame Sacs for Dragonbreath Chili, about 13% on every whelp. Whelps stand all over the south around Onyxia's Lair, so keep moving." },
+  { id="1445-463-832", map=1445, x=46.3, y=83.2, side="B", lo=41, hi=43, avg=42.0, n=24, resp=360, kph=240, name="Dustwallow whelps (south)", mobs={"Searing Hatchling", "Searing Whelp"}, ids={4323, 4324}, tags={skin=true},
+    note="Small Flame Sacs for Dragonbreath Chili, about 13% on every whelp. The highest share of whelps around Onyxia's Lair." },
+  { id="1445-483-671", map=1445, x=48.3, y=67.1, side="B", lo=41, hi=43, avg=42.0, n=20, resp=360, kph=200, name="Dustwallow whelps (north-east)", mobs={"Searing Hatchling", "Searing Whelp"}, ids={4323, 4324}, tags={skin=true},
+    note="Small Flame Sacs for Dragonbreath Chili, about 13% on every whelp." },
+  { id="1418-835-306", map=1418, x=83.5, y=30.6, side="B", lo=41, hi=43, avg=42.0, n=11, resp=300, kph=132, name="Scalding Whelps", mobs={"Scalding Whelp"}, ids={2725}, tags={skin=true},
+    note="Small Flame Sacs for Dragonbreath Chili, about 13% on every whelp. Nothing but whelps here, also around (75, 65)." },
+  { id="1435-143-612", map=1435, x=14.3, y=61.2, side="B", lo=34, hi=37, avg=35.3, n=10, resp=300, kph=120, name="Swamp of Sorrows whelps", mobs={"Adolescent Whelp", "Dreaming Whelp", "Swamp Jaguar"}, ids={740, 741, 767}, tags={skin=true},
+    note="Small Flame Sacs for Dragonbreath Chili, about 10% on the green whelps. Tiny Emerald Whelpling as a rare pet drop." },
 }
 for _, s in ipairs(NEW) do
     s.tags.gold = true

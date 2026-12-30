@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.12.1
+- 5 new gold spots for Small Flame Sacs (Dragonbreath Chili): the whelps around Onyxia's Lair in Dustwallow Marsh, in the Badlands and in the Swamp of Sorrows.
+
 ## v1.12.0
 - Gold estimate for nearly every spot: what the mobs' loot tables bring an hour at your auction house prices (or vendor prices, as set under Options). The details name the drops that make the gold, with drop chance and price.
 - Rare, expensive drops count with their average and are shown on a line of their own, because most hours bring none.
