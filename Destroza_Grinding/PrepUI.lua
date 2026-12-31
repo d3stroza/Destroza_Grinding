@@ -303,6 +303,19 @@ function U.BuildConsumables(page)
         Refresh()
     end, "Forgets your checkmarks and the items you picked. The addon chooses again.")
     reset:SetPoint("TOPRIGHT", -16, -24)
+    local scrolls = W.Button(page, "", 80, 22, function()
+        ns.db.prep.scrolls = ns.db.prep.scrolls == false
+        Refresh()
+    end, "Off: scrolls are left out everywhere here, and the next best elixir is picked instead. A buff that only scrolls give disappears from the list.")
+    scrolls:SetPoint("TOPLEFT", 738, -24)
+    function scrolls:Paint()
+        local on = ns.db.prep.scrolls ~= false      -- profiles from before 1.21.0 don't have it
+        local r, g, b = W.Accent()
+        self.text:SetText(on and "Scrolls: on" or "Scrolls: off")
+        if on then W.SetBorder(self, r, g, b, 0.9) else W.SetBorder(self, 1, 1, 1, 0.15) end
+        self.text:SetTextColor(on and r or 1, on and g or 1, on and b or 1, on and 1 or 0.6)
+    end
+    scrolls:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
 
     local Draw = Body(page,
         function(d) P.Char().on[d.key] = not d.on; Refresh() end,
@@ -327,6 +340,7 @@ function U.BuildConsumables(page)
     function page:Refresh()
         state.Paint()
         for _, d in ipairs(drops) do d:Update() end
+        scrolls:Paint()
         list = P.Consumables(state.Level())
         local hex, sum, open, unknown = Hex(), 0, 0, false
         Draw(list, function(row, d)

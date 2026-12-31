@@ -14,7 +14,7 @@ local DEFAULTS = {
         show = { run = true, rate = true, gold = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
     gold = { source = "Auction house", gear = true }, -- prices for gold per hour (Gold.lua); gear: also at auction prices
     -- Consumables and Enchants tabs (Prep.lua)
-    prep = { hours = 2, deaths = 0, buffLimit = "2g", enchLimit = "5g", setup = "My gear" },
+    prep = { hours = 2, deaths = 0, buffLimit = "2g", enchLimit = "5g", setup = "My gear", scrolls = true },
     timeMode = "Without long breaks", -- time behind the values per hour (Session.lua)
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)

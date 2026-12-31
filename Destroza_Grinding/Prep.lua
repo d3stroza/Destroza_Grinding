@@ -264,6 +264,7 @@ function P.Limit(key)
 end
 
 local function Usable(c, level)
+    if c.k == "scroll" and ns.db.prep.scrolls == false then return false end
     return c.l <= level and (not c.c or c.c[Class()])
 end
 

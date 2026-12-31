@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.21.0
+- Consumables: new button "Scrolls: on / off". Off leaves scrolls out of the automatic choice, the menus and the Shopping List; the next best elixir is picked instead.
+
 ## v1.20.1
 - The tracker no longer shows the distance to the spot, so the name has the whole line.
 
