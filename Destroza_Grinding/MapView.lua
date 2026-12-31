@@ -113,6 +113,13 @@ function M.Create(parent, width)
 
     -- spots: pins of the same zone (the selected one is drawn big, in accent)
     function v:Show_(map, spots, selected)
+        self.last = { map, spots, selected }
+        -- another zone is shown for a quest giver: come back to this when it is over
+        if self.guest and self.guest ~= map then return end
+        self:Draw(map, spots, selected)
+    end
+
+    function v:Draw(map, spots, selected)
         if self.map ~= map then
             self.map = map
             self.base:Reset()
@@ -137,6 +144,43 @@ function M.Create(parent, width)
             end
         end
         self:UpdateMe()
+    end
+
+    -- The quest giver of the quest under the mouse: { m, x, y, g = name }. In
+    -- another zone the map changes to it for that time.
+    function v:ShowGiver(q)
+        if not self.giver then
+            local f = CreateFrame("Frame", nil, self)
+            f:SetSize(22, 22)
+            f:SetFrameLevel(self:GetFrameLevel() + 40)
+            f.tex = f:CreateTexture(nil, "OVERLAY")
+            f.tex:SetAllPoints()
+            f.tex:SetTexture("Interface\\GossipFrame\\AvailableQuestIcon")
+            f.bg = f:CreateTexture(nil, "ARTWORK")
+            f.bg:SetColorTexture(0.05, 0.04, 0.03, 0.85)
+            f.text = W.Text(f, 11, 1)
+            f.bg:SetPoint("TOPLEFT", f.text, "TOPLEFT", -5, 3)
+            f.bg:SetPoint("BOTTOMRIGHT", f.text, "BOTTOMRIGHT", 5, -3)
+            self.giver = f
+        end
+        self.guest = q.m
+        local away = not self.last or self.last[1] ~= q.m
+        if away then self:Draw(q.m, {}) end
+        local f, w, h = self.giver, self:GetWidth(), self:GetHeight()
+        f:ClearAllPoints()
+        f:SetPoint("CENTER", self, "TOPLEFT", q.x / 100 * w, -q.y / 100 * h)
+        f.text:SetText(q.g .. (away and "  |cffffd200" .. ns.ZoneName(q.m) .. "|r" or ""))
+        -- the name on the side with more room
+        f.text:ClearAllPoints()
+        if q.x > 55 then f.text:SetPoint("RIGHT", f, "LEFT", -6, 0) else f.text:SetPoint("LEFT", f, "RIGHT", 6, 0) end
+        f:Show()
+    end
+
+    function v:HideGiver()
+        if not self.guest then return end
+        self.guest = nil
+        self.giver:Hide()
+        if self.last and self.last[1] ~= self.map then self:Draw(unpack(self.last, 1, 3)) end
     end
 
     function v:UpdateMe()

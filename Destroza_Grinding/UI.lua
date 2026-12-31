@@ -384,7 +384,7 @@ local function BuildSpots(page)
         for i, e in ipairs(list) do
             local row = questRows[i]
             if not row then
-                row = ns.Quests.Row(inner)
+                row = ns.Quests.Row(inner, map)
                 row:SetPoint("TOPLEFT", questHead, "BOTTOMLEFT", 0, -4 - (i - 1) * ns.Quests.ROW_H)
                 row:SetPoint("RIGHT", inner, "RIGHT", -8, 0)
                 questRows[i] = row

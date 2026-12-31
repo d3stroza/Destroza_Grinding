@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.23.0
+- Hover over a quest of a spot and the map shows its quest giver with a yellow exclamation mark and the name. If the quest giver is in another zone, the map changes to that zone until the mouse leaves the quest.
+
 ## v1.22.0
 - How the mobs fight counts now. Full melee camps get 10% more and the tag "Melee"; the more mobs attack from range, the less a camp gets, down to 25% less.
 - Mobs that call others for help get up to 10% more and the tag "Calls help", for example Silithid Hive Drones and some raptors. 7 spots have many of them, the details name them elsewhere, too.

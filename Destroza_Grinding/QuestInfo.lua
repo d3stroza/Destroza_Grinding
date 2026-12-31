@@ -169,7 +169,8 @@ local function ShowTip(row)
     GameTooltip:Show()
 end
 
-function Q.Row(parent)
+-- map: a MapView that shows the quest giver while the mouse is on the row
+function Q.Row(parent, map)
     local W = ns.W
     local row = CreateFrame("Button", nil, parent)
     row:SetHeight(Q.ROW_H)
@@ -184,8 +185,17 @@ function Q.Row(parent)
     row.name = W.Text(row, 11, 0.95)
     row.name:SetPoint("LEFT", 0, 0)
     row.name:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
-    row:SetScript("OnEnter", function(self) self.hl:Show(); ShowTip(self) end)
-    row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip_Hide() end)
+    row:SetScript("OnEnter", function(self)
+        self.hl:Show()
+        ShowTip(self)
+        if map and self.e.q.m and self.e.q.g then map:ShowGiver(self.e.q) end
+    end)
+    local function Leave(self)
+        self.hl:Hide()
+        if map then map:HideGiver() end
+    end
+    row:SetScript("OnLeave", function(self) Leave(self); GameTooltip_Hide() end)
+    row:SetScript("OnHide", Leave)
     row:SetScript("OnClick", function(self)
         local q = self.e.q
         if not CanGo(self.e) then return end
