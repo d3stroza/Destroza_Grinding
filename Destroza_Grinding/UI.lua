@@ -296,7 +296,7 @@ local function BuildSpots(page)
         { "Skin", "skin", "Only camps of beasts for skinning.", 38 },
         { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 44 },
         { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 42 },
-        { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, curses, diseases or poisons.", 40 },
+        { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, curses, diseases or poisons. Webs and nets do not count where all mobs are melee and nobody runs away.", 40 },
         { "+ Elites", "group", "Also show camps of elites. These are for groups.", 56 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
@@ -305,9 +305,37 @@ local function BuildSpots(page)
         filters[#filters + 1] = b
     end
 
+    -- line 3: search
+    local search = W.Input(page, LIST_W - 8, 22)
+    search:SetPoint("TOPLEFT", 14, -70)
+    search:SetTextInsets(6, 24, 0, 0)
+    local hint = W.Text(search, 11, 0.4)
+    hint:SetPoint("LEFT", 7, 0)
+    hint:SetText("Search: spot, mob or zone")
+    local clear = CreateFrame("Button", nil, search)
+    clear:SetSize(22, 22)
+    clear:SetPoint("RIGHT")
+    clear.text = W.Text(clear, 12, 0.6)
+    clear.text:SetPoint("CENTER")
+    clear.text:SetText("x")
+    clear:SetScript("OnClick", function() search:SetText(""); search:ClearFocus() end)
+    clear:Hide()
+    local typed = ""
+    search:SetScript("OnTextChanged", function(self)
+        local text = self:GetText() or ""
+        hint:SetShown(text == "")
+        clear:SetShown(text ~= "")
+        if text == typed then return end
+        typed, selected = text, nil
+        page:Refresh()
+    end)
+    search:SetScript("OnEscapePressed", function(self) self:SetText(""); self:ClearFocus() end)
+    search:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+    W.Tip(search, "Search", "Finds spots by name, mob or zone, for all levels and whatever the filters say. Escape clears it.")
+
     -- the list
     local holder = CreateFrame("Frame", nil, page)
-    holder:SetPoint("TOPLEFT", 14, -72)
+    holder:SetPoint("TOPLEFT", 14, -100)
     holder:SetPoint("BOTTOMLEFT", 14, 14)
     holder:SetWidth(LIST_W - 8)
     local content = W.ScrollPage(holder)
@@ -476,8 +504,8 @@ local function BuildSpots(page)
         elseif level >= ns.MaxLevel() then
             empty:SetText("You are at the maximum level. Use - to look at the spots of lower levels.")
         else
-            list = ns.Engine.Rank(level, ns.ViewSide())
-            empty:SetText(ns.db.filters.fav and "No favorites with these filters. Click the star of a spot to mark it."
+            list = ns.Engine.Rank(level, ns.ViewSide(), typed)
+            empty:SetText(typed:find("%w") and "No spot, mob or zone with this name." or ns.db.filters.fav and "No favorites with these filters. Click the star of a spot to mark it."
                 or "No spot fits these filters. Switch some off.")
         end
         empty:SetShown(#list == 0)

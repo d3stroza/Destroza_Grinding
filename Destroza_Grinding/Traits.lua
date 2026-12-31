@@ -19,8 +19,10 @@ T.KINDS = {
     { "Disease", "Diseases", "c08040", Icon("Interface\\Icons\\Spell_Nature_NullifyDisease") },
     { "Poison", "Poisons", "50d050", Icon("Interface\\Icons\\Spell_Nature_CorrosiveBreath") },
 }
-local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Call = true }
+local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Call = true, Flee = true, Root = true }
 
+local UNSURE = 0.3              -- so much of the camp not known: say nothing for sure
+local FEW = 0.05                -- less than this part of the camp does not matter
 local cache = {}
 
 -- Health and armor of a mob, 1 = the usual mob of its level; nil = not known.
@@ -65,13 +67,22 @@ function T.Of(spot)
         for k = 1, t and #t or 0, 2 do
             local key = PLAIN[t[k]] and t[k] or "cc"
             mine[key] = mine[key] or {}
-            table.insert(mine[key], key == "cc" and ("%s (%s)"):format(t[k], t[k + 1]) or t[k + 1])
+            table.insert(mine[key], (key == "cc" or key == "Root") and ("%s (%s)"):format(t[k], t[k + 1]) or t[k + 1])
         end
         for key, spells in pairs(mine) do
-            by[key] = by[key] or { share = 0, text = {} }
-            by[key].share = by[key].share + w
+            by[key] = by[key] or { share = 0, text = {}, mobs = {} }
+            by[key].share, by[key].mobs[id] = by[key].share + w, w
             table.insert(by[key].text, (spot.mobs[i] or "?") .. ": " .. table.concat(spells, ", "))
         end
+    end
+    local function Share(key) return by[key] and sum > 0 and by[key].share / sum or 0 end
+    -- webs and nets only hurt when a mob stays away from you: a caster, or one
+    -- that runs for help. Otherwise they count as nothing.
+    if by.Root and (unknown >= UNSURE * sum or Share("Ranged") >= FEW or Share("Flee") >= FEW) then
+        local cc = by.cc or { share = 0, text = {}, mobs = {} }
+        for id, w in pairs(by.Root.mobs) do if not cc.mobs[id] then cc.share = cc.share + w end end
+        for _, line in ipairs(by.Root.text) do table.insert(cc.text, line) end
+        by.cc, by.Root = cc, nil
     end
     for key, e in pairs(by) do out[key] = { share = sum > 0 and e.share / sum or 0, text = table.concat(e.text, " - ") } end
     out.unknown = sum > 0 and unknown / sum or 1
@@ -87,14 +98,13 @@ end
 
 -- What the way they fight does to your pace.
 --   melee: nobody stays at range; factor: 1 = an average camp
-local UNSURE = 0.3
 function T.Fight(spot)
     local of = T.Of(spot)
     if of.fight then return of.fight end
     local function Share(key) return of[key] and of[key].share or 0 end
     local f = { ranged = Share("Ranged"), heal = Share("Heal"), call = Share("Call") }
     f.known = #(spot.ids or {}) > 0 and of.unknown < UNSURE
-    f.melee = f.known and f.ranged < 0.05
+    f.melee = f.known and f.ranged < FEW
     f.calls = f.call >= MANY
     -- casters don't come to you: minus half their part of the camp, +25% for none
     f.rangedF = f.melee and 1.25 or 1 - 0.5 * f.ranged
@@ -127,6 +137,9 @@ function T.Lines(spot)
         if e then
             out[#out + 1] = ("%s |cff%s%s|r |cffaaaaaa(%d%% of the mobs)|r  %s"):format(k[4], k[3], k[2], math.max(1, e.share * 100 + 0.5), e.text)
         end
+    end
+    if of.Root then
+        out[#out + 1] = ("|cffaaaaaaHarmless here: %s. All are melee and nobody runs away.|r"):format(of.Root.text)
     end
     local f = T.Fight(spot)
     if f.melee then table.insert(out, 1, "|cff60d080Full melee|r  no casters or shooters") end

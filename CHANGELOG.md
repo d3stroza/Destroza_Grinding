@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.27.0
+- New: a search field above the list finds spots by name, mob or zone, for all levels and whatever the filters say. Escape clears it.
+- Webs, nets and other roots no longer count as crowd control where all mobs are melee and nobody runs away at low health. The details call them harmless.
+
 ## v1.26.0
 - Points: health and armor of the mobs count now. Squishy mobs give up to 25% more, tanky ones up to 25% less. The details name camps that are at least 10% off the usual mob of their level.
 - The values come from Classic data. While you measure a spot, the addon compares them with the health of your targets and corrects them, as far as the game shows it.

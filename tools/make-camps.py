@@ -4,7 +4,7 @@
   make-camps.py <ClassicDB .sql.gz> <folder from export-world.lua> <Destroza_Grinding folder>
 
 CampSpots: dense camps in the spawn data that the hand-picked lists (Data, VideoSpots, GoldSpots) lack.
-MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal or call for help,
+MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal, run away or call for help,
 and how much damage they take compared with the usual mob of their level.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
 Order: delete MergedSpots.lua, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
@@ -59,11 +59,14 @@ for i, c in C.items():
 
 # ---------------------------------------------------------------- spells
 spells, lists = collections.defaultdict(set), collections.defaultdict(set)
-shooters, calls = set(), {}
+shooters, calls, flees = set(), {}, {}
 for r in rows("creature_template_spells"):
     for k in range(1, 11):
         spells[int(r["entry"])].add(int(r["spell%d" % k]))
 for r in rows("creature_ai_scripts"):
+    when = re.search(r"Flee at (\d+)% HP", r["comment"] or "")
+    if when:
+        flees[int(r["creature_id"])] = "at %s%% health" % when[1]
     for k in (1, 2, 3):
         if r["action%d_type" % k] == "11":
             spells[int(r["creature_id"])].add(int(r["action%d_param1" % k]))
@@ -110,6 +113,8 @@ def fights(i, out):
         out["Heal"] |= heals
     if i in calls:
         out["Call"].add(calls[i])
+    if i in flees:
+        out["Flee"].add(flees[i])
 
 
 def scan(spell, out, seen=()):

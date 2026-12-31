@@ -225,18 +225,35 @@ function E.Find(id)
     for _, s in ipairs(ns.db.custom) do if s.id == id then return s end end
 end
 
+-- Does the typed text fit the name, zone or mobs of a spot?
+local hay = {}
+local function Found(spot, words)
+    if not hay[spot] then
+        hay[spot] = ns.W.SearchPrep(spot.name .. " " .. ns.ZoneName(spot.map) .. " " .. table.concat(spot.mobs or {}, " "))
+    end
+    return ns.W.SearchMatch(words, hay[spot]) ~= nil
+end
+
 -- { { spot, score, pct (of the best), dist (yards or nil) }, ... }
-function E.Rank(level, side)
+-- find: typed text. Then every spot that fits it, whatever the filters say and
+-- for all levels. The points still compare with the best spot of the list.
+function E.Rank(level, side, find)
     level = level or ns.Level()
     side = side or ns.Side()
     -- planning for the other side: this character's quests say nothing there
     local list, f, opt = {}, ns.db.filters, { pace = E.Pace(), plain = side ~= ns.Side() }
+    local words = find and ns.W.SearchWords(find) or {}
+    find = #words > 0
+    local best = 0
     local function Take(spots)
         for _, s in ipairs(spots) do
-            if E.Allowed(s, side, f) then
+            local ok, hit = E.Allowed(s, side, f), false
+            if find then hit = not ns.db.ignored[s.id] and (not side or s.side == "B" or s.side == side) and Found(s, words) end
+            if ok or hit then
                 local sc, parts = E.Score(s, level, opt)
+                if ok and sc > best then best = sc end
                 -- favorites for other levels are listed too, at the end
-                if sc > 0 or f.fav then list[#list + 1] = { spot = s, score = sc, parts = parts } end
+                if find and hit or not find and (sc > 0 or f.fav) then list[#list + 1] = { spot = s, score = sc, parts = parts } end
             end
         end
     end
@@ -247,12 +264,12 @@ function E.Rank(level, side)
         if a.score == 0 and a.spot.avg ~= b.spot.avg then return a.spot.avg < b.spot.avg end
         return a.spot.id < b.spot.id
     end)
-    local top = list[1] and list[1].score > 0 and list[1].score or 1
+    local top = best > 0 and best or list[1] and list[1].score > 0 and list[1].score or 1
     -- small rich camps feed fewer kills: the gold list goes further down
-    local floor = f.fav and 0 or ns.db.sort == "Gold" and 0.3 or 0.45
+    local floor = (f.fav or find) and 0 or ns.db.sort == "Gold" and 0.3 or 0.45
     local out = {}
     for _, e in ipairs(list) do
-        e.pct = e.score / top
+        e.pct = math.min(1, e.score / top)
         e.points = math.floor(e.pct * 100 + 0.5)
         if e.pct >= floor or #out < 3 then out[#out + 1] = e end
         if #out >= 40 and ns.db.sort ~= "Gold" then break end
