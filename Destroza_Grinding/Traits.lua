@@ -61,11 +61,12 @@ function T.Fight(spot)
     f.known = #(spot.ids or {}) > 0 and of.unknown < UNSURE
     f.melee = f.known and f.ranged < 0.05
     f.calls = f.call >= MANY
-    -- casters don't come to you: from +10% for none to -25% for 40% of the
-    -- camp and more (fits 45K XP/h measured at the Gelkis in Desolace, 51K at the Silithid hive)
-    f.rangedF = f.known and math.max(0.75, 1.1 - 0.9 * f.ranged) or 1
-    f.healF = 1 - 0.25 * math.min(f.heal, 0.4)              -- interrupts and longer fights, up to -10%
-    f.callF = 1 + 0.1 * math.min(1, f.call / 0.3)           -- they gather by themselves, up to +10%
+    -- casters don't come to you: minus their part of the camp, +25% for none
+    f.rangedF = f.melee and 1.25 or math.max(0.1, 1 - f.ranged)
+    -- heals -25%, calls for help +25%: in full when the list marks the camp
+    -- for it, less when only few of its mobs do it
+    f.healF = 1 - 0.25 * math.min(1, f.heal / MANY)
+    f.callF = 1 + 0.25 * math.min(1, f.call / MANY)
     f.factor = f.rangedF * f.healF * f.callF
     of.fight = f
     return f

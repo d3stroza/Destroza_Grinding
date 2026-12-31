@@ -6,16 +6,15 @@
 --                   than 250 an hour is no gain, nobody kills that fast.
 --                   Where you measured yourself, your XP an hour counts instead
 --                 x small bonus for caves and spots named by others
--- Points = score in % of the best spot in the list (best = 100), plus fixed
--- points for quests you can do there on the side.
+-- Points = score in % of the best spot in the list (best = 100).
+-- Quests you can do there on the side are only shown, they do not count.
 -- The XP an hour next to them is an estimate until you have measured a spot.
 local _, ns = ...
 
 local E = {}
 ns.Engine = E
 
-local QUEST_POINTS, QUEST_MAX = 2, 5        -- points per open quest, at most 5 count
-local CAVE_BONUS = 1.1
+local CAVE_BONUS = 1.25
 
 -- Camps inside a cave, mine or den. The spawn data does not know this: by
 -- place name, mobs and coordinates; camps that are only partly inside are left
@@ -101,17 +100,18 @@ local function Fight(spot) return ns.db.fightBonus ~= false and ns.Traits.Fight(
 -- { aoe = pull several mobs?, fast = pace at AoE spots, slow = everywhere
 --   else, xp = your XP per kill compared with the formula }
 function E.Pace()
-    local sum = { [true] = { 0, 0 }, [false] = { 0, 0 } }
+    local sum = { [true] = { 0, 0, 0 }, [false] = { 0, 0, 0 } }
     local xpSum, xpTime, level = 0, 0, ns.Level()
     for id, st in pairs(ns.cdb.stats) do
         local spot = ns.Session.Measured(id) and E.Find(id)
         if spot then
             -- what you did many levels ago says less about you today, and a
-            -- few minutes say little at all
-            local w = st.time * math.min(1, st.time / ENOUGH) * math.exp(-math.abs(level - st.level) / 5)
+            -- few minutes say little at all. Neither do camps full of casters.
+            local w = math.min(1, Fight(spot).factor) * st.time * math.min(1, st.time / ENOUGH) * math.exp(-math.abs(level - st.level) / 5)
             local t = sum[spot.tags.aoe == true]
             -- as if the camp were an average one: no gain or loss by how its mobs fight
             t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor), t[2] + w
+            t[3] = t[3] + w * st.kills / st.time * 3600       -- as measured
             local _, xp = MobValue(st.lt / st.time, spot.avg)
             if xp and not spot.custom then
                 xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, st.xp / st.kills / xp)), xpTime + w
@@ -125,7 +125,7 @@ function E.Pace()
         for _, key in ipairs({ ... }) do n, w = n + sum[key][1], w + sum[key][2] end
         return n / w
     end
-    local many = sum[true][2] > 0 and sum[true][1] / sum[true][2] or 0
+    local many = sum[true][2] > 0 and sum[true][3] / sum[true][2] or 0
     local aoe = ns.cdb.aoe
     if aoe == nil then      -- not chosen: by class, or because you clearly do it
         aoe = AOE_CLASS[select(2, UnitClass("player"))] or many > USUAL_AOE
@@ -179,7 +179,7 @@ function E.Score(spot, level, opt)
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     return perHour * bonus,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, extra = QUEST_POINTS * math.min(quests, QUEST_MAX), pace = speed, supply = supply, full = supply >= MOST,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, supply = supply, full = supply >= MOST,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
@@ -254,13 +254,10 @@ function E.Rank(level, side)
     for _, e in ipairs(list) do
         e.pct = e.score / top
         e.points = math.floor(e.pct * 100 + 0.5)
-        e.extra = e.parts and e.parts.extra or 0
-        e.total = e.points + e.extra
         if e.pct >= floor or #out < 3 then out[#out + 1] = e end
         if #out >= 40 and ns.db.sort ~= "Gold" then break end
     end
-    for i, e in ipairs(out) do e.dist, e.why = ns.Distance(e.spot); e.n = i end
-    table.sort(out, function(a, b) if a.total ~= b.total then return a.total > b.total end return a.n < b.n end)
+    for _, e in ipairs(out) do e.dist, e.why = ns.Distance(e.spot) end
     if ns.db.sort == "Gold" then
         table.sort(out, function(a, b)
             local ga, gb = ns.Loot.Gold(a.spot), ns.Loot.Gold(b.spot)
@@ -272,7 +269,7 @@ function E.Rank(level, side)
         table.sort(out, function(a, b)
             local da, db = a.dist or math.huge, b.dist or math.huge
             if da ~= db then return da < db end
-            if a.total ~= b.total then return a.total > b.total end
+            if a.score ~= b.score then return a.score > b.score end
             return a.spot.id < b.spot.id
         end)
     end

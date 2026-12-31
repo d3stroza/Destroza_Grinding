@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.25.0
+- Points: full melee, mobs that call for help and caves give 25% more each (before: up to 10%).
+- Points: ranged attackers cost as much as their part of the camp, so 53% ranged mobs mean -53%. Mobs that heal cost 25%.
+- Points: open quests are shown but do not count any more.
+
 ## v1.24.0
 - Points: open quests are a fixed bonus now, 2 points each and 10 at most, instead of a percentage. The list shows it in yellow next to the rank, for example "+8".
 - Points: a camp with 250 mobs an hour has the maximum. More mobs no longer give more points, and no estimate goes above 250 kills an hour.

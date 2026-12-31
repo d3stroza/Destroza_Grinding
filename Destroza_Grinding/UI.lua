@@ -90,8 +90,8 @@ local function PointsTip(row)
         tt:Show()
         return
     end
-    tt:AddLine(("%s - %d points"):format(s.name, e.points) .. (e.extra > 0 and ("  |cffffd200+%d|r"):format(e.extra) or ""), 1, 1, 1)
-    tt:AddLine("The best spot has 100. Quests give fixed points on top.", 0.7, 0.7, 0.7)
+    tt:AddLine(("%s - %d points"):format(s.name, e.points), 1, 1, 1)
+    tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
     tt:AddLine(" ")
     Line("XP per kill at your level", ("%d"):format(p.xp + 0.5))
     if p.ease < 1 then Line(("   mobs above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
@@ -117,7 +117,7 @@ local function PointsTip(row)
         Line(s.custom and "Own spot" or p.measured and "Measured in a video" or s.tags.tip and "Player tip" or "Named in a video", Percent(p.bonus / p.cave))
     end
     if p.quests > 0 then
-        Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), ("+%d points"):format(e.extra))
+        Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), "not counted")
     end
     local bad = ns.Traits.Lines(s)
     if #bad > 0 then
@@ -127,7 +127,7 @@ local function PointsTip(row)
     tt:AddLine(" ")
     tt:AddLine((p.own and "Your own value counts here instead of the estimate. "
         or p.paced and "Kills per hour follow the pace you measured at other spots. "
-        or "Kills per hour follow your own pace once you have measured a spot. ") .. "Not counted: distance and gold.", 0.7, 0.7, 0.7, true)
+        or "Kills per hour follow your own pace once you have measured a spot. ") .. "Not counted: distance, gold and quests.", 0.7, 0.7, 0.7, true)
     tt:AddLine("Right-click: favorite, route, cave, hide", 0.7, 0.7, 0.7)
     tt:Show()
 end
@@ -501,7 +501,7 @@ local function BuildSpots(page)
             row.points:SetText(e.parts and PointsHex(e.points) .. e.points .. "|r" or "|cff888888--|r")
             local fav = ns.db.favs[s.id]
             row.star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.18)
-            row.rank:SetText("#" .. i .. (e.extra > 0 and (" |cffffd200+%d|r"):format(e.extra) or ""))
+            row.rank:SetText("#" .. i)
             row.bad:SetText(ns.Traits.Annoying(s) or "")
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
@@ -653,10 +653,10 @@ local function BuildOptions(page)
         "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
     c.Check("Caves get a bonus", function() return ns.db.caveBonus end,
         function(v) ns.db.caveBonus = v; ns.Refresh() end,
-        "10% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
+        "25% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
     c.Check("Full melee and calls for help count", function() return ns.db.fightBonus ~= false end,
         function(v) ns.db.fightBonus = v; ns.Refresh() end,
-        "Full melee camps get up to 10% more, camps with many ranged attackers up to 25% less, mobs that heal up to 10% less, and mobs that call others for help up to 10% more. Not where you measured yourself, because your value already contains it.")
+        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost as much as their part of the camp: 50% of the mobs, 50% less. Not where you measured yourself, because your value already contains it.")
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")
