@@ -66,22 +66,36 @@ function R.Remove(id)
     ns.Refresh()
 end
 
-function R.Step(stop, n)
-    stop.from, stop.auto = Clamp(stop.from + n), nil
-    Sort()
+-- A new first level for a stop; it can't pass its neighbours
+function R.SetFrom(stop, level)
+    local lo, hi = ns.MIN_LEVEL, ns.MaxLevel() - 1
+    local t = Stops()
+    for i, s in ipairs(t) do
+        if s == stop then
+            if t[i - 1] then lo = t[i - 1].from + 1 end
+            if t[i + 1] then hi = t[i + 1].from - 1 end
+        end
+    end
+    level = math.max(lo, math.min(hi, level))
+    if level ~= stop.from and lo <= hi then stop.from, stop.auto = level, nil end
     ns.Refresh()
 end
 
--- Swap places with the neighbour; the levels stay where they are
-function R.Move(e, dir)
-    local list = R.List()
-    local at
-    for i, o in ipairs(list) do if o.stop == e.stop then at = i end end
-    local other = at and list[at + dir]
-    if not other then return end
-    local a, b = e.stop, other.stop
-    a.id, b.id = b.id, a.id
-    a.auto, b.auto = nil, nil
+function R.Step(stop, n) R.SetFrom(stop, stop.from + n) end
+
+-- This spot for a piece of the plan: takes the place of its stop, or starts a
+-- new one where the plan was open
+function R.Use(spot, piece)
+    local t = Stops()
+    if piece.stop and piece.stop.id == spot.id and piece.good then return end
+    for i = #t, 1, -1 do if t[i].id == spot.id then table.remove(t, i) end end     -- each spot once
+    if piece.stop and piece.good then
+        piece.stop.id, piece.stop.auto = spot.id, nil
+    else
+        for i = #t, 1, -1 do if t[i].from == piece.from then table.remove(t, i) end end
+        table.insert(t, { id = spot.id, from = piece.from })
+    end
+    Sort()
     ns.Refresh()
 end
 
@@ -107,11 +121,86 @@ function R.Waiting()
 end
 
 -------------------------------------------------------------------------------
+-- What every spot is worth at every level. Kept until something changes it.
+-------------------------------------------------------------------------------
+local kept, keptKey
+local function Scores()
+    local E, p, side = ns.Engine, ns.Engine.Pace(), ns.ViewSide()
+    local hidden = 0
+    for _ in pairs(ns.db.ignored) do hidden = hidden + 1 end
+    local key = table.concat({ tostring(side), tostring(p.aoe), math.floor(p.fast), math.floor(p.slow), math.floor(p.xp * 50),
+        ns.cdb.strength or "", tostring(ns.db.caveBonus), hidden, #ns.db.custom }, ":")
+    if key == keptKey then return kept end
+    local S = { pool = {} }
+    for _, list in ipairs({ ns.SPOTS, ns.db.custom }) do
+        for _, s in ipairs(list) do if E.Allowed(s, side, {}) then S.pool[#S.pool + 1] = s end end
+    end
+    local opt, memo, tops = { pace = p, plain = true }, {}, {}      -- open quests change until then
+    function S.At(s, level)
+        local m = memo[s] or {}
+        memo[s] = m
+        m[level] = m[level] or (E.Score(s, level, opt))
+        return m[level]
+    end
+    function S.Top(level)
+        if not tops[level] then
+            local top = 0
+            for _, s in ipairs(S.pool) do top = math.max(top, S.At(s, level)) end
+            tops[level] = top
+        end
+        return tops[level]
+    end
+    kept, keptKey = S, key
+    return S
+end
+
+-- The plan in pieces: { from, to, spot, stop, good }. good = false: no stop
+-- yet, or its mobs have become too low there.
+local OUTGROWN = 0.6
+function R.Pieces()
+    local S, list, out = Scores(), R.List(), {}
+    for level = R.Start(), ns.MaxLevel() - 1 do
+        local at
+        for _, e in ipairs(list) do if e.from <= level then at = e end end
+        local good = at ~= nil
+        if at then
+            local v = S.At(at.spot, level)
+            if v <= 0 or at.spot.avg < level and v < OUTGROWN * S.Top(level) then good = false end
+        end
+        local last = out[#out]
+        if last and last.good == good and (last.stop == (at and at.stop) or not good) then
+            last.to = level
+        else
+            out[#out + 1] = { from = level, to = level, spot = at and at.spot, stop = at and at.stop, good = good }
+        end
+    end
+    return out
+end
+
+-- The spots for a piece, best first: { { spot, points }, ... }
+local LOOK = 6                  -- levels a spot is judged by at most
+function R.Choices(piece)
+    local S, last, out = Scores(), math.min(piece.to, piece.from + LOOK - 1), {}
+    for _, s in ipairs(S.pool) do
+        local v = 0
+        for l = piece.from, last do v = v + (S.Top(l) > 0 and S.At(s, l) / S.Top(l) or 0) end
+        if S.At(s, piece.from) > 0 or piece.spot == s then out[#out + 1] = { spot = s, v = v } end
+    end
+    table.sort(out, function(a, b) if a.v ~= b.v then return a.v > b.v end return a.spot.id < b.spot.id end)
+    local top, res = out[1] and out[1].v or 1, {}
+    for _, e in ipairs(out) do
+        e.points = math.floor(e.v / math.max(top, 0.001) * 100 + 0.5)
+        if #res < 25 and e.points >= 40 or e.spot == piece.spot and piece.good then res[#res + 1] = e end
+    end
+    return res
+end
+
+-------------------------------------------------------------------------------
 -- Fill the gaps up to the maximum level
 -------------------------------------------------------------------------------
 function R.Suggest()
     local first, last = R.Start(), ns.MaxLevel() - 1
-    local E, side = ns.Engine, ns.ViewSide()
+    local E = ns.Engine
     local keep, fixed, used = {}, {}, {}
     for _, s in ipairs(Stops()) do
         if not s.auto and E.Find(s.id) then
@@ -120,25 +209,15 @@ function R.Suggest()
             fixed[math.max(first, s.from)] = E.Find(s.id)
         end
     end
-    local pool = {}
-    for _, list in ipairs({ ns.SPOTS, ns.db.custom }) do
-        for _, s in ipairs(list) do if E.Allowed(s, side, {}) then pool[#pool + 1] = s end end
-    end
-    local opt = { pace = E.Pace(), plain = true }       -- open quests change until then
-    local memo = {}
-    local function Score(s, level)
-        local m = memo[s] or {}
-        memo[s] = m
-        m[level] = m[level] or (E.Score(s, level, opt))
-        return m[level]
-    end
+    local S = Scores()
+    local pool, Score = S.pool, S.At
     local cur
     for level = first, last do
         if fixed[level] then
             cur = fixed[level]
-        elseif not fixed[level + 1] then        -- not for a single level before your own stop
-            local top = 0
-            for _, s in ipairs(pool) do top = math.max(top, Score(s, level)) end
+        elseif not fixed[level + 1] or not cur or cur.avg < level and S.At(cur, level) < OUTGROWN * S.Top(level) then
+            -- else: no change for a single level before your own stop
+            local top = S.Top(level)
             if not cur or Score(cur, level) < WEAK * top or cur.avg < level - 5 then
                 local best, bestV
                 local here = cur and ns.Continent(cur)

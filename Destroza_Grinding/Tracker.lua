@@ -1,5 +1,6 @@
--- Destroza Grinding - Tracker: small frame with the active spot and the values
--- the player chose; "-" shrinks it to one line
+-- Destroza Grinding - Tracker: small frame with one big value and the others the
+-- player chose next to it; "-" shrinks it to one line. The buttons show up
+-- when the mouse is over it.
 local _, ns = ...
 
 local W
@@ -47,6 +48,24 @@ local function Value(key)
     end
 end
 
+local SHORT = { run = "running", rate = "XP/h", gold = "gold/h", time = "to level", kills = "kills to level", xpkill = "XP/kill", kph = "kills/h", left = "XP left", progress = "of level" }
+
+-- The labels for the option "Big value"
+function T.Labels()
+    local t = {}
+    for i, v in ipairs(T.VALUES) do t[i] = v[2] end
+    return t
+end
+function T.Big() for _, v in ipairs(T.VALUES) do if v[1] == DB().big then return v end end return T.VALUES[2] end
+function T.SetBig(label) for _, v in ipairs(T.VALUES) do if v[2] == label then DB().big = v[1] end end T.Update() end
+
+local function Hover()
+    local on = frame:IsMouseOver()
+    local a = on and 1 or DB().mini and 0.35 or 0
+    for _, b in ipairs(frame.buttons) do b:SetAlpha(a) end
+    if frame.where then frame.where:SetAlpha(on and 0 or 1) end
+end
+
 local function Place()
     frame:ClearAllPoints()
     local p = DB().pos
@@ -86,8 +105,8 @@ local function Build()
         m.text = W.Text(m, 13, 0.6)
         m.text:SetPoint("CENTER")
         m.text:SetText(text)
-        m:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1) end)
-        m:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1, 0.6) end)
+        m:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1); Hover() end)
+        m:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1, 0.6); Hover() end)
         m:SetScript("OnClick", onClick)
         W.Tip(m, tip[1], tip[2])
         return m
@@ -113,13 +132,21 @@ local function Build()
     reset:HookScript("OnEnter", function() icon:SetAlpha(1) end)
     reset:HookScript("OnLeave", function() icon:SetAlpha(0.6) end)
     frame.close, frame.nxt, frame.size = close, nxt, size
+    frame.buttons = { close, nxt, size, reset }
 
-    frame.name = W.Text(frame, 12, 1)
-    frame.name:SetPoint("TOPLEFT", 10, -8)
-    frame.name:SetPoint("RIGHT", reset, "LEFT", -4, 0)
-    frame.where = W.Text(frame, 11, 0.7)
-    frame.where:SetPoint("TOPLEFT", 10, -28)
-    frame.where:SetPoint("RIGHT", -8, 0)
+    frame.name = W.Text(frame, 11, 0.75)
+    frame.name:SetPoint("TOPLEFT", 12, -8)
+    frame.where = W.Text(frame, 10, 0.5)        -- distance; the buttons take its place
+    frame.where:SetPoint("TOPRIGHT", -10, -8)
+    frame.where:SetJustifyH("RIGHT")
+    frame.name:SetPoint("RIGHT", frame, "RIGHT", -84, 0)
+    frame.big = W.Text(frame, 28, 1)
+    frame.bigLabel = W.Text(frame, 11, 0.55)
+    frame.line2 = frame:CreateTexture(nil, "ARTWORK")
+    frame.line2:SetColorTexture(1, 1, 1, 0.12)
+    frame.line2:SetWidth(1)
+    frame:SetScript("OnEnter", Hover)
+    frame:SetScript("OnLeave", Hover)
     frame.rows = {}
     frame.line = W.Text(frame, 12, 0.9)   -- the one line of the small version
     frame.line:SetPoint("LEFT", 10, 0)
@@ -140,34 +167,57 @@ local function DrawMini(hex, keys)
     frame.size:SetPoint("RIGHT", -4, 0)
 end
 
+-- One big value on the left, the others small on the right
+local TOP, ROW, LEFT, SIDE = 28, 16, 104, 138
 local function DrawFull(hex, keys, spot)
     if spot then
         frame.name:SetText(spot.name)
         local d, why = ns.Distance(spot)
-        frame.where:SetText(("%s %.1f, %.1f  -  %s%s|r"):format(ns.ZoneName(spot.map), spot.x, spot.y,
-            d and d < ns.HERE and hex or "|cffffffff", ns.FormatDistance(d, why)))
+        frame.where:SetText(d and d < ns.HERE and hex .. "here|r" or ns.FormatDistance(d, why))
         frame.size:SetPoint("RIGHT", frame.nxt, "LEFT", 0, 0)
     else
         frame.name:SetText("Grinding")
-        frame.where:SetText("|cff888888No active spot - right-click to choose one|r")
+        frame.where:SetText("no spot")
         frame.size:SetPoint("TOPRIGHT", -4, -4)
     end
-    local y = -48
-    for i, v in ipairs(keys) do
+    local top = ns.Level() >= ns.MaxLevel()
+    local big = T.Big()
+    local text = not top and Value(big[1])
+    frame.big:SetText(top and "|cff888888Max|r" or text and hex .. text .. "|r" or "|cff888888--|r")
+    frame.bigLabel:SetText(top and "no XP to measure" or SHORT[big[1]])
+    -- in steps, so that the frame does not twitch with every digit
+    local left = math.max(LEFT, math.ceil((frame.big:GetStringWidth() + 28) / 12) * 12)
+    local rest = {}
+    for _, v in ipairs(keys) do if v[1] ~= big[1] then rest[#rest + 1] = v end end
+    local body = math.max(46, #rest * ROW)
+    frame.big:ClearAllPoints()
+    frame.big:SetPoint("LEFT", frame, "TOPLEFT", 12, -TOP - body / 2 + 7)
+    frame.bigLabel:ClearAllPoints()
+    frame.bigLabel:SetPoint("TOPLEFT", frame.big, "BOTTOMLEFT", 0, -2)
+    frame.line2:ClearAllPoints()
+    frame.line2:SetPoint("TOPLEFT", left, -TOP)
+    frame.line2:SetHeight(body)
+    frame.line2:SetShown(#rest > 0)
+    local y = -TOP - (body - #rest * ROW) / 2 - 2
+    for i, v in ipairs(rest) do
         local row = frame.rows[i]
         if not row then
-            row = { l = W.Text(frame, 11, 0.6), r = W.Text(frame, 11, 1) }
-            row.l:SetPoint("TOPLEFT", 10, y)
-            row.r:SetPoint("TOPRIGHT", -10, y)
+            row = { l = W.Text(frame, 11, 0.55), r = W.Text(frame, 12, 1) }
+            row.r:SetJustifyH("RIGHT")
             frame.rows[i] = row
         end
-        row.l:SetText(v[2])
-        row.r:SetText(Value(v[1]) and hex .. Value(v[1]) .. "|r" or "|cff888888--|r")
+        row.l:ClearAllPoints()
+        row.l:SetPoint("TOPLEFT", left + 12, y)
+        row.r:ClearAllPoints()
+        row.r:SetPoint("TOPRIGHT", -12, y + 1)
+        row.l:SetText(SHORT[v[1]])
+        row.r:SetText(Value(v[1]) or "|cff888888--|r")
         row.l:Show()
         row.r:Show()
-        y = y - 16
+        y = y - ROW
     end
-    frame:SetSize(270, #keys > 0 and 8 - y or 50)
+    for i = #rest + 1, #frame.rows do frame.rows[i].l:Hide(); frame.rows[i].r:Hide() end
+    frame:SetSize(#rest > 0 and left + SIDE or math.max(left, 170), TOP + body + 12)
 end
 
 function T.Update()
@@ -193,15 +243,16 @@ function T.Update()
     frame.size.text:SetText(mini and "+" or "-")
     frame.name:SetShown(not mini)
     frame.where:SetShown(not mini)
+    frame.big:SetShown(not mini)
+    frame.bigLabel:SetShown(not mini)
+    if mini then frame.line2:Hide() end
     frame.line:SetShown(mini)
     frame.close:SetShown(not mini and spot ~= nil)
     frame.nxt:SetShown(not mini and spot ~= nil)
-    for i, row in ipairs(frame.rows) do
-        row.l:SetShown(not mini and i <= #keys)
-        row.r:SetShown(not mini and i <= #keys)
-    end
+    if mini then for _, row in ipairs(frame.rows) do row.l:Hide(); row.r:Hide() end end
     if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
     frame:Show()
+    Hover()
     if not ticker then ticker = C_Timer.NewTicker(1, T.Update) end
 end
 

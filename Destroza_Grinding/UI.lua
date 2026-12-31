@@ -147,7 +147,7 @@ local function GoldLines(s)
     return out
 end
 
-local function SpotMenu(s, level)
+function ns.SpotMenu(s, level)
     local stop = ns.Route.Has(s.id)
     ns.PrepUI.OpenMenu(s.name, {
         { text = ns.db.favs[s.id] and "Remove from favorites" or "Add to favorites", click = function() ns.ToggleFavorite(s) end },
@@ -206,7 +206,7 @@ local function MakeRow(parent, i, onClick)
     row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip_Hide() end)
     row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
     row:SetScript("OnClick", function(self, button)
-        if button == "RightButton" then GameTooltip_Hide(); SpotMenu(self.spot, viewLevel) else onClick(self.spot) end
+        if button == "RightButton" then GameTooltip_Hide(); ns.SpotMenu(self.spot, viewLevel) else onClick(self.spot) end
     end)
     row:SetScript("OnDoubleClick", function(self, button) if button ~= "RightButton" then ns.Go(self.spot) end end)
     return row
@@ -597,6 +597,8 @@ local function BuildOptions(page)
         function(v) ns.db.tracker.locked = v end, "The tracker can't be dragged any more.")
     a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
     a.Head("Values on the tracker")
+    a.Dropdown("Big value", 150, ns.Tracker.Labels, function() return ns.Tracker.Big()[2] end, ns.Tracker.SetBig,
+        function() return "This value is shown large on the left of the tracker, the ones switched on below stand small next to it." end)
     local TIPS = {
         run = "Since your first kill after a restart, breaks included.",
         rate = "Measured from your kills. Shows after a minute.",

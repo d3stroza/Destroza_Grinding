@@ -1,5 +1,12 @@
 # Patch notes – Destroza Grinding
 
+## v1.20.0
+- The Route tab works the other way round now: a bar shows your plan up to level 60. Click a part of it and the best spots for exactly these levels appear below, with points, XP per hour and warnings. "Use" takes a spot, the start level comes by itself.
+- Open parts are red: levels without a spot, and levels where the mobs of a stop have become too low.
+- Drag the border between two parts to move the change to another level.
+- The map and the most important details of a spot are in the Route tab, too.
+- New look for the tracker: one big value on the left, the others small next to it, the spot and its distance on top. The buttons appear when the mouse is over it. The big value can be chosen in the Options.
+
 ## v1.19.1
 - Kills to level and XP per kill use the average of your last 100 kills instead of 10, so they no longer jump around. At the start they use the kills there are and get steadier with each one.
 

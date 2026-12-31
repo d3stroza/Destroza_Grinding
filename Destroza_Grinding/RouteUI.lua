@@ -1,66 +1,20 @@
--- Destroza Grinding - RouteUI: the Route tab
+-- Destroza Grinding - RouteUI: the Route tab. A bar with the levels up to the
+-- maximum; click a part of it and choose the spot for these levels below.
 local _, ns = ...
 local W, R = ns.W, ns.Route
 
 local U = {}
 ns.RouteUI = U
 
-local ROW_H = 44
+local BAR_W, BAR_H = 912, 46
+local LIST_W, ROW_H = 520, 44
 
 local function Hex()
     local r, g, b = W.Accent()
     return ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
 end
 
-local function MakeRow(parent, i)
-    local row = CreateFrame("Button", nil, parent)
-    row:SetHeight(ROW_H - 4)
-    row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
-    row:SetPoint("RIGHT", -10, 0)
-    W.Skin(row, 0.35, 0.06, 0, 0, 0)
-    row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
-    row.hl:SetAllPoints()
-    row.hl:SetColorTexture(1, 1, 1, 0.05)
-    row.hl:Hide()
-    row:SetScript("OnEnter", function(self) self.hl:Show() end)
-    row:SetScript("OnLeave", function(self) self.hl:Hide() end)
-    row:SetScript("OnClick", function(self) ns.ShowSpot(self.e.spot, math.max(math.min(R.Start(), self.e.to), self.e.from)) end)
-
-    local function Small(text, tip, onClick, w)
-        return W.Button(row, text, w or 22, 22, function() onClick(row.e) end, tip)
-    end
-    local minus = Small("-", "Start one level earlier.", function(e) R.Step(e.stop, -1) end)
-    minus:SetPoint("LEFT", 10, 0)
-    row.from = W.Text(row, 14, 1)
-    row.from:SetPoint("LEFT", minus, "RIGHT", 0, 0)
-    row.from:SetWidth(64)
-    row.from:SetJustifyH("CENTER")
-    local plus = Small("+", "Start one level later.", function(e) R.Step(e.stop, 1) end)
-    plus:SetPoint("LEFT", minus, "RIGHT", 64, 0)
-
-    row.name = W.Text(row, 12, 1)
-    row.name:SetPoint("TOPLEFT", 134, -6)
-    row.name:SetWidth(370)
-    row.sub = W.Text(row, 10, 0.6)
-    row.sub:SetPoint("BOTTOMLEFT", 134, 6)
-    row.sub:SetWidth(370)
-    row.mobs = W.Text(row, 11, 0.9)
-    row.mobs:SetPoint("LEFT", 514, 0)
-    row.mobs:SetWidth(90)
-    row.xp = W.Text(row, 11, 0.9)
-    row.xp:SetPoint("LEFT", 608, 0)
-    row.xp:SetWidth(100)
-
-    local del = Small("x", "Take this spot off the route.", function(e) R.Remove(e.spot.id) end)
-    del:SetPoint("RIGHT", -8, 0)
-    row.down = Small("v", "Swap with the stop below. The levels stay where they are.", function(e) R.Move(e, 1) end)
-    row.down:SetPoint("RIGHT", del, "LEFT", -4, 0)
-    row.up = Small("^", "Swap with the stop above. The levels stay where they are.", function(e) R.Move(e, -1) end)
-    row.up:SetPoint("RIGHT", row.down, "LEFT", -4, 0)
-    local go = Small("Go there", "Sets the waypoint and makes it your active spot.", function(e) ns.Go(e.spot) end, 76)
-    go:SetPoint("RIGHT", row.up, "LEFT", -8, 0)
-    return row
-end
+local function Levels(p) return p.from == p.to and tostring(p.from) or p.from .. "-" .. p.to end
 
 -- Asks for a name until save(name) has nothing to complain about
 local function AskName(title, text, default, save)
@@ -159,66 +113,280 @@ function U.Build(page)
     end, "The route as text, for your other WoW account or a friend.")
     export:SetPoint("RIGHT", import, "LEFT", -6, 0)
 
-    local heads = {}
-    for _, h in ipairs({ { "Levels", 14 + 42 }, { "Spot", 148 }, { "Mobs", 528 }, { "XP/h at the start", 622 } }) do
-        local t = W.Text(page, 10, 0.5)
-        t:SetPoint("TOPLEFT", h[2], -76)
-        t:SetText(h[1])
-        heads[#heads + 1] = t
+    -- the plan as a bar: one part for each stop, as wide as its levels
+    local chosen                            -- a level inside the selected part
+    local shown                             -- the spot on the map
+    local bar = CreateFrame("Frame", nil, page)
+    bar:SetPoint("TOPLEFT", 14, -76)
+    bar:SetSize(BAR_W, BAR_H)
+    local parts, grips = {}, {}
+    local function X(level) return (level - R.Start()) * BAR_W / (ns.MaxLevel() - R.Start()) end
+
+    local function Part(i)
+        if parts[i] then return parts[i] end
+        local b = CreateFrame("Button", nil, bar)
+        b:SetHeight(BAR_H)
+        W.Skin(b, 0.6, 0.15, 0.03, 0.025, 0.02)
+        b.fill = b:CreateTexture(nil, "BACKGROUND", nil, 1)
+        b.fill:SetPoint("TOPLEFT", 1, -1)
+        b.fill:SetPoint("BOTTOMRIGHT", -1, 1)
+        b.lv = W.Text(b, 12, 1)
+        b.lv:SetPoint("TOPLEFT", 6, -7)
+        b.lv:SetPoint("RIGHT", -2, 0)
+        b.name = W.Text(b, 10, 0.75)
+        b.name:SetPoint("BOTTOMLEFT", 6, 7)
+        b.name:SetPoint("RIGHT", -3, 0)
+        b:SetScript("OnClick", function(self) chosen, shown = self.p.from, nil; page:Refresh() end)
+        b:SetScript("OnEnter", function(self)
+            local p = self.p
+            self.fill:SetAlpha(1)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:AddLine("Level " .. Levels(p), 1, 1, 1)
+            if p.good then
+                GameTooltip:AddLine(("%s, %s (mobs %d-%d)"):format(p.spot.name, ns.ZoneName(p.spot.map), p.spot.lo, p.spot.hi), 0.85, 0.85, 0.85, true)
+                if p.stop.auto then GameTooltip:AddLine("Suggested by the addon", 0.6, 0.6, 0.6) end
+            elseif p.spot then
+                GameTooltip:AddLine(("Open: %s gives too little XP here."):format(p.spot.name), 1, 0.6, 0.4, true)
+            else
+                GameTooltip:AddLine("Open: no spot chosen yet.", 1, 0.6, 0.4)
+            end
+            GameTooltip:AddLine("Click to choose the spot", 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        end)
+        b:SetScript("OnLeave", function(self) self.fill:SetAlpha(self.on and 1 or 0.75); GameTooltip_Hide() end)
+        parts[i] = b
+        return b
     end
+
+    -- grips between two parts: drag to move the change. Applied on release.
+    local mark = CreateFrame("Frame", nil, bar)
+    mark:SetSize(2, BAR_H + 10)
+    mark:SetFrameLevel(bar:GetFrameLevel() + 30)
+    mark.tex = mark:CreateTexture(nil, "OVERLAY")
+    mark.tex:SetAllPoints()
+    mark.text = W.Text(mark, 12, 1)
+    mark.text:SetPoint("BOTTOM", mark, "TOP", 0, 1)
+    mark:Hide()
+    local function LevelAtCursor()
+        local x = GetCursorPosition() / bar:GetEffectiveScale() - (bar:GetLeft() or 0)
+        local n = math.floor(x / BAR_W * (ns.MaxLevel() - R.Start()) + 0.5) + R.Start()
+        return math.max(R.Start(), math.min(ns.MaxLevel() - 1, n))
+    end
+    local function Grip(i)
+        if grips[i] then return grips[i] end
+        local g = CreateFrame("Button", nil, bar)
+        g:SetSize(10, BAR_H)
+        g:SetFrameLevel(bar:GetFrameLevel() + 20)
+        g.tex = g:CreateTexture(nil, "OVERLAY")
+        g.tex:SetPoint("CENTER")
+        g.tex:SetSize(2, BAR_H - 14)
+        g.tex:SetColorTexture(1, 1, 1, 0.35)
+        local function Done(self, apply)
+            self:SetScript("OnUpdate", nil)
+            mark:Hide()
+            if apply and self.level then R.SetFrom(self.stop, self.level) end
+            self.level = nil
+        end
+        g:SetScript("OnMouseDown", function(self)
+            local r, gg, b = W.Accent()
+            mark.tex:SetColorTexture(r, gg, b, 1)
+            GameTooltip_Hide()
+            self:SetScript("OnUpdate", function()
+                self.level = LevelAtCursor()
+                mark:ClearAllPoints()
+                mark:SetPoint("CENTER", bar, "LEFT", X(self.level), 0)
+                mark.text:SetText(tostring(self.level))
+                mark:Show()
+            end)
+        end)
+        g:SetScript("OnMouseUp", function(self) Done(self, true) end)
+        g:SetScript("OnHide", function(self) Done(self) end)
+        g:SetScript("OnEnter", function(self) self.tex:SetColorTexture(1, 1, 1, 0.9) end)
+        g:SetScript("OnLeave", function(self) self.tex:SetColorTexture(1, 1, 1, 0.35) end)
+        W.Tip(g, "Move the change", "Drag to the level at which you want to go to the next spot.")
+        grips[i] = g
+        return g
+    end
+
+    -- the selected part: heading and its levels
+    local head = W.Text(page, 13, 1)
+    head:SetPoint("TOPLEFT", 14, -138)
+    head:SetWidth(LIST_W)
     local holder = CreateFrame("Frame", nil, page)
-    holder:SetPoint("TOPLEFT", 14, -92)
-    holder:SetPoint("BOTTOMRIGHT", -14, 14)
+    holder:SetPoint("TOPLEFT", 14, -160)
+    holder:SetPoint("BOTTOMLEFT", 14, 14)
+    holder:SetWidth(LIST_W)
     local content = W.ScrollPage(holder)
     local rows = {}
-    local empty = W.Text(holder, 12, 0.6)
-    empty:SetPoint("TOPLEFT", 4, -14)
-    empty:SetWidth(860)
-    empty:SetWordWrap(true)
+    local current                           -- the selected part
+
+    local right = CreateFrame("Frame", nil, page)
+    right:SetPoint("TOPLEFT", LIST_W + 30, -138)
+    right:SetPoint("BOTTOMRIGHT", -14, 14)
+    local mapW = 940 - LIST_W - 30 - 14
+    local map = ns.MapView.Create(right, mapW)
+    map:SetPoint("TOPLEFT")
+    local name = W.Text(right, 13, 1)
+    name:SetPoint("TOPLEFT", map, "BOTTOMLEFT", 0, -10)
+    name:SetWidth(mapW)
+    local info = W.Text(right, 11, 0.8)
+    info:SetPoint("TOPLEFT", name, "BOTTOMLEFT", 0, -5)
+    info:SetWidth(mapW)
+    info:SetWordWrap(true)
+    if info.SetSpacing then info:SetSpacing(3) end
+    local use = W.Button(right, "Use this spot", 110, 24, function() if current and shown then R.Use(shown, current) end end,
+        "Takes this spot for the selected levels.")
+    use:SetPoint("BOTTOMLEFT")
+    local go = W.Button(right, "Go there", 80, 24, function() if shown then ns.Go(shown) end end, "Sets the waypoint and makes it your active spot.")
+    go:SetPoint("LEFT", use, "RIGHT", 6, 0)
+    local more = W.Button(right, "Details", 70, 24, function() if shown then ns.ShowSpot(shown, current and current.from) end end,
+        "Opens the Spots tab with loot, quests and everything else about this spot.")
+    more:SetPoint("LEFT", go, "RIGHT", 6, 0)
+    local off = W.Button(right, "Remove", 70, 24, function() if current and current.stop then R.Remove(current.stop.id) end end,
+        "Takes the stop of the selected levels off the route.")
+    off:SetPoint("BOTTOMRIGHT")
+
+    local function Row(i)
+        if rows[i] then return rows[i] end
+        local row = CreateFrame("Button", nil, content)
+        row:SetHeight(ROW_H - 4)
+        row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
+        row:SetPoint("RIGHT", -8, 0)
+        W.Skin(row, 0.35, 0.06, 0, 0, 0)
+        row.hl = row:CreateTexture(nil, "BACKGROUND", nil, 1)
+        row.hl:SetAllPoints()
+        row.hl:SetColorTexture(1, 1, 1, 0.05)
+        row.hl:Hide()
+        row.points = W.Text(row, 15, 1)
+        row.points:SetPoint("LEFT", 0, 0)
+        row.points:SetWidth(42)
+        row.points:SetJustifyH("CENTER")
+        row.use = W.Button(row, "Use", 54, 22, function() R.Use(row.spot, current) end, "Takes this spot for the selected levels.")
+        row.use:SetPoint("RIGHT", -8, 0)
+        row.is = W.Text(row, 11, 1)
+        row.is:SetPoint("RIGHT", -10, 0)
+        row.xp = W.Text(row, 11, 0.9)
+        row.xp:SetPoint("RIGHT", -74, 0)
+        row.xp:SetJustifyH("RIGHT")
+        row.name = W.Text(row, 12, 1)
+        row.name:SetPoint("TOPLEFT", 46, -6)
+        row.name:SetPoint("RIGHT", row.xp, "LEFT", -6, 0)
+        row.sub = W.Text(row, 10, 0.6)
+        row.sub:SetPoint("BOTTOMLEFT", 46, 6)
+        row.sub:SetPoint("RIGHT", row.xp, "LEFT", -6, 0)
+        row:SetScript("OnEnter", function(self) self.hl:Show() end)
+        row:SetScript("OnLeave", function(self) self.hl:Hide() end)
+        row:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+        row:SetScript("OnClick", function(self, button)
+            if button == "RightButton" then ns.SpotMenu(self.spot, current and current.from) else shown = self.spot; page:Refresh() end
+        end)
+        row:SetScript("OnDoubleClick", function(self, button) if button ~= "RightButton" then R.Use(self.spot, current) end end)
+        rows[i] = row
+        return row
+    end
 
     function page:Refresh()
-        local list, start = R.List(), R.Start()
-        local due = R.Due(ns.Level())
-        local hex = Hex()
+        local start, hex = R.Start(), Hex()
         local r, g, b = W.Accent()
         if not level:HasFocus() then level:SetText(tostring(start)) end
         side.text:SetText(ns.SideText())
         how:Update()
         pick:Update()
-        local saved = R.Saved()
+        local saved, list = R.Saved(), R.List()
         clear:SetShown(#list > 0)
         save:SetShown(#list > 0)
         as:SetShown(#list > 0 and saved ~= nil)
         rename:SetShown(saved ~= nil)
         delete:SetShown(saved ~= nil)
         export:SetShown(#list > 0)
-        for _, t in ipairs(heads) do t:SetShown(#list > 0) end
-        empty:SetShown(#list == 0)
-        empty:SetText("No stops yet. Right-click a spot in the Spots tab and choose \"Add to route\", or let the addon suggest a route.\n\nPlanning for another character? Set its level and faction above, save the route here and load it there.\n\nWhen a level-up reaches the next stop, a line in the chat tells you, and > on the tracker takes you there.")
+
+        -- the bar
+        local pieces = R.Pieces()
+        current = pieces[1]
+        for _, p in ipairs(pieces) do if chosen and p.from <= chosen and chosen <= p.to then current = p end end
+        chosen = current and current.from
+        local n = 0
+        for i, p in ipairs(pieces) do
+            local f = Part(i)
+            f.p, f.on = p, p == current
+            f:ClearAllPoints()
+            f:SetPoint("TOPLEFT", X(p.from), 0)
+            f:SetWidth(math.max(8, X(p.to + 1) - X(p.from) - 2))
+            f.lv:SetText(Levels(p))
+            f.name:SetText(p.good and p.spot.name or "open")
+            if p == current then f.fill:SetColorTexture(r, g, b, 0.45)
+            elseif p.good then f.fill:SetColorTexture(1, 1, 1, 0.09)
+            else f.fill:SetColorTexture(0.8, 0.25, 0.15, 0.22) end
+            f.fill:SetAlpha(f.on and 1 or 0.75)
+            f.name:SetTextColor(1, p.good and 1 or 0.6, p.good and 1 or 0.45, 0.8)
+            if p == current then W.SetBorder(f, r, g, b, 0.95) elseif p.good then W.SetBorder(f, 1, 1, 1, 0.12) else W.SetBorder(f, 0.8, 0.35, 0.25, 0.6) end
+            f:Show()
+        end
+        for i = #pieces + 1, #parts do parts[i]:Hide() end
+        for _, e in ipairs(list) do
+            if e.from > start then
+                n = n + 1
+                local k = Grip(n)
+                k.stop = e.stop
+                k:ClearAllPoints()
+                k:SetPoint("CENTER", bar, "LEFT", X(e.from) - 1, 0)
+                k:Show()
+            end
+        end
+        for i = n + 1, #grips do grips[i]:Hide() end
+
+        -- the spots for the selected part
+        local choices = current and R.Choices(current) or {}
+        local found
+        for _, c in ipairs(choices) do if c.spot == shown then found = true end end
+        if not found then shown = current and current.good and current.spot or choices[1] and choices[1].spot end
+        head:SetText(current and ("%sLevel %s|r   |cffaaaaaa%s|r"):format(hex, Levels(current),
+            current.good and "Another spot? Use takes it." or current.spot and current.spot.name .. " gives too little XP here. Choose the next spot."
+            or "Choose a spot. It starts at level " .. current.from .. ".") or "")
+        local before
+        for _, e in ipairs(list) do if current and e.from < current.from and e.stop ~= current.stop then before = e.spot end end
+        if current and not current.good and current.spot then before = current.spot end
+        local land = before and ns.Continent(before)
         local opt = { pace = ns.Engine.Pace(), plain = true }
-        for i, e in ipairs(list) do
-            local row = rows[i] or MakeRow(content, i)
-            rows[i] = row
-            row.e = e
-            local s = e.spot
-            row.from:SetText(e.from == e.to and tostring(e.from) or e.from .. "-" .. e.to)
-            row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name
-                .. (ns.db.favs[s.id] and "  |cffffd200Favorite|r" or ""))
-            row.sub:SetText(ns.ZoneName(s.map) .. (e.stop.auto and "   |cff888888suggested|r" or "")
-                .. (s.side ~= "B" and ns.ViewSide() and s.side ~= ns.ViewSide() and "   |cffff7040other faction|r" or "")
-                .. (due and due.stop == e.stop and "   " .. hex .. "now|r" or ""))
-            row.mobs:SetText(("%d-%d"):format(s.lo, s.hi))
-            local at = math.max(math.min(start, e.to), e.from)
+        for i, c in ipairs(choices) do
+            local row, s = Row(i), c.spot
+            row.spot = s
+            local at = current.from
             local sc, p = ns.Engine.Score(s, at, opt)
-            local kind = ns.Engine.Fit(s, at)
-            row.xp:SetText(sc <= 0 and "|cffff7040no XP|r" or ns.XPText(p) .. (kind == "hard" and " |cffff7040hard|r" or ""))
-            row.up:SetAlpha(i > 1 and 1 or 0.3)
-            row.down:SetAlpha(i < #list and 1 or 0.3)
-            if due and due.stop == e.stop then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
+            local taken = current.good and s == current.spot
+            local stop = ns.Route.Has(s.id)
+            row.points:SetText((c.points >= 90 and "|cff40e070" or c.points >= 75 and "|cffb4e04c" or c.points >= 60 and "|cffffd200" or "|cff999999") .. c.points .. "|r")
+            local bad = ns.Traits.Annoying(s)
+            row.name:SetText((ns.db.favs[s.id] and "|cffffd200*|r " or "") .. s.name .. (bad and "  " .. bad or ""))
+            local there = land and ns.Continent(s)
+            row.sub:SetText(("%s   %d-%d"):format(ns.ZoneName(s.map), s.lo, s.hi)
+                .. (ns.Engine.Fit(s, at) == "hard" and "   |cffff7040hard at " .. at .. "|r" or "")
+                .. (there and there ~= land and "   other continent" or "")
+                .. (stop and not taken and ("   %son route from %d|r"):format(hex, stop.from) or ""))
+            row.xp:SetText(sc > 0 and ns.XPText(p) or "|cffff7040no XP yet|r")
+            row.use:SetShown(not taken)
+            row.is:SetText(taken and hex .. "chosen|r" or "")
+            if s == shown then W.SetBorder(row, r, g, b, 0.9) else W.SetBorder(row, 1, 1, 1, 0.06) end
             row:Show()
         end
-        for i = #list + 1, #rows do rows[i]:Hide() end
-        content:SetHeight(math.max(1, #list * ROW_H))
+        for i = #choices + 1, #rows do rows[i]:Hide() end
+        content:SetHeight(math.max(1, #choices * ROW_H))
         holder.ScrollPaint()
+
+        -- the shown spot
+        local taken = current and current.good and shown == current.spot
+        for _, w in ipairs({ map, name, info, go, more }) do w:SetShown(shown ~= nil) end
+        use:SetShown(shown ~= nil and not taken)
+        go:ClearAllPoints()
+        if taken then go:SetPoint("BOTTOMLEFT") else go:SetPoint("LEFT", use, "RIGHT", 6, 0) end
+        off:SetShown(current ~= nil and current.good)
+        if shown then
+            map:Show_(shown.map, { shown }, shown)
+            name:SetText(shown.name)
+            local L = { ("%s %.1f, %.1f   |cffaaaaaa%s|r"):format(ns.ZoneName(shown.map), shown.x, shown.y, ns.FormatDistance(ns.Distance(shown))),
+                ("Mobs %d-%d: %s"):format(shown.lo, shown.hi, table.concat(shown.mobs, ", ")) }
+            for _, l in ipairs(ns.Traits.Lines(shown)) do L[#L + 1] = l end
+            info:SetText(table.concat(L, "\n"))
+        end
     end
 end
