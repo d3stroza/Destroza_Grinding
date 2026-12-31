@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.25.1
+- Points: ranged attackers cost half their part of the camp, so 53% ranged mobs mean -27%.
+
 ## v1.25.0
 - Points: full melee, mobs that call for help and caves give 25% more each (before: up to 10%).
 - Points: ranged attackers cost as much as their part of the camp, so 53% ranged mobs mean -53%. Mobs that heal cost 25%.

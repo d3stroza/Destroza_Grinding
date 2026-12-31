@@ -656,7 +656,7 @@ local function BuildOptions(page)
         "25% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
     c.Check("Full melee and calls for help count", function() return ns.db.fightBonus ~= false end,
         function(v) ns.db.fightBonus = v; ns.Refresh() end,
-        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost as much as their part of the camp: 50% of the mobs, 50% less. Not where you measured yourself, because your value already contains it.")
+        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost half their part of the camp: 50% of the mobs, 25% less. Not where you measured yourself, because your value already contains it.")
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

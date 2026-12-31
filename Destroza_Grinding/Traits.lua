@@ -61,8 +61,8 @@ function T.Fight(spot)
     f.known = #(spot.ids or {}) > 0 and of.unknown < UNSURE
     f.melee = f.known and f.ranged < 0.05
     f.calls = f.call >= MANY
-    -- casters don't come to you: minus their part of the camp, +25% for none
-    f.rangedF = f.melee and 1.25 or math.max(0.1, 1 - f.ranged)
+    -- casters don't come to you: minus half their part of the camp, +25% for none
+    f.rangedF = f.melee and 1.25 or 1 - 0.5 * f.ranged
     -- heals -25%, calls for help +25%: in full when the list marks the camp
     -- for it, less when only few of its mobs do it
     f.healF = 1 - 0.25 * math.min(1, f.heal / MANY)
