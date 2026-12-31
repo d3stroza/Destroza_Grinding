@@ -1,5 +1,13 @@
 # Patch notes – Destroza Grinding
 
+## v1.22.0
+- How the mobs fight counts now. Full melee camps get 10% more and the tag "Melee"; the more mobs attack from range, the less a camp gets, down to 25% less.
+- Mobs that call others for help get up to 10% more and the tag "Calls help", for example Silithid Hive Drones and some raptors. 7 spots have many of them, the details name them elsewhere, too.
+- Mobs that heal cost up to 10%. New icons in the list for ranged attackers and heals.
+- New filter "Melee". The filter "Easy" now also hides camps with ranged attackers and heals.
+- Your measured pace is freed from these effects before it is used for other spots, so the estimates fit better.
+- Options has a switch for the new points. They do not apply where you measured yourself.
+
 ## v1.21.0
 - Consumables: new button "Scrolls: on / off". Off leaves scrolls out of the automatic choice, the menus and the Shopping List; the next best elixir is picked instead.
 

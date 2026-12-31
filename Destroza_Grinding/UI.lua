@@ -36,7 +36,7 @@ end
 -------------------------------------------------------------------------------
 local TAGS = {
     { "hyper", "Hyperspawn", "ff8c1a" }, { "fast", "Fast respawn", "ffd200" }, { "video", "Video", "ff5a5a" },
-    { "cave", "Cave", "d9a066" }, { "tip", "Player tip", "ff8080" }, { "quiet", "Quiet", "6fe08a" },
+    { "melee", "Melee", "60d080" }, { "call", "Calls help", "60d080" }, { "cave", "Cave", "d9a066" }, { "tip", "Player tip", "ff8080" }, { "quiet", "Quiet", "6fe08a" },
     { "group", "Elites - group", "ff5050" }, { "slowed", "Slowed", "999999" }, { "aoe", "AoE", "69ccf0" },
     { "gold", "Gold", "ffd200" }, { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "c79c6e" },
     { "approx", "Position approx.", "999999" },
@@ -48,7 +48,9 @@ local function TagText(spot, max)
         local has = spot.tags[t[1]]
         -- gold: what the loot tables say, or what was measured in the video
         if t[1] == "gold" and ns.Loot.Guess(spot) then has = ns.Loot.IsGood(spot) or has and spot.gph end
-        if t[1] == "cave" then has = ns.Engine.IsCave(spot) end
+        if t[1] == "cave" then has = ns.Engine.IsCave(spot)
+        elseif t[1] == "melee" then has = ns.Traits.Fight(spot).melee
+        elseif t[1] == "call" then has = ns.Traits.Fight(spot).calls end
         if has and #out < max then
             local text = t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or t[2]
             out[#out + 1] = "|cff" .. t[3] .. text .. "|r"
@@ -100,6 +102,13 @@ local function PointsTip(row)
         if p.own.share < 1 then Line("Your value counts so far", ("%d%%"):format(p.own.share * 100)) end
     end
     Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
+    local f = p.fight
+    if f.rangedF and not p.own then
+        if f.melee then Line("Full melee", Percent(f.rangedF))
+        elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("Ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
+        if f.healF < 0.995 then Line("Mobs that heal", Percent(f.healF)) end
+        if f.callF > 1.005 then Line("Mobs call others for help", Percent(f.callF)) end
+    end
     if p.cave > 1.005 then Line("Cave", Percent(p.cave)) end
     if math.abs(p.bonus / p.cave - 1) >= 0.005 then
         local t = s.tags
@@ -278,18 +287,19 @@ local function BuildSpots(page)
     -- line 2: filters
     local filters, x = { favs }, 14
     for _, f in ipairs({
-        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 40 },
-        { "Hyper", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 52 },
-        { "Cloth", "cloth", "Only camps of humanoids.", 48 },
-        { "Skin", "skin", "Only camps of beasts for skinning.", 42 },
-        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 48 },
-        { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 48 },
-        { "Easy", "easy", "Hides camps where at least every fifth mob uses crowd control, curses, diseases or poisons.", 44 },
-        { "+ Elites", "group", "Also show camps of elites. These are for groups.", 62 },
+        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 38 },
+        { "Melee", "melee", "Only camps where nobody attacks from range. They come to you by themselves.", 44 },
+        { "Hyper", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 48 },
+        { "Cloth", "cloth", "Only camps of humanoids.", 44 },
+        { "Skin", "skin", "Only camps of beasts for skinning.", 38 },
+        { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 44 },
+        { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 42 },
+        { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, curses, diseases or poisons.", 40 },
+        { "+ Elites", "group", "Also show camps of elites. These are for groups.", 56 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
         b:SetPoint("TOPLEFT", x, -42)
-        x = x + f[4] + 6
+        x = x + f[4] + 4
         filters[#filters + 1] = b
     end
 
@@ -546,7 +556,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 512)
+        col:SetSize(452, 540)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -643,6 +653,9 @@ local function BuildOptions(page)
     c.Check("Caves get a bonus", function() return ns.db.caveBonus end,
         function(v) ns.db.caveBonus = v; ns.Refresh() end,
         "10% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
+    c.Check("Full melee and calls for help count", function() return ns.db.fightBonus ~= false end,
+        function(v) ns.db.fightBonus = v; ns.Refresh() end,
+        "Full melee camps get up to 10% more, camps with many ranged attackers up to 25% less, mobs that heal up to 10% less, and mobs that call others for help up to 10% more. Not where you measured yourself, because your value already contains it.")
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

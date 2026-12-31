@@ -87,6 +87,11 @@ local AOE_CLASS = { MAGE = true, PALADIN = true, WARLOCK = true }
 local function CampKills(spot) return spot.kph and spot.kph > 0 and spot.kph or 150 end
 local function Fed(camp, pace) return pace * (1 - math.exp(-camp / pace)) end
 
+-- How the mobs fight: full melee and calls for help are faster, casters and
+-- heals slower (Traits.lua)
+local EVEN = { factor = 1 }
+local function Fight(spot) return ns.db.fightBonus ~= false and ns.Traits.Fight(spot) or EVEN end
+
 -- The pace behind measured kills an hour at a camp. Who empties a camp could
 -- be far faster than it shows: then at most half as much again.
 local function PaceOf(kills, camp)
@@ -110,7 +115,8 @@ function E.Pace()
             -- what you did many levels ago says less about you today
             local w = st.time * math.exp(-math.abs(level - st.level) / 5)
             local t = sum[spot.tags.aoe == true]
-            t[1], t[2] = t[1] + w * PaceOf(st.kills / st.time * 3600, CampKills(spot)), t[2] + w
+            -- as if the camp were an average one: no gain or loss by how its mobs fight
+            t[1], t[2] = t[1] + w * PaceOf(st.kills / st.time * 3600 / Fight(spot).factor, CampKills(spot)), t[2] + w
             local _, xp = MobValue(st.lt / st.time, spot.avg)
             if xp and not spot.custom then
                 xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, st.xp / st.kills / xp)), xpTime + w
@@ -142,6 +148,8 @@ function E.Score(spot, level, opt)
     local value, xp, ease = MobValue(level, spot.avg)
     if value <= 0 then return 0 end
     local kills = Fed(CampKills(spot), t.aoe and pace.fast or pace.slow)
+    local fight = Fight(spot)
+    kills = kills * fight.factor
     local perHour = value * pace.xp * kills
 
     local bonus = t.slowed and 0.8 or 1
@@ -173,7 +181,7 @@ function E.Score(spot, level, opt)
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     local extra = 1 + QUEST_BONUS * math.min(quests, QUEST_MAX)
     return perHour * bonus * extra,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, measured = measured, quests = quests, questBonus = extra,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, questBonus = extra,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
@@ -198,6 +206,7 @@ function E.Allowed(spot, side, f)
     if t.group and not f.group then return false end
     if f.aoe and not t.aoe then return false end
     if f.hyper and not (t.hyper or t.fast) then return false end
+    if f.melee and not ns.Traits.Fight(spot).melee then return false end
     if f.easy and ns.Traits.Annoying(spot) then return false end
     if f.cave and not E.IsCave(spot) then return false end
     if f.video and not (t.video or t.tip) then return false end
