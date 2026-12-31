@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.19.1
+- Kills to level and XP per kill use the average of your last 100 kills instead of 10, so they no longer jump around. At the start they use the kills there are and get steadier with each one.
+
 ## v1.19.0
 - Camps side by side are one spot now, no matter which mobs stand in each: 542 camps became 378 spots. For example the Kul Tiras Sailors and Marines in Durotar. All mobs are listed, and their number, respawn, loot, quests and annoying spells are counted for the whole area.
 - Favorites, routes and measured values of a joined camp move to its spot.

@@ -602,8 +602,8 @@ local function BuildOptions(page)
         rate = "Measured from your kills. Shows after a minute.",
         gold = "Money and items you looted, over the same time as the XP. Loot of your own Target Dummies does not count. Shows after a minute. Prices: see Gold per hour on the right.",
         time = "At the pace of this session. Knows when your rested XP runs out.",
-        kills = "How many mobs are left, from your last 10 kills. Knows when your rested XP runs out.",
-        xpkill = "Average of your last 10 kills, rested bonus included.",
+        kills = "How many mobs are left, from the average of your last 100 kills. Jumps at the start and gets steadier with every kill. Knows when your rested XP runs out.",
+        xpkill = "Average of your last 100 kills, rested bonus included.",
     }
     for _, v in ipairs(ns.Tracker.VALUES) do
         a.Check(v[2], function() return ns.db.tracker.show[v[1]] end,

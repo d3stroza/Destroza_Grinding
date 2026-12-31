@@ -19,7 +19,7 @@ S.TIME_MODES = { "Without long breaks", "Real time" }
 local lastKill, lastSpot
 local started                   -- first kill since the last restart
 local lootTo = {}               -- the sums that get the loot of the last kill
-local recent, RECENT = {}, 10   -- the last kills: { XP, XP without the rested bonus }
+local recent, RECENT = {}, 100  -- the last kills, fewer at the start: { XP, XP without the rested bonus }
 
 -- Patterns from the client's own strings, so it works in every language
 -- (same way as XP per Pull in Destroza QoL).
