@@ -108,6 +108,46 @@ function ns.Refresh()
     if ns.Tracker then ns.Tracker.Update() end
 end
 
+-- Favorites, routes and values of camps that are part of another spot now
+local function MoveMerged(db, cdb)
+    local M = ns.MERGED
+    for _, key in ipairs({ "favs", "caves", "ignored" }) do
+        for id, v in pairs(db[key]) do
+            if M[id] then
+                -- hiding one part does not hide the whole spot
+                if key == "favs" then db.favs[M[id]] = v end
+                db[key][id] = nil
+                return MoveMerged(db, cdb)          -- the table changed: start again
+            end
+        end
+    end
+    for id, st in pairs(cdb.stats) do
+        local to = M[id]
+        if to then
+            cdb.stats[id] = nil
+            local o = cdb.stats[to]
+            if not o then
+                cdb.stats[to] = st
+            else
+                for _, k in ipairs({ "xp", "time", "kills" }) do o[k] = o[k] + st[k] end
+                o.lt = o.lt and st.lt and o.lt + st.lt or nil
+                o.level = math.max(o.level or 0, st.level or 0)
+                for k, v in pairs(st.loot or {}) do o.loot = o.loot or {}; o.loot[k] = (o.loot[k] or 0) + v end
+            end
+            return MoveMerged(db, cdb)
+        end
+    end
+    local routes = { cdb.route }
+    for _, r in ipairs(db.routes) do routes[#routes + 1] = r.stops end
+    for _, stops in pairs(routes) do
+        local have = {}
+        for i = 1, #stops do stops[i].id = M[stops[i].id] or stops[i].id end
+        for i = #stops, 1, -1 do have[stops[i].id] = i end          -- the first one stays
+        for i = #stops, 1, -1 do if have[stops[i].id] ~= i then table.remove(stops, i) end end
+    end
+    cdb.active, cdb.routeSeen = M[cdb.active] or cdb.active, M[cdb.routeSeen] or cdb.routeSeen
+end
+
 local f = CreateFrame("Frame")
 f:RegisterEvent("ADDON_LOADED")
 f:RegisterEvent("PLAYER_LOGIN")
@@ -123,6 +163,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingCharDB = Destroza_GrindingCharDB or {}
         ns.cdb = Destroza_GrindingCharDB
         ns.cdb.stats = ns.cdb.stats or {}
+        MoveMerged(ns.db, ns.cdb)
         self:UnregisterEvent("ADDON_LOADED")
     elseif event == "PLAYER_LOGIN" then
         self:UnregisterEvent("PLAYER_LOGIN")

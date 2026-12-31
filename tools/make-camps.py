@@ -6,7 +6,8 @@
 CampSpots: dense camps in the spawn data that the hand-picked lists (Data, VideoSpots, GoldSpots) lack.
 MobTraits: which mobs use crowd control, curses, diseases or poisons.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
-Run export-world.lua again afterwards, then make-quests.lua and make-loot.py for the new spots.
+Order: delete MergedSpots.lua, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
+export-world.lua, make-quests.lua, make-loot.py.
 """
 import collections, gzip, math, os, re, sys
 
@@ -166,12 +167,15 @@ points = {m: [(v[0][0], v[0][1], sorted({p[2] for p in v})) for v in d.values()]
 target = addon + "/CampSpots.lua"
 mine = set(re.findall(r'id="([\d-]+)"', open(target).read())) if os.path.exists(target) else set()
 known, names, spotmobs = collections.defaultdict(list), collections.Counter(), {}
+home = collections.defaultdict(set)      # zone -> sides of the hand-picked low level spots
 for line in open(W + "/spots.tsv"):
     f = line.rstrip("\n").split("\t")
     if f[0] in mine:
         continue
     m = int(f[1])
     names[m, f[8]] += 1
+    if float(f[10]) < 20:
+        home[m].add(f[9])
     if m in Z:
         known[m].append((float(f[2]) * Z[m][1] / 100, float(f[3]) * Z[m][2] / 100))
     for i, n in zip(f[6].split(","), f[7].split(",")):
@@ -254,6 +258,11 @@ def quote(s):
     return '"' + s.replace('"', '\\"') + '"'
 
 
+# starting zones: nobody travels to the other side's for low level mobs
+for c in camps:
+    if c["side"] == "B" and c["avg"] < 20 and len(home[c["m"]]) == 1:
+        c["side"], c["zone"] = home[c["m"]].copy().pop(), True
+
 lines = []
 for c in sorted(camps, key=lambda c: (c["avg"], c["m"], c["x"])):
     m, n = c["m"], sum(c["ids"].values())
@@ -277,7 +286,7 @@ for c in sorted(camps, key=lambda c: (c["avg"], c["m"], c["x"])):
     if share(lambda t: int(t["SkinningLootId"]) > 0) >= 0.5:
         tags.append("skin=true")
     note = [] if c["n"] else ["New mobs in WoW Forever: the place comes from sightings by players, how many stand here and how fast they respawn is not known."]
-    if c["side"] != "B":
+    if c["side"] != "B" and "zone" not in c:
         note.append("These belong to the other faction - killing them can flag you for PvP.")
     if c["elites"]:
         e = max(c["elites"], key=lambda i: N[i][2])

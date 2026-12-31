@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.19.0
+- Camps side by side are one spot now, no matter which mobs stand in each: 542 camps became 378 spots. For example the Kul Tiras Sailors and Marines in Durotar. All mobs are listed, and their number, respawn, loot, quests and annoying spells are counted for the whole area.
+- Favorites, routes and measured values of a joined camp move to its spot.
+- Low level camps from the spawn data are only shown to the side the zone belongs to. No more Elwynn Forest for a level 5 Horde character.
+
 ## v1.18.0
 - New option "Mobs above your level" for each character: Careful, Normal (as before) or Strong. With Strong, camps up to about 2 levels above you count in full, and camps up to nearly 5 levels above you are listed.
 - 294 more camps on all levels, 542 in total, from the spawn data. Only mobs that players have really met in WoW Forever. For mobs that are new in Forever the number and respawn are not known; the details say so.

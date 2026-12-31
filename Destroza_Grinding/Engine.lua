@@ -33,6 +33,7 @@ local CAVES = {
 }
 E.CAVES = CAVES
 
+-- A cave next to other camps gives its name to the spot, else the bigger part decides
 function E.IsCave(spot)
     local own = ns.db.caves[spot.id]
     if own ~= nil then return own end
@@ -208,6 +209,7 @@ end
 local byId
 function E.Find(id)
     if not id then return nil end
+    id = ns.MERGED[id] or id
     if not byId then
         byId = {}
         for _, s in ipairs(ns.SPOTS) do byId[s.id] = s end

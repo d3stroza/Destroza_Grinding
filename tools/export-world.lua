@@ -36,7 +36,17 @@ f = io.open(W_DIR .. "/spots.tsv", "w")
 for _, s in ipairs(ns.SPOTS) do
     local z = ns.ZONES[s.map] or {}
     f:write(s.id, "\t", s.map, "\t", s.x, "\t", s.y, "\t", tostring(z[2] or 3000), "\t", tostring(z[3] or 2000), "\t",
-        table.concat(s.ids, ","), "\t", table.concat(s.mobs, ","), "\t", s.name, "\n")
+        table.concat(s.ids, ","), "\t", table.concat(s.mobs, ","), "\t", s.name, "\t", s.side, "\t", s.avg, "\n")
+end
+f:close()
+f = io.open(W_DIR .. "/fields.tsv", "w")       -- everything merge-spots.py needs
+for _, s in ipairs(ns.SPOTS) do
+    local z, tags = ns.ZONES[s.map] or {}, {}
+    for k, v in pairs(s.tags) do if v then tags[#tags + 1] = k end end
+    table.sort(tags)
+    f:write(table.concat({ s.id, s.map, s.x, s.y, tostring(z[2]), tostring(z[3]), s.side, s.lo, s.hi, s.avg, s.n, s.resp, s.kph,
+        table.concat(s.ids, ","), table.concat(s.mobs, ","), s.name, table.concat(tags, ","), s.note or "",
+        s.xph or "", s.gph or "", s.at and s.at[1] .. "," .. s.at[2] or "" }, "\t"), "\n")
 end
 f:close()
 ]]))(addon)

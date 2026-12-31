@@ -52,6 +52,8 @@ assert(loadfile(out .. "/VideoSpots.lua"))("x", ns)
 assert(loadfile(out .. "/GoldSpots.lua"))("x", ns)
 local camps = loadfile(out .. "/CampSpots.lua")
 if camps then camps("x", ns) end
+local merged = loadfile(out .. "/MergedSpots.lua")
+if merged then merged("x", ns) end
 local used = {}
 for _, s in ipairs(ns.SPOTS) do for _, id in ipairs(s.ids) do used[id] = true end end
 

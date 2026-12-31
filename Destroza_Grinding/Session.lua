@@ -73,7 +73,7 @@ local function SpotHere()
     local active = ns.ActiveSpot()
     if active then
         local d = ns.Distance(active)
-        if d and d <= NEAR then return active end
+        if d and d <= (active.reach or NEAR) then return active end
     end
     local map = C_Map.GetBestMapForUnit("player")
     local best, bestD
@@ -81,7 +81,7 @@ local function SpotHere()
         for _, s in ipairs(list) do
             if s.map == map then
                 local d = ns.Distance(s)
-                if d and d <= NEAR and (not bestD or d < bestD) then best, bestD = s, d end
+                if d and d <= (s.reach or NEAR) and (not bestD or d < bestD) then best, bestD = s, d end
             end
         end
     end

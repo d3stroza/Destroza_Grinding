@@ -407,7 +407,8 @@ local function BuildSpots(page)
         local L = {}
         L[#L + 1] = ("Mobs |cffffffff%d-%d|r: %s"):format(s.lo, s.hi, #s.mobs > 0 and table.concat(s.mobs, ", ") or "?")
         if s.n > 0 then
-            L[#L + 1] = ("|cffffffff%d|r mobs within 60 yards"):format(s.n) .. (s.resp > 0
+            L[#L + 1] = (s.parts and ("|cffffffff%d|r mobs in %d camps side by side"):format(s.n, s.parts)
+                or ("|cffffffff%d|r mobs within 60 yards"):format(s.n)) .. (s.resp > 0
                 and (", respawn about |cffffffff%s|r (Classic value)"):format(
                     s.resp >= 120 and ("%.1f min"):format(s.resp / 60) or s.resp .. " s") or "")
         end
