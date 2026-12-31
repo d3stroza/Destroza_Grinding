@@ -5,7 +5,7 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, fav = false, cave = false }, -- group: also show elite spots
+    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, fav = false, cave = false, easy = false }, -- group: also show elite spots
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     levelUp = true,             -- chat hint when a level-up makes another spot better
     -- small frame while a spot is active (pos = where moved to); mini = one line,

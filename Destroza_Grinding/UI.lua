@@ -92,7 +92,7 @@ local function PointsTip(row)
     tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
     tt:AddLine(" ")
     Line("XP per kill at your level", ("about %d"):format(p.xp + 0.5))
-    if p.ease < 1 then Line("Mobs above your level (harder)", Percent(p.ease)) end
+    if p.ease < 1 then Line(("Mobs above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
     Line(p.aoe and "Kills per hour (AoE spot)" or "Kills per hour", ("about %d"):format(p.kills + 0.5))
     if p.own then
         Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)),
@@ -108,6 +108,11 @@ local function PointsTip(row)
     end
     if p.quests > 0 then
         Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), Percent(p.questBonus))
+    end
+    local bad = ns.Traits.Lines(s)
+    if #bad > 0 then
+        tt:AddLine(" ")
+        for _, l in ipairs(bad) do tt:AddLine(l, 0.9, 0.9, 0.9, true) end
     end
     tt:AddLine(" ")
     tt:AddLine((p.own and "Your own value counts here instead of the estimate. "
@@ -180,7 +185,10 @@ local function MakeRow(parent, i, onClick)
     row.lv:SetJustifyH("RIGHT")
     row.name = W.Text(row, 12, 1)
     row.name:SetPoint("TOPLEFT", 46, -7)
-    row.name:SetPoint("RIGHT", row, "RIGHT", -84, 0)
+    row.bad = W.Text(row, 11, 1)           -- icons of annoying mobs
+    row.bad:SetPoint("TOPRIGHT", -80, -6)
+    row.bad:SetJustifyH("RIGHT")
+    row.name:SetPoint("RIGHT", row.bad, "LEFT", -4, 0)
     row.sub = W.Text(row, 10, 0.6)
     row.sub:SetPoint("BOTTOMLEFT", 46, 7)
     row.sub:SetPoint("RIGHT", row, "RIGHT", -126, 0)
@@ -270,12 +278,13 @@ local function BuildSpots(page)
     -- line 2: filters
     local filters, x = { favs }, 14
     for _, f in ipairs({
-        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 44 },
-        { "Hyperspawn", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 80 },
+        { "AoE", "aoe", "Only dense camps with few or no casters - good for Mages, Paladins and Warlocks.", 40 },
+        { "Hyper", "hyper", "Only camps with reported hyperspawns or a faster respawn.", 52 },
         { "Cloth", "cloth", "Only camps of humanoids.", 48 },
-        { "Skinning", "skin", "Only camps of beasts.", 60 },
+        { "Skin", "skin", "Only camps of beasts for skinning.", 42 },
         { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 48 },
         { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 48 },
+        { "Easy", "easy", "Hides camps where at least every fifth mob uses crowd control, curses, diseases or poisons.", 44 },
         { "+ Elites", "group", "Also show camps of elites. These are for groups.", 62 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])
@@ -404,6 +413,7 @@ local function BuildSpots(page)
         end
         local tags = TagText(s, 9)
         if tags ~= "" then L[#L + 1] = tags end
+        for _, line in ipairs(ns.Traits.Lines(s)) do L[#L + 1] = line end
         if s.xph or s.gph then
             local got = {}
             if s.xph then got[1] = "|cffffffff" .. ns.Session.FormatK(s.xph) .. " XP|r" end
@@ -480,6 +490,7 @@ local function BuildSpots(page)
             local fav = ns.db.favs[s.id]
             row.star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.18)
             row.rank:SetText("#" .. i)
+            row.bad:SetText(ns.Traits.Annoying(s) or "")
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))
             local stop_ = ns.Route.Has(s.id)
@@ -534,7 +545,7 @@ local function BuildOptions(page)
     local function Column(x)
         local col = CreateFrame("Frame", nil, page)
         col:SetPoint("TOPLEFT", x, -8)
-        col:SetSize(452, 484)
+        col:SetSize(452, 512)
         W.Skin(col, 0.25, 0.06, 0, 0, 0)
         local y = -12
         local C = {}
@@ -617,6 +628,12 @@ local function BuildOptions(page)
             ok = "Delete", onOk = function() for _, st in pairs(ns.cdb.stats) do st.loot = nil end ns.Refresh() end })
     end, "Useful when something wrong was counted, for example the loot of Target Dummies before version 1.17.0. XP and kills per hour stay.")
     c.Head("Points of the spots")
+    c.Dropdown("Mobs above your level", 100, function() return ns.Engine.STRENGTH end,
+        function() return ns.cdb.strength or "Normal" end,
+        function(v) ns.cdb.strength = v; ns.Refresh() end, function()
+            return "How well this character handles mobs above its level.\nCareful: they cost points from the first level on, up to 2 levels above you.\n"
+                .. "Normal: fewer points from 1 level above you, up to 3 levels.\nStrong: full points up to about 2 levels above you, spots up to nearly 5 levels.\nSaved for each character."
+        end)
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,
         "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")

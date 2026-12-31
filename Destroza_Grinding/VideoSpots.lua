@@ -52,7 +52,7 @@ local NEW = {
     xph=54000, at={49,50} },
   { id="1447-442-267", map=1447, x=44.2, y=26.7, side="B", lo=49, hi=52, avg=50.5, n=39, resp=0, kph=0, name="Blackmaw furbolgs", mobs={"Blackmaw Shaman", "Blackmaw Ursa", "Blackmaw Den Watcher"}, ids={237736, 237738, 237733}, tags={cloth=true, quiet=true},
     xph=56000, gph=243000, at={50,52}, note="Kills ruin your Timbermaw Hold reputation! That is why nearly nobody farms here." },
-  { id="1422-560-514", map=1422, x=56.0, y=51.4, side="B", lo=54, hi=55, avg=54.5, n=7, resp=0, kph=0, name="Plaguelands spiders", mobs={"Plague Lurker"}, ids={1824}, tags={},
+  { id="1422-560-514", map=1422, x=56.0, y=51.4, side="B", lo=54, hi=55, avg=54.5, n=4, resp=0, kph=0, name="Plaguelands spiders", mobs={"Plague Lurker"}, ids={1824}, tags={},
     xph=59000, at={53,54}, note="He ran loops through the zone: spiders and undead, with herbs and ore on the way." },
   { id="1452-563-439", map=1452, x=56.3, y=43.9, side="B", lo=54, hi=56, avg=55.0, n=8, resp=0, kph=0, name="Lake Kel'Theril ghosts", mobs={"Suffering Highborne", "Anguished Highborne"}, ids={7523, 7524}, tags={gold=true},
     xph=54000, gph=450000, at={54,54}, note="The best gold of his whole route." },

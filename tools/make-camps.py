@@ -1,0 +1,313 @@
+#!/usr/bin/env python3
+"""Builds Destroza_Grinding/CampSpots.lua and MobTraits.lua.
+
+  make-camps.py <ClassicDB .sql.gz> <folder from export-world.lua> <Destroza_Grinding folder>
+
+CampSpots: dense camps in the spawn data that the hand-picked lists (Data, VideoSpots, GoldSpots) lack.
+MobTraits: which mobs use crowd control, curses, diseases or poisons.
+Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
+Run export-world.lua again afterwards, then make-quests.lua and make-loot.py for the new spots.
+"""
+import collections, gzip, math, os, re, sys
+
+sql = gzip.open(sys.argv[1], "rt", encoding="utf8", errors="replace").read()
+W, addon = sys.argv[2], sys.argv[3]
+
+
+def rows(table):
+    m = re.search(r"CREATE TABLE `%s` \((.*?)\n\) ENGINE" % table, sql, re.S)
+    cols = re.findall(r"^  `(\w+)`", m.group(1), re.M)
+    for ins in re.finditer(r"INSERT INTO `%s`[^V]*VALUES\s*(.*?);\n" % table, sql, re.S):
+        s, i = ins.group(1), 0
+        while i < len(s):
+            if s[i] != "(":
+                i += 1
+                continue
+            i += 1
+            row = []
+            while True:
+                if s[i] == "'":
+                    j, buf = i + 1, []
+                    while s[j] != "'" or s[j + 1:j + 2] == "'":
+                        if s[j] in "\\'":
+                            buf.append(s[j + 1])
+                            j += 2
+                        else:
+                            buf.append(s[j])
+                            j += 1
+                    row.append("".join(buf))
+                    i = j + 1
+                else:
+                    j = i
+                    while s[j] not in ",)":
+                        j += 1
+                    row.append(s[i:j].strip())
+                    i = j
+                i += 1
+                if s[i - 1] == ")":
+                    break
+            yield dict(zip(cols, row))
+
+
+C = {int(r["Entry"]): r for r in rows("creature_template")}
+S = {int(r["Id"]): r for r in rows("spell_template")}
+byname = collections.defaultdict(list)
+for i, c in C.items():
+    byname[c["Name"]].append(i)
+
+# ---------------------------------------------------------------- spells
+spells, lists = collections.defaultdict(set), collections.defaultdict(set)
+for r in rows("creature_template_spells"):
+    for k in range(1, 11):
+        spells[int(r["entry"])].add(int(r["spell%d" % k]))
+for r in rows("creature_ai_scripts"):
+    for k in (1, 2, 3):
+        if r["action%d_type" % k] == "11":
+            spells[int(r["creature_id"])].add(int(r["action%d_param1" % k]))
+for r in rows("creature_spell_list"):
+    lists[int(r["Id"])].add(int(r["SpellId"]))
+for i, c in C.items():
+    spells[i] |= lists.get(int(c["SpellList"]), set())
+for r in rows("creature_template_addon"):
+    spells[int(r["entry"])] |= {int(a) for a in re.findall(r"\d+", r["auras"] or "")}
+
+AURA = {12: "Stun", 7: "Fear", 5: "Confuse", 6: "Charm", 27: "Silence", 26: "Root", 67: "Disarm", 25: "Pacify", 60: "Silence"}
+MECHANIC = {1: "Charm", 3: "Disarm", 5: "Fear", 7: "Root", 9: "Silence", 10: "Sleep", 12: "Stun", 13: "Stun", 14: "Stun",
+            17: "Polymorph", 18: "Banish", 24: "Fear"}
+FRIENDLY = {1, 5, 20, 21, 27, 30, 31, 33, 35, 37, 38, 45, 57}     # spells on itself, its pet or friends
+DISPEL = {2: "Curse", 3: "Disease", 4: "Poison"}
+
+
+def scan(spell, out, seen=()):
+    r = S.get(spell)
+    if not r or spell in seen or len(seen) > 3:
+        return
+    for k in (1, 2, 3):
+        effect, target, aura = (int(r[c % k]) for c in ("Effect%d", "EffectImplicitTargetA%d", "EffectApplyAuraName%d"))
+        if not effect:
+            continue
+        scan(int(r["EffectTriggerSpell%d" % k]), out, seen + (spell,))
+        if target in FRIENDLY:
+            continue
+        if effect in (6, 27, 35):
+            if aura in AURA:
+                kind = MECHANIC.get(int(r["Mechanic"])) or MECHANIC.get(int(r["EffectMechanic%d" % k])) or AURA[aura]
+                out[kind].add(r["SpellName"])
+            if int(r["Dispel"]) in DISPEL:
+                out[DISPEL[int(r["Dispel"])]].add(r["SpellName"])
+        elif effect == 98:
+            out["Knockback"].add(r["SpellName"])
+
+
+# ---------------------------------------------------------------- world
+N = {}
+for line in open(W + "/npc.tsv"):
+    f = line.rstrip("\n").split("\t")
+    if f[2].isdigit() and f[3].isdigit():
+        N[int(f[0])] = (f[1], int(f[2]), int(f[3]), int(f[4]) if f[4].isdigit() else 0, f[5])
+Z = {}
+for line in open(W + "/zones.tsv"):
+    a, b, c, d = line.rstrip("\n").split("\t")
+    if c != "nil":
+        Z[int(a)] = (b, float(c), float(d))
+SEEN = {int(l) for l in open(W + "/seen.txt")}      # the data also holds Season of Discovery mobs that do not exist here
+CITIES = {"Stormwind City", "Ironforge", "Darnassus", "Orgrimmar", "Thunder Bluff", "Undercity"}
+
+
+def classic(i):
+    """the Classic mob: same id, or same name for ids that are new in Forever"""
+    return i if i in C else (byname.get(N[i][0]) or [None])[0]
+
+
+entries, respawn = collections.defaultdict(set), collections.defaultdict(list)
+for r in rows("creature_spawn_entry"):
+    entries[r["guid"]].add(int(r["entry"]))
+for r in rows("creature"):
+    if int(r["map"]) < 2:
+        t = (int(r["spawntimesecsmin"]) + int(r["spawntimesecsmax"])) / 2
+        for e in ([int(r["id"])] if r["id"] != "0" else entries.get(r["guid"], ())):
+            respawn[e].append(t)
+respawn = {k: sorted(v)[len(v) // 2] for k, v in respawn.items()}
+CLOTH = {2589, 2592, 4306, 4338, 14047}
+cloth = {int(r["entry"]) for r in rows("creature_loot_template") if int(r["item"]) in CLOTH}
+GUARD = re.compile(r"Guard|Sentry|Sentinel|Watcher$|Bluffwatcher|Deathguard|Defender$|Peacekeeper|Protector|Bruiser|Civilian|Totem|Trigger|Dummy|Spirit Healer")
+
+
+def farmable(i):
+    if i not in N or i not in SEEN or N[i][4] == "AH" or N[i][3] or N[i][1] < 5:
+        return False
+    m = classic(i)
+    if m is None:
+        return i > 200000 and not GUARD.search(N[i][0])
+    c = C[m]
+    if int(c["Rank"]) or int(c["NpcFlags"]) or int(c["CreatureType"]) in (0, 8, 11) or int(c["Civilian"]):
+        return False
+    if float(c["ExperienceMultiplier"]) <= 0 or int(c["UnitFlags"]) & 0x2000102 or int(c["ExtraFlags"]) & 0x40:
+        return False
+    return not GUARD.search(N[i][0]) or N[i][4] == "nil"
+
+
+def unique(i):
+    """a single named mob that players saw at many places, not a camp"""
+    return classic(i) is None and (N[i][1] == N[i][2] or re.search(r"^(Lord|Lady|Captain|Commander) | the ", N[i][0]))
+
+
+G = {i: farmable(i) and not unique(i) for i in N}
+places = collections.defaultdict(lambda: collections.defaultdict(list))
+for line in open(W + "/spawns.tsv"):
+    i, m, x, y = line.split("\t")
+    i, m = int(i), int(m)
+    if m in Z and Z[m][0] not in CITIES and i in N:
+        x, y = float(x) * Z[m][1] / 100, float(y) * Z[m][2] / 100
+        places[m][round(x / 2), round(y / 2)].append((x, y, i))
+# one point where one of several mobs appears counts once: (x, y, ids)
+points = {m: [(v[0][0], v[0][1], sorted({p[2] for p in v})) for v in d.values()] for m, d in places.items()}
+
+target = addon + "/CampSpots.lua"
+mine = set(re.findall(r'id="([\d-]+)"', open(target).read())) if os.path.exists(target) else set()
+known, names, spotmobs = collections.defaultdict(list), collections.Counter(), {}
+for line in open(W + "/spots.tsv"):
+    f = line.rstrip("\n").split("\t")
+    if f[0] in mine:
+        continue
+    m = int(f[1])
+    names[m, f[8]] += 1
+    if m in Z:
+        known[m].append((float(f[2]) * Z[m][1] / 100, float(f[3]) * Z[m][2] / 100))
+    for i, n in zip(f[6].split(","), f[7].split(",")):
+        if i:
+            spotmobs[int(i)] = n
+
+MIN, RADIUS = 12, 60
+SAME = 3                                # camps of the same mob in one zone
+camps = []
+for m, ps in sorted(points.items()):
+    for side in "BHA":
+        def ok(i):
+            return G[i] and (N[i][4] == "nil" or (side, N[i][4]) in (("H", "A"), ("A", "H")))
+        q = [(x, y, [i for i in ids if ok(i)]) for x, y, ids in ps]
+        q = [p for p in q if p[2]]
+        grid = collections.defaultdict(list)
+        for p in q:
+            grid[int(p[0] // RADIUS), int(p[1] // RADIUS)].append(p)
+
+        def near(x, y):
+            a, b = int(x // RADIUS), int(y // RADIUS)
+            return [p for i in (-1, 0, 1) for j in (-1, 0, 1) for p in grid[a + i, b + j] if math.hypot(p[0] - x, p[1] - y) <= RADIUS]
+        found = []
+        for p in q:
+            n = near(p[0], p[1])
+            if len(n) < MIN:
+                continue
+            x, y = sum(o[0] for o in n) / len(n), sum(o[1] for o in n) / len(n)
+            n = near(x, y)
+            if len(n) < MIN:
+                continue
+            ids = collections.Counter()
+            for o in n:
+                for i in o[2]:
+                    ids[i] += 1 / len(o[2])
+            if side != "B" and sum(c for i, c in ids.items() if N[i][4] != "nil") < len(n) * 0.4:
+                continue
+            level = {i: (N[i][1] + N[i][2]) / 2 for i in ids}
+            avg = sum(level[i] * c for i, c in ids.items()) / len(n)
+            if (sum((level[i] - avg) ** 2 * c for i, c in ids.items()) / len(n)) ** 0.5 > 2.6:
+                continue
+            times = [(respawn[classic(i)], c) for i, c in ids.items() if classic(i) in respawn]
+            seen = sum(c for _, c in times)
+            resp = sum(t * c for t, c in times) / seen if seen >= len(n) / 2 else 0
+            kph = len(n) * 3600 / resp if resp else len(n) * 12
+            if resp and kph < 110:
+                continue
+            # mobs that are new in Forever: the points are sightings by players, not spawns
+            new = sum(c for i, c in ids.items() if classic(i) is None) >= len(n) * 0.3
+            if new:
+                kph, resp = 150, 0
+                if len(n) < 15:
+                    continue
+            found.append((kph, x, y, 0 if new else len(n), ids, avg, resp))
+        found.sort(key=lambda c: (-c[0], c[1]))
+        taken = []
+        for kph, x, y, n, ids, avg, resp in found:
+            if any(math.hypot(o[0] - x, o[1] - y) < 110 for o in known[m]) or any(math.hypot(o[0] - x, o[1] - y) < 130 for o in taken):
+                continue
+            around = [i for px, py, l in ps if math.hypot(px - x, py - y) <= 75 for i in l]
+            people = sum(1 for i in around if classic(i) and int(C[classic(i)]["NpcFlags"]) and N[i][4] != "nil")
+            elites = [i for i in around if N[i][3] in (1, 2, 3)]
+            if people >= 2 or len(elites) >= 4:
+                continue                    # a settlement, or too dangerous
+            taken.append((x, y))
+            if not any(c["m"] == m and math.hypot(c["x"] - x, c["y"] - y) < 110 for c in camps):
+                camps.append(dict(m=m, x=x, y=y, n=n, ids=ids, avg=avg, resp=resp, kph=kph, side=side, elites=elites))
+
+
+per, few = collections.Counter(), []
+for c in sorted(camps, key=lambda c: (-c["kph"], c["m"], c["x"])):
+    key = c["m"], c["ids"].most_common(1)[0][0]
+    per[key] += 1
+    if per[key] <= SAME:
+        few.append(c)
+camps = few
+
+
+def quote(s):
+    return '"' + s.replace('"', '\\"') + '"'
+
+
+lines = []
+for c in sorted(camps, key=lambda c: (c["avg"], c["m"], c["x"])):
+    m, n = c["m"], sum(c["ids"].values())
+    # the same name can belong to two ids
+    ids, shown = [], set()
+    for i, k in c["ids"].most_common():
+        if (k >= n * 0.08 or not ids) and N[i][0] not in shown and len(ids) < 6:
+            ids.append(i)
+            shown.add(N[i][0])
+    for i in ids:
+        spotmobs[i] = N[i][0]
+    base = N[ids[0]][0] + " camp"
+    names[m, base] += 1
+    name = base if names[m, base] == 1 else "%s %d" % (base, names[m, base])
+    share = lambda test: sum(k for i, k in c["ids"].items() if classic(i) and test(C[classic(i)])) / n
+    tags = []
+    if c["n"] >= 15 and share(lambda t: t["UnitClass"] == "8") <= 0.2:
+        tags.append("aoe=true")
+    if share(lambda t: int(t["Entry"]) in cloth) >= 0.5:
+        tags.append("cloth=true")
+    if share(lambda t: int(t["SkinningLootId"]) > 0) >= 0.5:
+        tags.append("skin=true")
+    note = [] if c["n"] else ["New mobs in WoW Forever: the place comes from sightings by players, how many stand here and how fast they respawn is not known."]
+    if c["side"] != "B":
+        note.append("These belong to the other faction - killing them can flag you for PvP.")
+    if c["elites"]:
+        e = max(c["elites"], key=lambda i: N[i][2])
+        note.append("Careful: %s (%s, %d) is close by." % (N[e][0], "rare elite" if N[e][3] == 2 else "elite", N[e][2]))
+    x, y = c["x"] / Z[m][1] * 100, c["y"] / Z[m][2] * 100
+    lines.append('  { id="%d-%d-%d", map=%d, x=%.1f, y=%.1f, side="%s", lo=%d, hi=%d, avg=%.1f, n=%d, resp=%d, kph=%d, name=%s, mobs={%s}, ids={%s}, tags={%s}%s },'
+                 % (m, round(x * 10), round(y * 10), m, x, y, c["side"], min(N[i][1] for i in ids), max(N[i][2] for i in ids), c["avg"], c["n"],
+                    round(c["resp"]), round(c["kph"]), quote(name), ", ".join(quote(N[i][0]) for i in ids), ", ".join(map(str, ids)),
+                    ", ".join(tags), ", note=" + quote(" ".join(note)) if note else ""))
+with open(target, "w", newline="\n") as f:
+    f.write("-- Destroza Grinding - CampSpots: more dense camps from the spawn data. GENERATED by tools/make-camps.py.\n"
+            "-- Same fields as in Data.lua. Nobody has reported on these, so they carry no bonus.\n"
+            "local _, ns = ...\n\nfor _, s in ipairs({\n" + "\n".join(lines) + "\n}) do ns.SPOTS[#ns.SPOTS + 1] = s end\n")
+
+with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
+    f.write("-- Destroza Grinding - MobTraits: annoying spells of the mobs. GENERATED by tools/make-camps.py.\n"
+            "-- Spells from cmangos classic-db (Classic). { kind, spell, kind, spell, ... }; false = mob not known there.\n"
+            "local _, ns = ...\n\nns.MOB_TRAITS = {\n")
+    known_, none = 0, 0
+    for i in sorted(spotmobs):
+        m = i if i in C else (byname.get(spotmobs[i]) or [None])[0]
+        if m is None:
+            f.write("[%d]=false,\n" % i)
+            none += 1
+            continue
+        out = collections.defaultdict(set)
+        for s in sorted(spells.get(m, ())):
+            scan(s, out)
+        if out:
+            known_ += 1
+            f.write("[%d]={%s},\n" % (i, ",".join('"%s",%s' % (k, quote("/".join(sorted(out[k])))) for k in sorted(out))))
+    f.write("}\n")
+print(len(lines), "camps;", len(spotmobs), "mobs,", known_, "with annoying spells,", none, "unknown")

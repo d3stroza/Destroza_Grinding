@@ -1,5 +1,12 @@
 # Patch notes – Destroza Grinding
 
+## v1.18.0
+- New option "Mobs above your level" for each character: Careful, Normal (as before) or Strong. With Strong, camps up to about 2 levels above you count in full, and camps up to nearly 5 levels above you are listed.
+- 294 more camps on all levels, 542 in total, from the spawn data. Only mobs that players have really met in WoW Forever. For mobs that are new in Forever the number and respawn are not known; the details say so.
+- Annoying mobs are marked: icons for crowd control (stun, fear, root, silence, sleep, disarm ...), curses, diseases and poisons when at least every fifth mob of the camp uses them. The details and the tooltip name mob, spell and share. The spells come from Classic data.
+- New filter "Easy": hides camps with such mobs.
+- Fixed: some camps looked bigger than they are, because points where one of several mobs appears were counted several times. For example Searing Infernal camp has 11 mobs instead of 30, both Blackrock Grunt camps about 14.
+
 ## v1.17.0
 - Gold per hour no longer counts the loot of Target Dummies (Target Dummy, Advanced and Masterwork). The addon looks at the corpse the item comes from, so the same item from a real mob still counts.
 - New button in the Options: delete only the measured gold of all spots. XP and kills stay. Useful to get rid of dummy loot that was counted before this version.

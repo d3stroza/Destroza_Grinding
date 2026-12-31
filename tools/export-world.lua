@@ -1,4 +1,4 @@
--- Writes what make-loot.py needs from QuestieDB and the addon as text files.
+-- Writes what make-loot.py and make-camps.py need from QuestieDB and the addon as text files.
 -- Run inside a QuestieDB checkout (see make-quests.lua):
 --   lua export-world.lua <path to Destroza_Grinding/> <output folder> <this tools folder>
 local addon, dir, tools = arg[1], arg[2], arg[3]
@@ -17,6 +17,20 @@ for id, e in pairs(N) do
         end
     end
 end
+f:close()
+f = io.open(W_DIR .. "/npc.tsv", "w")          -- id, name, levels, rank, side it is friendly to
+for id, e in pairs(N) do
+    f:write(id, "\t", tostring(e[1]), "\t", tostring(e[4]), "\t", tostring(e[5]), "\t", tostring(e[6]), "\t", tostring(e[13]), "\n")
+end
+f:close()
+f = io.open(W_DIR .. "/seen.txt", "w")         -- mobs that players have really met in WoW Forever
+for line in io.lines("src/corrections/Forever/traces/foreverNpcTraces.lua") do
+    local id = line:match("^%s*%[(%d+)%] = {")
+    if id then f:write(id, "\n") end
+end
+f:close()
+f = io.open(W_DIR .. "/zones.tsv", "w")
+for k, v in pairs(ns.ZONES) do f:write(k, "\t", tostring(v[1]), "\t", tostring(v[2]), "\t", tostring(v[3]), "\n") end
 f:close()
 f = io.open(W_DIR .. "/spots.tsv", "w")
 for _, s in ipairs(ns.SPOTS) do

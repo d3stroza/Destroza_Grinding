@@ -55,13 +55,23 @@ end
 
 E.GreyDiff = GreyDiff
 
+-- How well you handle mobs above your level, chosen in the Options for each
+-- character: levels above you up to which a mob counts how much, "hard" from
+E.STRENGTH = { "Careful", "Normal", "Strong" }
+local STRENGTH = {
+    Careful = { { 0.25, 1 }, { 0.75, 0.9 }, { 1.75, 0.7 }, { 2.75, 0.45 }, hard = 1.25, start = 0.5 },
+    Normal  = { { 0.75, 1 }, { 1.75, 0.85 }, { 2.75, 0.65 }, { 3.4, 0.4 }, hard = 1.75, start = 1 },
+    Strong  = { { 1.75, 1 }, { 2.75, 0.9 }, { 3.75, 0.75 }, { 4.9, 0.6 }, hard = 2.75, start = 2 },
+}
+local function Strength() return STRENGTH[ns.cdb.strength] or STRENGTH.Normal end
+
 local function MobValue(level, mob)
     local d = mob - level
     local grey = GreyDiff(level)
-    if d <= -grey or d > 3.4 then return 0 end
+    local ease
+    for _, s in ipairs(Strength()) do if d <= s[1] then ease = s[2] break end end
+    if d <= -grey or not ease then return 0 end
     local xp = (level * 5 + 45) * (d >= 0 and (1 + 0.05 * d) or (1 + d / (grey + 4)))
-    -- mobs above you resist, dodge and live longer
-    local ease = d <= 0.75 and 1 or d <= 1.75 and 0.85 or d <= 2.75 and 0.65 or 0.4
     return xp * ease, xp, ease
 end
 
@@ -168,13 +178,13 @@ end
 
 -- The first level a spot is good at: its mobs at most one level above you
 function E.StartLevel(spot)
-    return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, math.ceil(spot.avg - 1)))
+    return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, math.ceil(spot.avg - Strength().start)))
 end
 
 -- Too low, fitting or too high for this level?
 function E.Fit(spot, level)
     local d = spot.avg - level
-    if d > 1.75 then return "hard", "Hard for you" end
+    if d > Strength().hard then return "hard", "Hard for you" end
     if d < -4 then return "low", "Low XP soon" end
     return "good", "Good level"
 end
@@ -187,6 +197,7 @@ function E.Allowed(spot, side, f)
     if t.group and not f.group then return false end
     if f.aoe and not t.aoe then return false end
     if f.hyper and not (t.hyper or t.fast) then return false end
+    if f.easy and ns.Traits.Annoying(spot) then return false end
     if f.cave and not E.IsCave(spot) then return false end
     if f.video and not (t.video or t.tip) then return false end
     if f.cloth and not t.cloth then return false end
