@@ -94,7 +94,7 @@ local function PointsTip(row)
     tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
     tt:AddLine(" ")
     Line("XP per kill at your level", ("%d"):format(p.xp + 0.5))
-    if p.ease < 1 then Line(("   mobs above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
+    if p.ease < 1 then Line(("   risk above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
     if p.own then
         Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)), ("%d kills/h"):format(p.own.kills + 0.5))
     end
@@ -102,6 +102,7 @@ local function PointsTip(row)
         local f = p.fight
         Line("Kills per hour", ("%d"):format(p.kills + 0.5))
         Line(p.aoe and "   your pace at AoE spots" or "   your pace", ("%d"):format(p.pace + 0.5))
+        if p.clear < 0.995 then Line("   slower fights: mobs above your level", Percent(p.clear)) end
         if f.rangedF then
             if f.melee then Line("   full melee", Percent(f.rangedF))
             elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("   ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
@@ -701,8 +702,8 @@ local function BuildOptions(page)
     c.Dropdown("Mobs above your level", 100, function() return ns.Engine.STRENGTH end,
         function() return ns.cdb.strength or "Normal" end,
         function(v) ns.cdb.strength = v; ns.Refresh() end, function()
-            return "How well this character handles mobs above its level.\nCareful: they cost points from the first level on, up to 2 levels above you.\n"
-                .. "Normal: fewer points from 1 level above you, up to 3 levels.\nStrong: full points up to about 2 levels above you, spots up to nearly 5 levels.\nSaved for each character."
+            return "How safely this character handles mobs above its level.\nCareful: they cost points from the first level on, up to nearly 3 levels above you.\n"
+                .. "Normal: fewer points from 1 level above you, up to 3 levels.\nStrong: no risk up to nearly 3 levels above you, spots up to nearly 5 levels.\nSlower fights count in every case: 7% fewer kills an hour at 1 level above you, 18% at 2, 32% at 3.\nSaved for each character."
         end)
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,

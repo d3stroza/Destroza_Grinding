@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.28.1
+- Points: mobs above your level are killed more slowly, also with the strength "Strong": 7% fewer kills an hour at 1 level above you, 18% at 2 and 32% at 3. The strength option is now only about the risk.
+
 ## v1.28.0
 - New: buttons above the list switch each bonus and penalty on or off: Melee, Calls, Ranged, Heals, Tanky, Cave and Video. They replace the two switches in the Options.
 - New: the button "Layers" plans with layer changes. Each one counts as a full camp at once, 10 an hour by default (Options). Camps with few mobs or a slow respawn gain most. The gold estimate follows.

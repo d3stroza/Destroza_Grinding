@@ -57,14 +57,26 @@ end
 E.GreyDiff = GreyDiff
 
 -- How well you handle mobs above your level, chosen in the Options for each
--- character: levels above you up to which a mob counts how much, "hard" from
+-- character: levels above you up to which a mob counts how much, because of
+-- breaks and deaths. The slower fights come on top (CLEAR). "hard" from
 E.STRENGTH = { "Careful", "Normal", "Strong" }
 local STRENGTH = {
-    Careful = { { 0.25, 1 }, { 0.75, 0.9 }, { 1.75, 0.7 }, { 2.75, 0.45 }, hard = 1.25, start = 0.5 },
-    Normal  = { { 0.75, 1 }, { 1.75, 0.85 }, { 2.75, 0.65 }, { 3.4, 0.4 }, hard = 1.75, start = 1 },
-    Strong  = { { 1.75, 1 }, { 2.75, 0.9 }, { 3.75, 0.75 }, { 4.9, 0.6 }, hard = 2.75, start = 2 },
+    Careful = { { 0.25, 1 }, { 0.75, 0.95 }, { 1.75, 0.75 }, { 2.75, 0.55 }, hard = 1.25, start = 0.5 },
+    Normal  = { { 0.75, 1 }, { 1.75, 0.92 }, { 2.75, 0.78 }, { 3.4, 0.55 }, hard = 1.75, start = 1 },
+    Strong  = { { 2.75, 1 }, { 3.75, 0.9 }, { 4.9, 0.75 }, hard = 2.75, start = 2 },
 }
 local function Strength() return STRENGTH[ns.cdb.strength] or STRENGTH.Normal end
+
+-- Clear speed against mobs above your level, for everybody: about 7% more
+-- health and armor a level, and more misses, parries and glancing blows (40%
+-- of your white hits at 3 levels, for much less damage). Kills an hour at 0, 1,
+-- 2, ... levels above you; a part of the time is not fighting.
+local CLEAR = { [0] = 1, 0.93, 0.82, 0.68, 0.54, 0.42 }
+local function Clear(level, mob)
+    local d = math.max(0, math.min(4.99, mob - level))
+    local n = math.floor(d)
+    return CLEAR[n] + (CLEAR[n + 1] - CLEAR[n]) * (d - n)
+end
 
 local function MobValue(level, mob)
     local d = mob - level
@@ -135,8 +147,9 @@ end
 
 -- Kills an hour at this speed. With layer changes: each one is a full camp at
 -- once. When they are used up, the rest of the hour lives on the respawn.
-local function Kills(spot, speed)
-    speed = math.min(MOST, speed)
+-- clear: slower against higher mobs, so the most you can kill is less there too
+local function Kills(spot, speed, clear)
+    speed = math.min(MOST, speed) * clear
     local supply = Supply(spot)
     if supply < MOST then supply = supply * 0.95 end    -- some are always missed: on the way, or taken by others
     local fresh = math.min(speed, E.Layers() * (spot.n or 0))
@@ -161,7 +174,7 @@ function E.Pace()
             local w = math.min(1, Fight(spot).factor) * st.time * math.min(1, st.time / ENOUGH) * math.exp(-math.abs(level - st.level) / 5)
             local t = sum[spot.tags.aoe == true]
             -- as if the camp were an average one: no gain or loss by how its mobs fight
-            t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor), t[2] + w
+            t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor / Clear(st.lt / st.time, spot.avg)), t[2] + w
             t[3] = t[3] + w * st.kills / st.time * 3600       -- as measured
             local _, xp = MobValue(st.lt / st.time, spot.avg)
             if xp and not spot.custom then
@@ -199,7 +212,7 @@ function E.Score(spot, level, opt)
     local value, xp, ease = MobValue(level, spot.avg)
     if value <= 0 then return 0 end
     local fight, speed = Fight(spot), t.aoe and pace.fast or pace.slow
-    local kills, supply, layered = Kills(spot, speed * fight.factor)
+    local kills, supply, layered = Kills(spot, speed * fight.factor, Clear(level, spot.avg))
     local perHour = value * pace.xp * kills
 
     local video = E.Counts("video")
@@ -224,7 +237,7 @@ function E.Score(spot, level, opt)
         local _, was = MobValue(st.lt / st.time, spot.avg)
         if was and was > 0 then
             own = { share = math.min(1, st.time / ENOUGH), time = st.time, kills = st.kills / st.time * 3600,
-                xph = st.xp / st.time * 3600 * xp / was }
+                xph = st.xp / st.time * 3600 * xp / was * Clear(level, spot.avg) / Clear(st.lt / st.time, spot.avg) }
             bonus = 1 + (bonus - 1) * (1 - own.share)
             cave = 1 + (cave - 1) * (1 - own.share)
             perHour = own.share * own.xph + (1 - own.share) * perHour
@@ -232,7 +245,7 @@ function E.Score(spot, level, opt)
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     return perHour * bonus,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, supply = supply, full = supply >= MOST, layered = layered,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, clear = Clear(level, spot.avg), supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
