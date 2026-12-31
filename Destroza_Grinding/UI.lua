@@ -110,6 +110,7 @@ local function PointsTip(row)
             if f.callF > 1.005 then Line("   mobs call others for help", Percent(f.callF)) end
         end
         Line("   the camp has at most", p.full and "enough (250+)" or ("%d"):format(p.supply + 0.5))
+        if p.layered >= 1 then Line(("   of these by %d layer changes"):format(ns.Engine.Layers()), ("+%d"):format(p.layered + 0.5)) end
     end
     Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
     if p.own and p.own.share < 1 then Line("   your measurement counts so far", ("%d%%"):format(p.own.share * 100)) end
@@ -223,21 +224,25 @@ local function MakeRow(parent, i, onClick)
     return row
 end
 
--- A small on/off button for the filters
-local function FilterButton(parent, label, key, tip, w)
+-- A small on/off button
+local function Switch(parent, label, w, get, set, tip)
     local b = W.Button(parent, label, w, 20, function()
-        ns.db.filters[key] = not ns.db.filters[key]
+        set(not get())
         selected = nil
         ns.Refresh()
     end, tip)
     function b:Paint()
-        local on = ns.db.filters[key]
+        local on = get()
         local r, g, bl = W.Accent()
         if on then W.SetBorder(self, r, g, bl, 0.9) else W.SetBorder(self, 1, 1, 1, 0.15) end
         self.text:SetTextColor(on and r or 1, on and g or 1, on and bl or 1, on and 1 or 0.6)
     end
     b:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
     return b
+end
+
+local function FilterButton(parent, label, key, tip, w)
+    return Switch(parent, label, w, function() return ns.db.filters[key] end, function(v) ns.db.filters[key] = v end, tip)
 end
 
 local function BuildSpots(page)
@@ -305,9 +310,31 @@ local function BuildSpots(page)
         filters[#filters + 1] = b
     end
 
-    -- line 3: search
+    -- line 3: what counts for the points
+    local bonusLabel = W.Text(page, 11, 0.6)
+    bonusLabel:SetPoint("TOPLEFT", 14, -75)
+    bonusLabel:SetText("Bonus")
+    x = 54
+    for _, f in ipairs(ns.Engine.BONUS) do
+        local b = Switch(page, f[1], f[4], function() return ns.Engine.Counts(f[2]) end, function(v)
+            ns.db.bonus = ns.db.bonus or {}
+            ns.db.bonus[f[2]] = v
+        end, f[3] .. "\n\nLit: counts for the points. Where you measured yourself, your own value counts instead.")
+        b:SetPoint("TOPLEFT", x, -70)
+        x = x + f[4] + 4
+        filters[#filters + 1] = b
+    end
+    local layers = Switch(page, "Layers", 50, function() return ns.Engine.Layers() > 0 end, function(v)
+        ns.db.layers = ns.db.layers or { perHour = 10 }
+        ns.db.layers.on = v
+    end, "Plan with layer changes: each one gives you the full camp again at once. Helps camps with few mobs or a slow respawn. "
+        .. "How many an hour: Options, Points of the spots.")
+    layers:SetPoint("TOPLEFT", x + 6, -70)
+    filters[#filters + 1] = layers
+
+    -- line 4: search
     local search = W.Input(page, LIST_W - 8, 22)
-    search:SetPoint("TOPLEFT", 14, -70)
+    search:SetPoint("TOPLEFT", 14, -98)
     search:SetTextInsets(6, 24, 0, 0)
     local hint = W.Text(search, 11, 0.4)
     hint:SetPoint("LEFT", 7, 0)
@@ -335,7 +362,7 @@ local function BuildSpots(page)
 
     -- the list
     local holder = CreateFrame("Frame", nil, page)
-    holder:SetPoint("TOPLEFT", 14, -100)
+    holder:SetPoint("TOPLEFT", 14, -128)
     holder:SetPoint("BOTTOMLEFT", 14, 14)
     holder:SetWidth(LIST_W - 8)
     local content = W.ScrollPage(holder)
@@ -680,12 +707,13 @@ local function BuildOptions(page)
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,
         "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
-    c.Check("Caves get a bonus", function() return ns.db.caveBonus end,
-        function(v) ns.db.caveBonus = v; ns.Refresh() end,
-        "25% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
-    c.Check("How the mobs fight counts", function() return ns.db.fightBonus ~= false end,
-        function(v) ns.db.fightBonus = v; ns.Refresh() end,
-        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost half their part of the camp: 50% of the mobs, 25% less. Squishy mobs give up to 25% more, tanky ones up to 25% less. Not where you measured yourself, because your value already contains it.")
+    c.Dropdown("Layer changes an hour", 60, function() return { "4", "6", "8", "10", "12", "15", "20" } end,
+        function() return tostring(ns.db.layers and ns.db.layers.perHour or 10) end,
+        function(v)
+            ns.db.layers = ns.db.layers or { on = false }
+            ns.db.layers.perHour = tonumber(v)
+            ns.Refresh()
+        end, function() return "For the button Layers above the list of spots. Each change counts as one full camp." end)
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

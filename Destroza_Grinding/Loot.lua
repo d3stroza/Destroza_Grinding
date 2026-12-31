@@ -34,6 +34,7 @@ end
 
 local function KillsAnHour(spot)
     local camp = spot.kph and spot.kph > 0 and spot.kph or (spot.n or 0) > 0 and spot.n * 12 or UNKNOWN
+    camp = camp + ns.Engine.Layers() * (spot.n or 0)
     return KILLS * (1 - math.exp(-camp / KILLS))
 end
 
@@ -77,7 +78,7 @@ end
 function L.Guess(spot)
     local nf = _G.NaowhForever
     local at = nf and nf.AuctionScanTime and select(2, pcall(nf.AuctionScanTime))
-    local key = ns.db.gold.source .. tostring(at)
+    local key = ns.db.gold.source .. tostring(at) .. ns.Engine.Layers()
     if key ~= stamp then cache, stamp = {}, key end
     if cache[spot] == nil then cache[spot] = Guess(spot) or false end
     return cache[spot] or nil

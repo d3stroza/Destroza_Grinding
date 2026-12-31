@@ -92,10 +92,61 @@ local function Supply(spot)
     return math.min(MOST, n)
 end
 
+-- Which bonuses and penalties count: the buttons above the list. A profile from
+-- before 1.28.0 does not have them: all count.
+function E.Counts(key) return not ns.db.bonus or ns.db.bonus[key] ~= false end
+
+-- Layer changes an hour you plan with, 0 = off
+function E.Layers()
+    local l = ns.db.layers
+    return l and l.on and (l.perHour or 10) or 0
+end
+
+-- Text that changes with every setting the score depends on
+function E.Settings()
+    local out = { ns.cdb.strength or "", E.Layers() }
+    for _, b in ipairs(E.BONUS) do out[#out + 1] = E.Counts(b[2]) and 1 or 0 end
+    return table.concat(out, ",")
+end
+
+-- key, tip and width of the buttons
+E.BONUS = {
+    { "Melee", "melee", "Full melee camps: 25% more kills an hour.", 42 },
+    { "Calls", "calls", "Mobs that call others for help: 25% more kills an hour.", 38 },
+    { "Ranged", "ranged", "Ranged attackers: fewer kills an hour, half their part of the camp. 50% ranged mobs mean 25% less.", 48 },
+    { "Heals", "heals", "Mobs that heal: 25% fewer kills an hour.", 40 },
+    { "Tanky", "tough", "Health and armor: up to 25% more kills an hour for squishy mobs, up to 25% less for tanky ones.", 40 },
+    { "Cave", "cave", "Caves, mines and dens: 25% more.", 38 },
+    { "Video", "video", "Spots named in videos or by players: 10% more. Where the video shows XP per hour: 20% less to 40% more, depending on how good that was for the level.", 40 },
+}
+
 -- How the mobs fight: full melee and calls for help are faster, casters and
 -- heals slower, squishy mobs faster than tanky ones (Traits.lua)
-local EVEN = { factor = 1 }
-local function Fight(spot) return ns.db.fightBonus ~= false and ns.Traits.Fight(spot) or EVEN end
+local function Fight(spot)
+    local t = ns.Traits.Fight(spot)
+    local f = { melee = t.melee, ranged = t.ranged,
+        rangedF = E.Counts(t.melee and "melee" or "ranged") and t.rangedF or 1,
+        healF = E.Counts("heals") and t.healF or 1,
+        callF = E.Counts("calls") and t.callF or 1,
+        toughF = E.Counts("tough") and t.toughF or 1 }
+    f.factor = f.rangedF * f.healF * f.callF * f.toughF
+    return f
+end
+
+-- Kills an hour at this speed. With layer changes: each one is a full camp at
+-- once. When they are used up, the rest of the hour lives on the respawn.
+local function Kills(spot, speed)
+    speed = math.min(MOST, speed)
+    local supply = Supply(spot)
+    if supply < MOST then supply = supply * 0.95 end    -- some are always missed: on the way, or taken by others
+    local fresh = math.min(speed, E.Layers() * (spot.n or 0))
+    local gain = 0
+    if supply < speed and fresh > 0 then
+        gain = fresh * (1 - supply / speed)
+        supply = supply + gain
+    end
+    return math.min(speed, supply), supply, gain
+end
 
 -- { aoe = pull several mobs?, fast = pace at AoE spots, slow = everywhere
 --   else, xp = your XP per kill compared with the formula }
@@ -147,19 +198,21 @@ function E.Score(spot, level, opt)
     local pace = opt and opt.pace or E.Pace()
     local value, xp, ease = MobValue(level, spot.avg)
     if value <= 0 then return 0 end
-    local fight, supply, speed = Fight(spot), Supply(spot), t.aoe and pace.fast or pace.slow
-    -- some spawns are always missed: on the way, or taken by others
-    local kills = math.min(speed * fight.factor, supply * (supply < MOST and 0.95 or 1))
+    local fight, speed = Fight(spot), t.aoe and pace.fast or pace.slow
+    local kills, supply, layered = Kills(spot, speed * fight.factor)
     local perHour = value * pace.xp * kills
 
-    local bonus = (t.video or t.tip) and 1.1 or 1
+    local video = E.Counts("video")
+    local bonus = video and (t.video or t.tip) and 1.1 or 1
     if spot.custom then bonus = 1.25 end
     -- XP an hour measured in a video: better farms get more than weaker ones
-    local measured = ns.VideoFactor(spot)
+    local measured = video and ns.VideoFactor(spot) or nil
+    -- what the respawn allowed him says little about a camp you refill
+    if measured and measured < 1 and layered > 0 then measured, bonus = nil, 1.1 end
     if measured then bonus = measured end
     -- a cave: short ways between many mobs, corners to pull casters around. A
     -- measured value has that in it already.
-    local cave = not measured and ns.db.caveBonus and E.IsCave(spot) and CAVE_BONUS or 1
+    local cave = not measured and E.Counts("cave") and E.IsCave(spot) and CAVE_BONUS or 1
     bonus = bonus * cave
     -- a good name does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus, cave = 1, 1 end
@@ -179,7 +232,7 @@ function E.Score(spot, level, opt)
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
     return perHour * bonus,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, supply = supply, full = supply >= MOST,
+        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 

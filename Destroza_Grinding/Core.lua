@@ -19,8 +19,8 @@ local DEFAULTS = {
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
-    caveBonus = true,           -- caves get a few points more (Engine.lua)
-    fightBonus = true,          -- so do full melee camps and calls for help (Traits.lua)
+    bonus = {},                 -- [key] = false: does not count for the points (E.BONUS in Engine.lua)
+    layers = { on = false, perHour = 10 }, -- plan with layer changes that refill the camp
     favs = {}, ignored = {},    -- [spot id] = true, for all characters
     routes = {},                -- saved routes: { id, name, side, stops } (Route.lua)
     mobHealth = {},             -- [mob id] = health in the game / in the Classic data (Traits.lua)
@@ -158,8 +158,16 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "caveBonus", "fightBonus", "openMap", "minimap" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "bonus", "layers", "openMap", "minimap" },
         }, Destroza_GrindingDB)
+        local db = Destroza_GrindingDB
+        -- the two switches from before 1.28.0
+        if not db.bonus then
+            db.bonus = {}
+            if db.caveBonus == false then db.bonus.cave = false end
+            if db.fightBonus == false then for _, k in ipairs({ "melee", "calls", "ranged", "heals", "tough" }) do db.bonus[k] = false end end
+        end
+        db.caveBonus, db.fightBonus = nil, nil
         Fill(Destroza_GrindingDB, DEFAULTS)
         ns.db = Destroza_GrindingDB
         Destroza_GrindingCharDB = Destroza_GrindingCharDB or {}

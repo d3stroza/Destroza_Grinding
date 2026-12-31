@@ -129,7 +129,7 @@ local function Scores()
     local hidden = 0
     for _ in pairs(ns.db.ignored) do hidden = hidden + 1 end
     local key = table.concat({ tostring(side), tostring(p.aoe), math.floor(p.fast), math.floor(p.slow), math.floor(p.xp * 50),
-        ns.cdb.strength or "", tostring(ns.db.caveBonus), tostring(ns.db.fightBonus), hidden, #ns.db.custom }, ":")
+        E.Settings(), hidden, #ns.db.custom }, ":")
     if key == keptKey then return kept end
     local S = { pool = {} }
     for _, list in ipairs({ ns.SPOTS, ns.db.custom }) do

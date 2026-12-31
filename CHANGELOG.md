@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.28.0
+- New: buttons above the list switch each bonus and penalty on or off: Melee, Calls, Ranged, Heals, Tanky, Cave and Video. They replace the two switches in the Options.
+- New: the button "Layers" plans with layer changes. Each one counts as a full camp at once, 10 an hour by default (Options). Camps with few mobs or a slow respawn gain most. The gold estimate follows.
+- Fixed: the respawn of some spots from the video was missing, for example at the Darkmist Cavern spiders. They counted as smaller camps than they are.
+
 ## v1.27.0
 - New: a search field above the list finds spots by name, mob or zone, for all levels and whatever the filters say. Escape clears it.
 - Webs, nets and other roots no longer count as crowd control where all mobs are melee and nobody runs away at low health. The details call them harmless.
