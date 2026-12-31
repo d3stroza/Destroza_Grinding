@@ -65,6 +65,7 @@ end
 local function PointsHex(p)
     return p >= 90 and "|cff40e070" or p >= 75 and "|cffb4e04c" or p >= 60 and "|cffffd200" or "|cff999999"
 end
+ns.PointsHex = PointsHex
 
 -- XP an hour of a spot: yours in accent colour, "~" = estimate
 function ns.XPText(p)
@@ -539,8 +540,10 @@ local function BuildSpots(page)
         empty:SetShown(#list == 0)
 
         local inList, zone = false, {}
+        wipe(map.entries)
         for i, e in ipairs(list) do
-            zone[i] = e.spot
+            zone[i], e.rank = e.spot, i
+            map.entries[e.spot] = e
             if e.spot == selected then inList = true end
         end
         if not inList and not (selected and selected == keep) then selected = list[1] and list[1].spot end

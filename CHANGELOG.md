@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.29.0
+- The map in the window shows the parts you have not explored too. This uses the map data of Naowh Forever: Quality of Life; without it you see what you have explored.
+- Pins on the map show the points, rank and XP per hour of the spot.
+
 ## v1.28.1
 - Points: mobs above your level are killed more slowly, also with the strength "Strong": 7% fewer kills an hour at 1 level above you, 18% at 2 and 32% at 3. The strength option is now only about the risk.
 

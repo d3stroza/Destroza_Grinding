@@ -1,5 +1,6 @@
 -- Destroza Grinding - MapView: the zone map inside the window with the spots
--- as pins. Uses the client's own map art (plus the parts you have explored).
+-- as pins. Uses the client's own map art. The parts you have not explored are
+-- shown too if Naowh Forever is there: it knows where their pictures belong.
 local _, ns = ...
 
 local M = {}
@@ -58,9 +59,16 @@ local function DrawArt(view, map)
     Tiles(view, view.base, files, 0, 0, l.layerWidth, l.layerHeight, l.tileWidth, l.tileHeight, scale)
     local seen = C_MapExplorationInfo and C_MapExplorationInfo.GetExploredMapTextures
         and C_MapExplorationInfo.GetExploredMapTextures(map)
+    -- { width, height, x, y, file, file, ... } for every part of the map
+    local nf, drawn = _G.NaowhForever, {}
+    local all = type(nf) == "table" and type(nf.MapOverlays) == "table" and nf.MapOverlays[map]
+    for _, a in ipairs(type(all) == "table" and all or {}) do
+        drawn[table.concat({ a[1], a[2], a[3], a[4] }, ":")] = true
+        Tiles(view, view.explored, { unpack(a, 5) }, a[3], a[4], a[1], a[2], l.tileWidth, l.tileHeight, scale)
+    end
     for _, e in ipairs(seen or {}) do
-        Tiles(view, view.explored, e.fileDataIDs, e.offsetX, e.offsetY, e.textureWidth, e.textureHeight,
-            l.tileWidth, l.tileHeight, scale)
+        if not drawn[table.concat({ e.textureWidth, e.textureHeight, e.offsetX, e.offsetY }, ":")] then Tiles(view, view.explored, e.fileDataIDs, e.offsetX, e.offsetY, e.textureWidth, e.textureHeight,
+            l.tileWidth, l.tileHeight, scale) end
     end
     return true
 end
@@ -78,6 +86,7 @@ function M.Create(parent, width)
     v.none:SetPoint("CENTER")
     v.none:SetText("No map picture for this zone")
     v.pins = {}
+    v.entries = {}          -- [spot] = { points, parts, rank } for the tooltips, filled by the page
     v.me = CreateFrame("Frame", nil, v)
     v.me:SetSize(16, 16)
     v.me:SetFrameLevel(v:GetFrameLevel() + 30)
@@ -104,6 +113,11 @@ function M.Create(parent, width)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             GameTooltip:AddLine(s.name, 1, 1, 1)
             GameTooltip:AddLine(("Mobs %d-%d   %.1f, %.1f"):format(s.lo, s.hi, s.x, s.y), 0.85, 0.85, 0.85)
+            local e = v.entries[s]
+            if e and e.parts then
+                GameTooltip:AddLine(ns.PointsHex(e.points) .. e.points .. " points|r"
+                    .. (e.rank and "  |cffaaaaaa#" .. e.rank .. "|r" or "") .. "   " .. ns.XPText(e.parts), 0.85, 0.85, 0.85)
+            end
             GameTooltip:Show()
         end)
         p:SetScript("OnLeave", GameTooltip_Hide)

@@ -348,11 +348,13 @@ function U.Build(page)
         if current and not current.good and current.spot then before = current.spot end
         local land = before and ns.Continent(before)
         local opt = { pace = ns.Engine.Pace(), plain = true }
+        wipe(map.entries)
         for i, c in ipairs(choices) do
             local row, s = Row(i), c.spot
             row.spot = s
             local at = current.from
             local sc, p = ns.Engine.Score(s, at, opt)
+            map.entries[s] = { points = c.points, parts = p, rank = i }
             local taken = current.good and s == current.spot
             local stop = ns.Route.Has(s.id)
             row.points:SetText((c.points >= 90 and "|cff40e070" or c.points >= 75 and "|cffb4e04c" or c.points >= 60 and "|cffffd200" or "|cff999999") .. c.points .. "|r")
