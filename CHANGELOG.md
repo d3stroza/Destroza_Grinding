@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.20.1
+- The tracker no longer shows the distance to the spot, so the name has the whole line.
+
 ## v1.20.0
 - The Route tab works the other way round now: a bar shows your plan up to level 60. Click a part of it and the best spots for exactly these levels appear below, with points, XP per hour and warnings. "Use" takes a spot, the start level comes by itself.
 - Open parts are red: levels without a spot, and levels where the mobs of a stop have become too low.

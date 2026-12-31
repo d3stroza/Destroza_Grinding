@@ -3,7 +3,7 @@
 Level by grinding in **WoW Forever**: the addon knows your level and faction, shows the best mob camps for you, sets a waypoint to the exact place and always has alternatives ready.
 
 - **Spots:** 234 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
-- **Go there:** map waypoint and a small tracker with the distance and your values. **>** on the tracker takes the next alternative when a camp is taken.
+- **Go there:** map waypoint and a small tracker with your values. **>** on the tracker takes the next alternative when a camp is taken.
 - **Gold estimate:** for nearly every spot, from the mobs' loot tables and your auction house prices (Naowh Forever or a built-in price list). It names the drops behind it and keeps rare luck apart. Sort the list by **Gold** to see the best paying spots for your level. Not in it: ore, herbs, chests, skinning, and green gear above its vendor price.
 - **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits, your position, and the nearest flight master of your side.

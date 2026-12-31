@@ -341,7 +341,7 @@ local function BuildSpots(page)
     if info.SetSpacing then info:SetSpacing(3) end
 
     local go = W.Button(right, "Go there", 110, 26, function() if selected then ns.Go(selected) end end,
-        "Sets the map waypoint and shows the small tracker with distance, XP an hour and time to level.")
+        "Sets the map waypoint and shows the small tracker with XP an hour and time to level.")
     go:SetPoint("BOTTOMLEFT")
     local onMap = W.Button(right, "World map", 90, 26, function() if selected then ns.ShowOnMap(selected) end end,
         "Opens the world map at this spot.")
@@ -588,7 +588,7 @@ local function BuildOptions(page)
     a.Head("Tracker")
     a.Check("Show the tracker while a spot is active", function() return ns.db.tracker.enabled end,
         function(v) ns.db.tracker.enabled = v; ns.Tracker.Update() end,
-        "Small frame with distance and the values you choose below. Right-click on it opens this window, right-click on the minimap button shows or hides it.\nXP and gold are only measured while it is on screen; hidden, the addon does nothing in the background.")
+        "Small frame with the values you choose below. Right-click on it opens this window, right-click on the minimap button shows or hides it.\nXP and gold are only measured while it is on screen; hidden, the addon does nothing in the background.")
     a.Check("Also without an active spot", function() return ns.db.tracker.always end,
         function(v) ns.db.tracker.always = v; ns.Tracker.Update() end, "Shows your values wherever you grind.")
     a.Check("Small version: one line with your values", function() return ns.db.tracker.mini end,

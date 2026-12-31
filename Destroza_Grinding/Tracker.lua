@@ -63,7 +63,8 @@ local function Hover()
     local on = frame:IsMouseOver()
     local a = on and 1 or DB().mini and 0.35 or 0
     for _, b in ipairs(frame.buttons) do b:SetAlpha(a) end
-    if frame.where then frame.where:SetAlpha(on and 0 or 1) end
+    -- a long name makes room for them
+    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", on and -84 or -10, 0) end
 end
 
 local function Place()
@@ -136,10 +137,7 @@ local function Build()
 
     frame.name = W.Text(frame, 11, 0.75)
     frame.name:SetPoint("TOPLEFT", 12, -8)
-    frame.where = W.Text(frame, 10, 0.5)        -- distance; the buttons take its place
-    frame.where:SetPoint("TOPRIGHT", -10, -8)
-    frame.where:SetJustifyH("RIGHT")
-    frame.name:SetPoint("RIGHT", frame, "RIGHT", -84, 0)
+    frame.name:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
     frame.big = W.Text(frame, 28, 1)
     frame.bigLabel = W.Text(frame, 11, 0.55)
     frame.line2 = frame:CreateTexture(nil, "ARTWORK")
@@ -172,12 +170,9 @@ local TOP, ROW, LEFT, SIDE = 28, 16, 104, 138
 local function DrawFull(hex, keys, spot)
     if spot then
         frame.name:SetText(spot.name)
-        local d, why = ns.Distance(spot)
-        frame.where:SetText(d and d < ns.HERE and hex .. "here|r" or ns.FormatDistance(d, why))
         frame.size:SetPoint("RIGHT", frame.nxt, "LEFT", 0, 0)
     else
-        frame.name:SetText("Grinding")
-        frame.where:SetText("no spot")
+        frame.name:SetText("No active spot")
         frame.size:SetPoint("TOPRIGHT", -4, -4)
     end
     local top = ns.Level() >= ns.MaxLevel()
@@ -242,7 +237,6 @@ function T.Update()
     frame.size:ClearAllPoints()
     frame.size.text:SetText(mini and "+" or "-")
     frame.name:SetShown(not mini)
-    frame.where:SetShown(not mini)
     frame.big:SetShown(not mini)
     frame.bigLabel:SetShown(not mini)
     if mini then frame.line2:Hide() end
