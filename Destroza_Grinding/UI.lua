@@ -106,6 +106,7 @@ local function PointsTip(row)
             if f.melee then Line("   full melee", Percent(f.rangedF))
             elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("   ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
             if f.healF < 0.995 then Line("   mobs that heal", Percent(f.healF)) end
+            if math.abs(f.toughF - 1) >= 0.005 then Line(f.toughF > 1 and "   little health and armor" or "   much health and armor", Percent(f.toughF)) end
             if f.callF > 1.005 then Line("   mobs call others for help", Percent(f.callF)) end
         end
         Line("   the camp has at most", p.full and "enough (250+)" or ("%d"):format(p.supply + 0.5))
@@ -654,9 +655,9 @@ local function BuildOptions(page)
     c.Check("Caves get a bonus", function() return ns.db.caveBonus end,
         function(v) ns.db.caveBonus = v; ns.Refresh() end,
         "25% more for caves, mines and dens: many mobs close together, and corners to pull casters around. Not where XP per hour was measured, because the value already contains it.")
-    c.Check("Full melee and calls for help count", function() return ns.db.fightBonus ~= false end,
+    c.Check("How the mobs fight counts", function() return ns.db.fightBonus ~= false end,
         function(v) ns.db.fightBonus = v; ns.Refresh() end,
-        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost half their part of the camp: 50% of the mobs, 25% less. Not where you measured yourself, because your value already contains it.")
+        "Kills per hour: 25% more at full melee camps and where mobs call others for help, 25% less where mobs heal. Ranged attackers cost half their part of the camp: 50% of the mobs, 25% less. Squishy mobs give up to 25% more, tanky ones up to 25% less. Not where you measured yourself, because your value already contains it.")
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

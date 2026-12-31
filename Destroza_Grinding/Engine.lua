@@ -93,7 +93,7 @@ local function Supply(spot)
 end
 
 -- How the mobs fight: full melee and calls for help are faster, casters and
--- heals slower (Traits.lua)
+-- heals slower, squishy mobs faster than tanky ones (Traits.lua)
 local EVEN = { factor = 1 }
 local function Fight(spot) return ns.db.fightBonus ~= false and ns.Traits.Fight(spot) or EVEN end
 

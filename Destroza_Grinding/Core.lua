@@ -23,6 +23,7 @@ local DEFAULTS = {
     fightBonus = true,          -- so do full melee camps and calls for help (Traits.lua)
     favs = {}, ignored = {},    -- [spot id] = true, for all characters
     routes = {},                -- saved routes: { id, name, side, stops } (Route.lua)
+    mobHealth = {},             -- [mob id] = health in the game / in the Classic data (Traits.lua)
     caves = {},                 -- [spot id] = true / false, where you corrected the list
     page = "spots",
 }

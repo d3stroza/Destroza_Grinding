@@ -4,7 +4,8 @@
   make-camps.py <ClassicDB .sql.gz> <folder from export-world.lua> <Destroza_Grinding folder>
 
 CampSpots: dense camps in the spawn data that the hand-picked lists (Data, VideoSpots, GoldSpots) lack.
-MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal or call for help.
+MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal or call for help,
+and how much damage they take compared with the usual mob of their level.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
 Order: delete MergedSpots.lua, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
 export-world.lua, make-quests.lua, make-loot.py.
@@ -351,5 +352,30 @@ with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
         if out:
             known_ += 1
             f.write("[%d]={%s},\n" % (i, ",".join('"%s",%s' % (k, quote("/".join(sorted(out[k])))) for k in sorted(out))))
+    f.write("}\n")
+
+    # Damage a mob takes before it dies = health / (1 - armor reduction against
+    # a player of its level), compared with the usual mob: the weighted median
+    # of all normal mobs within 3 levels, brought to the same level.
+    def stats(c):
+        lv = (int(c["MinLevel"]) + int(c["MaxLevel"])) / 2
+        hp, armor = (float(c["MinLevelHealth"]) + float(c["MaxLevelHealth"])) / 2, float(c["Armor"])
+        return lv, hp, hp * (1 + armor / (400 + 85 * lv))
+    normal = [stats(c) for c in C.values() if c["Rank"] == "0" and c["CreatureType"] not in ("0", "8", "12") and int(c["MaxLevel"]) <= 63]
+    normal = sorted((lv, takes) for lv, hp, takes in normal if hp > 40)
+    def usual(lv):
+        near = sorted((t * 1.07 ** (lv - l), 1 - abs(lv - l) / 3) for l, t in normal if abs(lv - l) < 3)
+        half, total = sum(w for _, w in near) / 2, 0
+        for t, w in near:
+            total += w
+            if total >= half:
+                return t
+    f.write("\n-- [mob] = { damage it takes in % of the usual mob of its level (health and armor), health, level }\nns.MOB_TOUGH = {\n")
+    for i in sorted(spotmobs):
+        m = i if i in C else (byname.get(spotmobs[i]) or [None])[0]
+        if m:
+            lv, hp, takes = stats(C[m])
+            if hp > 40:
+                f.write("[%d]={%d,%d,%g},\n" % (i, round(takes / usual(lv) * 100), round(hp), lv))
     f.write("}\n")
 print(len(lines), "camps;", len(spotmobs), "mobs,", known_, "with something to know,", none, "unknown")

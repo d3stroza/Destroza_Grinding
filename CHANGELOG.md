@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.26.0
+- Points: health and armor of the mobs count now. Squishy mobs give up to 25% more, tanky ones up to 25% less. The details name camps that are at least 10% off the usual mob of their level.
+- The values come from Classic data. While you measure a spot, the addon compares them with the health of your targets and corrects them, as far as the game shows it.
+
 ## v1.25.1
 - Points: ranged attackers cost half their part of the camp, so 53% ranged mobs mean -27%.
 

@@ -259,10 +259,12 @@ function S.Watch(on)
     ns.Gold.Watch(on)
     if on then
         ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+        ev:RegisterEvent("PLAYER_TARGET_CHANGED")
         if started and paused then started = started + GetTime() - paused end
         paused = nil
     else
         ev:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+        ev:UnregisterEvent("PLAYER_TARGET_CHANGED")
         paused = GetTime()
         lastKill, lastSpot, lootTo = nil, nil, {}
     end
@@ -285,7 +287,8 @@ function S.Init()
     AddAverageLevel()
     ns.Gold.Init(LootTargets)
     ev = CreateFrame("Frame")
-    ev:SetScript("OnEvent", function(_, _, msg)
+    ev:SetScript("OnEvent", function(_, event, msg)
+        if event == "PLAYER_TARGET_CHANGED" then return ns.Traits.Look() end
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp = pcall(KillXP, msg)
         if not (ok and xp) then return end

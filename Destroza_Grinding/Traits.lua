@@ -1,6 +1,7 @@
 -- Destroza Grinding - Traits: how the mobs of a camp fight, from MobTraits.lua.
 -- Annoying: ranged attacks, heals, crowd control, curses, diseases, poisons.
 -- Good: only melee, and mobs that call others for help (they gather for you).
+-- Tough: how much damage they take before they die, from health and armor.
 local _, ns = ...
 
 local T = {}
@@ -21,6 +22,34 @@ T.KINDS = {
 local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Call = true }
 
 local cache = {}
+
+-- Health and armor of a mob, 1 = the usual mob of its level; nil = not known.
+-- Classic data, but the health you have seen in the game counts more.
+function T.Tough(id)
+    local t = ns.MOB_TOUGH[id]
+    if not t then return nil end
+    local seen = ns.db.mobHealth[id]
+    return t[1] / 100 * (seen or 1)
+end
+
+local function Plain(v) return v ~= nil and not (issecretvalue and issecretvalue(v)) end
+
+-- Your target: does it have the health the Classic data says? Kept as a factor.
+-- Called on every new target while you measure a spot.
+function T.Look()
+    local guid, health, level = UnitGUID("target"), UnitHealthMax("target"), UnitLevel("target")
+    if not (Plain(guid) and Plain(health) and Plain(level)) or type(guid) ~= "string" then return end
+    local id = tonumber(guid:match("^Creature%-%d+%-%d+%-%d+%-%d+%-(%d+)"))
+    local t = id and ns.MOB_TOUGH[id]
+    if not t or level < 1 or health <= 100 then return end
+    local f = math.floor(health / (t[2] * 1.06 ^ (level - t[3])) * 20 + 0.5) / 20      -- in steps of 5%
+    if f < 0.3 or f > 4 then return end
+    if f == 1 then f = nil end
+    if ns.db.mobHealth[id] ~= f then
+        ns.db.mobHealth[id] = f
+        cache = {}
+    end
+end
 
 -- { cc = { share, text }, Curse = ..., unknown = part of the camp nobody knows }
 function T.Of(spot)
@@ -46,6 +75,12 @@ function T.Of(spot)
     end
     for key, e in pairs(by) do out[key] = { share = sum > 0 and e.share / sum or 0, text = table.concat(e.text, " - ") } end
     out.unknown = sum > 0 and unknown / sum or 1
+    local tough, n = 0, 0
+    for i, id in ipairs(spot.ids or {}) do
+        local v, w = T.Tough(id), mix and mix[i] or 1
+        if v then tough, n = tough + v * w, n + w end
+    end
+    if n > 0 and n >= sum / 2 then out.tough = tough / n end
     cache[spot] = out
     return out
 end
@@ -67,7 +102,10 @@ function T.Fight(spot)
     -- for it, less when only few of its mobs do it
     f.healF = 1 - 0.25 * math.min(1, f.heal / MANY)
     f.callF = 1 + 0.25 * math.min(1, f.call / MANY)
-    f.factor = f.rangedF * f.healF * f.callF
+    -- about half of the time goes into the fights themselves: twice as tough
+    -- takes half as long again
+    f.toughF = of.tough and math.max(0.75, math.min(1.25, 1 - 0.5 * (of.tough - 1))) or 1
+    f.factor = f.rangedF * f.healF * f.callF * f.toughF
     of.fight = f
     return f
 end
@@ -94,6 +132,10 @@ function T.Lines(spot)
     if f.melee then table.insert(out, 1, "|cff60d080Full melee|r  no casters or shooters") end
     if of.Call then
         table.insert(out, 1, ("|cff60d080Calls for help|r |cffaaaaaa(%d%% of the mobs)|r  %s"):format(math.max(1, of.Call.share * 100 + 0.5), of.Call.text))
+    end
+    if of.tough and math.abs(of.tough - 1) >= 0.1 then
+        table.insert(out, 1, ("%s|r  %d%% %s health and armor than usual at their level"):format(of.tough < 1 and "|cff60d080Squishy" or "|cffff9a50Tanky",
+            math.abs(of.tough - 1) * 100 + 0.5, of.tough < 1 and "less" or "more"))
     end
     if of.unknown >= UNSURE and #(spot.ids or {}) > 0 then out[#out + 1] = "|cffaaaaaaHow the new Forever mobs here fight is not known.|r" end
     return out
