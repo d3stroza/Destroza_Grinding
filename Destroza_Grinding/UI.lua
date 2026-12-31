@@ -90,33 +90,34 @@ local function PointsTip(row)
         tt:Show()
         return
     end
-    tt:AddLine(("%s - %d points"):format(s.name, e.points), 1, 1, 1)
-    tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
+    tt:AddLine(("%s - %d points"):format(s.name, e.points) .. (e.extra > 0 and ("  |cffffd200+%d|r"):format(e.extra) or ""), 1, 1, 1)
+    tt:AddLine("The best spot has 100. Quests give fixed points on top.", 0.7, 0.7, 0.7)
     tt:AddLine(" ")
-    Line("XP per kill at your level", ("about %d"):format(p.xp + 0.5))
-    if p.ease < 1 then Line(("Mobs above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
-    Line(p.aoe and "Kills per hour (AoE spot)" or "Kills per hour", ("about %d"):format(p.kills + 0.5))
+    Line("XP per kill at your level", ("%d"):format(p.xp + 0.5))
+    if p.ease < 1 then Line(("   mobs above your level (%s)"):format((ns.cdb.strength or "Normal"):lower()), Percent(p.ease)) end
     if p.own then
-        Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)),
-            ("%s XP/h at this level"):format(ns.Session.FormatXP(p.own.xph)))
-        if p.own.share < 1 then Line("Your value counts so far", ("%d%%"):format(p.own.share * 100)) end
+        Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)), ("%d kills/h"):format(p.own.kills + 0.5))
+    end
+    if not p.own or p.own.share < 1 then
+        local f = p.fight
+        Line("Kills per hour", ("%d"):format(p.kills + 0.5))
+        Line(p.aoe and "   your pace at AoE spots" or "   your pace", ("%d"):format(p.pace + 0.5))
+        if f.rangedF then
+            if f.melee then Line("   full melee", Percent(f.rangedF))
+            elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("   ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
+            if f.healF < 0.995 then Line("   mobs that heal", Percent(f.healF)) end
+            if f.callF > 1.005 then Line("   mobs call others for help", Percent(f.callF)) end
+        end
+        Line("   the camp has at most", p.full and "enough (250+)" or ("%d"):format(p.supply + 0.5))
     end
     Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
-    local f = p.fight
-    if f.rangedF and not p.own then
-        if f.melee then Line("Full melee", Percent(f.rangedF))
-        elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("Ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
-        if f.healF < 0.995 then Line("Mobs that heal", Percent(f.healF)) end
-        if f.callF > 1.005 then Line("Mobs call others for help", Percent(f.callF)) end
-    end
+    if p.own and p.own.share < 1 then Line("   your measurement counts so far", ("%d%%"):format(p.own.share * 100)) end
     if p.cave > 1.005 then Line("Cave", Percent(p.cave)) end
     if math.abs(p.bonus / p.cave - 1) >= 0.005 then
-        local t = s.tags
-        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or t.hyper and "Hyperspawn"
-            or t.fast and "Fast respawn" or t.tip and "Player tip" or t.video and "Named in a video" or "Respawn slowed", Percent(p.bonus / p.cave))
+        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or s.tags.tip and "Player tip" or "Named in a video", Percent(p.bonus / p.cave))
     end
     if p.quests > 0 then
-        Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), Percent(p.questBonus))
+        Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), ("+%d points"):format(e.extra))
     end
     local bad = ns.Traits.Lines(s)
     if #bad > 0 then
@@ -500,7 +501,7 @@ local function BuildSpots(page)
             row.points:SetText(e.parts and PointsHex(e.points) .. e.points .. "|r" or "|cff888888--|r")
             local fav = ns.db.favs[s.id]
             row.star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.18)
-            row.rank:SetText("#" .. i)
+            row.rank:SetText("#" .. i .. (e.extra > 0 and (" |cffffd200+%d|r"):format(e.extra) or ""))
             row.bad:SetText(ns.Traits.Annoying(s) or "")
             row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
             row.lv:SetText(("%d-%d"):format(s.lo, s.hi))

@@ -1,5 +1,12 @@
 # Patch notes – Destroza Grinding
 
+## v1.24.0
+- Points: open quests are a fixed bonus now, 2 points each and 10 at most, instead of a percentage. The list shows it in yellow next to the rank, for example "+8".
+- Points: a camp with 250 mobs an hour has the maximum. More mobs no longer give more points, and no estimate goes above 250 kills an hour.
+- Points: fast, hyper or slowed respawn changes the number of mobs a camp has, instead of adding or taking a percentage.
+- Fixed: a short test at a camp with many ranged attackers could push the estimates for other spots far too high. Short measurements count little now, and the pace is no longer extrapolated.
+- The tooltip of the points shows the calculation step by step.
+
 ## v1.23.0
 - Hover over a quest of a spot and the map shows its quest giver with a yellow exclamation mark and the name. If the quest giver is in another zone, the map changes to that zone until the mouse leaves the quest.
 
