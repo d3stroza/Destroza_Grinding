@@ -3,7 +3,7 @@ local ADDON, ns = ...
 local W = ns.W
 
 local WIN_W, WIN_H = 1300, 740
-local PAGE_W = 940               -- the other tabs are narrower and stand in the middle
+local PAGE_W = 940               -- Route, Options and Profiles are narrower and stand in the middle
 local TABS = { { "spots", "Spots" }, { "route", "Route" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
 
 local frame
@@ -234,7 +234,7 @@ local function Build()
 
     for _, t in ipairs(TABS) do
         local p = CreateFrame("Frame", nil, frame)
-        if t[1] == "spots" then
+        if t[1] == "spots" or t[1] == "consumables" or t[1] == "enchants" then
             p:SetPoint("TOPLEFT", 0, -38)
             p:SetPoint("BOTTOMRIGHT")
         else

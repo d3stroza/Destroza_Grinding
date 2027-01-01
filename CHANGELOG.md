@@ -1,5 +1,11 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.5
+- **Consumables show the next upgrade:** in how many levels a better item for this buff comes, which one, and what it gives. Orange = in 1 or 2 levels, so do not stock up now.
+- Consumables and Enchants use the whole window, with columns. Enchants show their materials.
+- **Crit elixirs are not taken twice.** The crit of two elixirs does not add up, so only the Strength or the Agility one is a crit elixir, whichever makes the whole cheaper. In the same way one elixir with two stats is taken when it is good enough and cheaper than two.
+- Healing potions are marked as a backup. Choose at the top how many stacks you carry, 1 at first; the play time does not matter for them any more.
+
 ## v1.36.4
 - Consumables: new button "Full stacks". It raises every amount to full stacks, as big as the item allows, also for the Shopping List.
 - Consumables: the amounts in your bags are coloured: green = enough, yellow = some, red = none yet.

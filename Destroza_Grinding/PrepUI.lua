@@ -6,7 +6,8 @@ local U = {}
 ns.PrepUI = U
 
 local ROW_H = 38
-local PAGE_W = 940
+local PAGE_W = 1300
+local X_NAME, X_MORE = 210, 590         -- columns of a row: name, what stands beside it
 
 local function Hex()
     local r, g, b = W.Accent()
@@ -159,21 +160,27 @@ local function MakeRow(parent, i, onCheck, onClick, onTip)
     row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
     row.kind = W.Text(row, 11, 0.55)
     row.kind:SetPoint("LEFT", 72, 0)
-    row.kind:SetWidth(120)
+    row.kind:SetWidth(132)
     row.cost = W.Text(row, 12, 0.95)
-    row.cost:SetPoint("TOPRIGHT", -10, -5)
-    row.cost:SetWidth(150)
+    row.cost:SetPoint("RIGHT", -12, 0)
+    row.cost:SetWidth(110)
     row.cost:SetJustifyH("RIGHT")
-    row.note = W.Text(row, 10, 0.6)
-    row.note:SetPoint("BOTTOMRIGHT", -10, 5)
-    row.note:SetWidth(250)
+    row.note = W.Text(row, 11, 0.7)
+    row.note:SetPoint("RIGHT", -140, 0)
+    row.note:SetWidth(190)
     row.note:SetJustifyH("RIGHT")
     row.name = W.Text(row, 12, 1)
-    row.name:SetPoint("TOPLEFT", 196, -5)
-    row.name:SetPoint("RIGHT", row, "RIGHT", -170, 0)
+    row.name:SetPoint("TOPLEFT", X_NAME, -5)
+    row.name:SetWidth(X_MORE - X_NAME - 16)
     row.sub = W.Text(row, 10, 0.65)
-    row.sub:SetPoint("BOTTOMLEFT", 196, 5)
-    row.sub:SetPoint("RIGHT", row, "RIGHT", -270, 0)
+    row.sub:SetPoint("BOTTOMLEFT", X_NAME, 5)
+    row.sub:SetWidth(X_MORE - X_NAME - 16)
+    row.more = W.Text(row, 11, 0.9)
+    row.more:SetPoint("TOPLEFT", X_MORE, -5)
+    row.more:SetWidth(360)
+    row.more2 = W.Text(row, 10, 0.6)
+    row.more2:SetPoint("BOTTOMLEFT", X_MORE, 5)
+    row.more2:SetWidth(360)
     row:SetScript("OnEnter", function(self) self.hl:Show(); onTip(self, self.data) end)
     row:SetScript("OnLeave", function(self) self.hl:Hide(); GameTooltip_Hide() end)
     row:SetScript("OnClick", function(self) onClick(self.data) end)
@@ -190,10 +197,21 @@ local function ItemIcon(id)
     return C_Item.GetItemIconByID and C_Item.GetItemIconByID(id) or 134400
 end
 
--- Page body: scrolling rows above a footer line
-local function Body(page, onCheck, onClick, onTip)
+local function ItemName(id)
+    local info = C_Item and C_Item.GetItemInfo or GetItemInfo
+    return info and (info(id))
+end
+
+-- Page body: scrolling rows above a footer line. titles: of the columns
+local function Body(page, titles, onCheck, onClick, onTip)
+    for i, x in ipairs({ 72, X_NAME, X_MORE }) do Label(page, titles[i], 14 + x, -56) end
+    for i, x in ipairs({ -164, -36 }) do
+        local l = Label(page, titles[i + 3], 0, 0)
+        l:ClearAllPoints()
+        l:SetPoint("TOPRIGHT", x, -56)
+    end
     local holder = CreateFrame("Frame", nil, page)
-    holder:SetPoint("TOPLEFT", 14, -56)
+    holder:SetPoint("TOPLEFT", 14, -74)
     holder:SetPoint("BOTTOMRIGHT", -10, 48)
     local content = W.ScrollPage(holder)
     local rows = {}
@@ -266,7 +284,7 @@ local function BuffTip(owner, e, row)
         if e.hour then GameTooltip:AddLine("After its cost: " .. (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour on the side", 0.4, 0.88, 0.44) end
         GameTooltip:AddLine("This loot is not part of the gold per hour of a spot.", 0.7, 0.7, 0.7, true)
     elseif c.k == "potion" then
-        GameTooltip:AddLine(("%d for %s hours: about 3 an hour keep the breaks short"):format(e.plain or e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine("A backup for emergencies. How many stacks you carry is set at the top, the play time does not matter.", 0.8, 0.8, 0.8, true)
     else
         GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.plain or e.need, ns.db.prep.hours, P.Minutes(c),
             c.u and (", %d uses"):format(c.u) or ""), 0.8, 0.8, 0.8)
@@ -274,6 +292,7 @@ local function BuffTip(owner, e, row)
     if c.k == "food" and P.Gourmand() > 0 then
         GameTooltip:AddLine(("Legacy talent Gourmand %d/3: %d instead of %d min"):format(P.Gourmand(), P.Minutes(c), c.m), 0.4, 0.88, 0.44)
     end
+    if c.k == "elixir" and (P.HasCrit(e)) then GameTooltip:AddLine("The crit of two elixirs does not add up. The list has it only once, on the elixir that makes the whole cheaper.", 0.8, 0.8, 0.8, true) end
     if c.k == "food" then GameTooltip:AddLine("Being well fed also gives 5% more XP from kills.", 0.8, 0.8, 0.8, true) end
     if c.mats then
         for i = 1, #c.mats, 2 do GameTooltip:AddLine(("%dx %s"):format(c.mats[i + 1], ns.CAMP_MATS[c.mats[i]] or c.mats[i]), 0.6, 0.6, 0.6) end
@@ -298,25 +317,29 @@ function U.BuildConsumables(page)
     LevelStep(page, 14, state, Refresh)
     local drops = {
         RoleDrop(page, 166, Refresh),
-        Drop(page, 308, 84, "Play time", "How long the buffs should last. 2 hours is as long as your world buffs.",
+        Drop(page, 320, 100, "Play time", "How long the buffs should last. 2 hours is as long as your world buffs.",
             function() local t = {} for i, h in ipairs(P.HOURS) do t[i] = h .. (h == 1 and " hour" or " hours") end return t end,
             function() local h = ns.db.prep.hours return h .. (h == 1 and " hour" or " hours") end,
             function(v) ns.db.prep.hours = tonumber(v:match("%d+")); Refresh() end),
-        Drop(page, 400, 50, "Deaths", "Food, elixirs and scrolls are gone when you die. This adds one more of each per death.",
+        Drop(page, 436, 70, "Deaths", "Food, elixirs and scrolls are gone when you die. This adds one more of each per death.",
             function() local t = {} for i, d in ipairs(P.DEATHS) do t[i] = tostring(d) end return t end,
             function() return tostring(ns.db.prep.deaths) end,
             function(v) ns.db.prep.deaths = tonumber(v); Refresh() end),
-        Drop(page, 458, 90, "Limit per buff", "The best item that costs no more than this for the whole play time is picked. Full stacks may cost more.",
+        Drop(page, 522, 110, "Limit per buff", "The best item that costs no more than this for the whole play time is picked. Full stacks may cost more.",
             function() local t = {} for i, l in ipairs(P.LIMITS) do t[i] = l[1] end return t end,
             function() return ns.db.prep.buffLimit end,
             function(v) ns.db.prep.buffLimit = v; Refresh() end),
-        Drop(page, 556, 94, "Gourmand", "The Legacy talent makes food buffs last longer. Automatic reads it from this character. "
+        Drop(page, 648, 120, "Gourmand", "The Legacy talent makes food buffs last longer. Automatic reads it from this character. "
             .. "Choose a rank to shop for another character.",
             function() return { Auto(), "Rank 0", "Rank 1", "Rank 2", "Rank 3" } end,
             function() local r = P.Char().gourmand return r and "Rank " .. r or Auto() end,
             function(v) P.Char().gourmand = tonumber(v:match("^Rank (%d)")); Refresh() end),
+        Drop(page, 1000, 100, "Healing potions", "How many stacks you carry as a backup.",
+            function() local t = {} for i, n in ipairs(P.POTIONS) do t[i] = n .. (n == 1 and " stack" or " stacks") end return t end,
+            function() local n = ns.db.prep.potions or 1 return n .. (n == 1 and " stack" or " stacks") end,
+            function(v) ns.db.prep.potions = tonumber(v:match("%d+")); Refresh() end),
     }
-    local reset = W.Button(page, "Reset", 60, 22, function()
+    local reset = W.Button(page, "Reset choices", 110, 22, function()
         local c = P.Char()
         wipe(c.on); wipe(c.pick)
         Refresh()
@@ -326,7 +349,7 @@ function U.BuildConsumables(page)
         ns.db.prep.scrolls = ns.db.prep.scrolls == false
         Refresh()
     end, "Off: scrolls are left out everywhere here, and the next best elixir is picked instead. A buff that only scrolls give disappears from the list.")
-    scrolls:SetPoint("TOPLEFT", 658, -24)
+    scrolls:SetPoint("TOPLEFT", 784, -24)
     function scrolls:Paint()
         local on = ns.db.prep.scrolls ~= false      -- profiles from before 1.21.0 don't have it
         local r, g, b = W.Accent()
@@ -350,7 +373,7 @@ function U.BuildConsumables(page)
     end
     stacks:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
 
-    local Draw = Body(page,
+    local Draw = Body(page, { "Buff", "Item", "Next upgrade", "In your bags", "Price" },
         function(d) P.Char().on[d.key] = not d.on; Refresh() end,
         function(d)
             local pick = P.Char().pick
@@ -388,9 +411,23 @@ function U.BuildConsumables(page)
                 .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %sGourmand: %d min|r"):format(hex, P.Minutes(e.c)) or ""))
             row.cost:SetText(Cost(e.cost))
             row.note:SetTextColor(1, 1, 1, 1)
+            local n = d.next
+            if n then
+                local left = n.level - state.Level()
+                row.more:SetText(("%sin %d level%s|r  %s"):format(left <= 2 and "|cffff9040" or left <= 5 and "|cffffd24a" or "|cffaaaaaa", left, left == 1 and "" or "s",
+                    n.same and "the same item gets stronger" or n.e.c.n))
+                local gain = n.e.text or P.Effect(n.e.st)
+                row.more2:SetText(("Level %d%s"):format(n.level, gain ~= "" and "  |cffffffff" .. gain .. "|r" or ""))
+            else
+                row.more:SetText((d.line == "fire" or d.line == "dummy" or state.Level() >= ns.MaxLevel()) and "" or "|cff888888" .. (d.nextDear and "Better ones cost more than your limit" or "Nothing better up to level " .. ns.MaxLevel()) .. "|r")
+                row.more2:SetText("")
+            end
+            -- a single line stands in the middle
+            row.more:ClearAllPoints()
+            if (row.more2:GetText() or "") ~= "" then row.more:SetPoint("TOPLEFT", X_MORE, -5) else row.more:SetPoint("LEFT", X_MORE, 0) end
             row.note:SetText(d.covered and "|cffff9040covered by " .. d.covered .. "|r"
                 or d.tooDear and "|cffff9040nothing within your limit|r"
-                or ("%s%d / %d|r |cff999999in your bags|r"):format(not d.active and "|cffaaaaaa" or d.have >= e.need and "|cff5fd97a" or d.have > 0 and "|cffffd24a" or "|cffff6a5a", d.have, e.need))
+                or ("%s%d / %d|r"):format(not d.active and "|cffaaaaaa" or d.have >= e.need and "|cff5fd97a" or d.have > 0 and "|cffffd24a" or "|cffff6a5a", d.have, e.need))
             if d.active then
                 if e.cost then sum = sum + e.each * e.need; open = open + e.each * d.missing else unknown = true end
             end
@@ -450,7 +487,7 @@ function U.BuildEnchants(page)
     end, "Forgets your checkmarks and the enchants you picked. The addon chooses again.")
     reset:SetPoint("TOPRIGHT", -16, -24)
 
-    local Draw = Body(page,
+    local Draw = Body(page, { "Slot", "Enchant", "Materials", "", "Price" },
         function(d) P.Char().ench[d.key] = not d.on; Refresh() end,
         function(d)
             local pick = P.Char().enchPick
@@ -489,6 +526,13 @@ function U.BuildEnchants(page)
             row.cost:SetText(Cost(o.cost, o.unknown))
             row.note:SetText(d.tooDear and "|cffff9040nothing within your limit|r" or d.has and hex .. "already enchanted|r"
                 or not d.link and ns.db.prep.setup == P.SETUPS[1] and "nothing equipped" or "")
+            local mats = {}
+            for i = 1, #(o.e.m or {}), 2 do mats[#mats + 1] = ("%dx %s"):format(o.e.m[i + 1], ns.MAT_NAMES[o.e.m[i]] or ItemName(o.e.m[i]) or o.e.n) end
+            row.more:SetText(mats[1] and table.concat(mats, ", ", 1, math.min(2, #mats)) .. (mats[3] and "," or "") or "")
+            row.more2:SetText(mats[3] and table.concat(mats, ", ", 3) or "")
+            row.more2:SetTextColor(1, 1, 1, 0.9)
+            row.more:ClearAllPoints()
+            if mats[3] then row.more:SetPoint("TOPLEFT", X_MORE, -5) else row.more:SetPoint("LEFT", X_MORE, 0) end
             if d.active then
                 sum = sum + o.cost
                 unknown = unknown or o.unknown

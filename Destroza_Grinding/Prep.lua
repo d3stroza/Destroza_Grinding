@@ -32,7 +32,7 @@ P.ROLES = {
 P.LINES = {
     { "food", "Food" }, { "weapon", "Weapon" }, { "str", "Strength" }, { "agi", "Agility" }, { "ap", "Attack Power" }, { "phys", "Weapon Damage" },
     { "sp", "Spell Power" }, { "school", "School Damage" }, { "heal", "Healing" }, { "int", "Intellect" }, { "spi", "Spirit" }, { "mana", "Mana Regen" },
-    { "hp", "Health" }, { "armor", "Armor" }, { "sta", "Stamina" }, { "regen", "Health Regen" }, { "flask", "Flask" }, { "potion", "Healing Potion" },
+    { "hp", "Health" }, { "armor", "Armor" }, { "sta", "Stamina" }, { "regen", "Health Regen" }, { "flask", "Flask" }, { "potion", "Healing Potion (backup)" },
 }
 local CLASS_ROLE = { WARRIOR = "str", PALADIN = "str", SHAMAN = "str", DRUID = "agi", ROGUE = "agi", HUNTER = "ranged",
     MAGE = "caster", WARLOCK = "caster", PRIEST = "caster" }
@@ -276,8 +276,13 @@ local function InLine(c, line, role, hand)
     return (c.k == "elixir" or c.k == "scroll") and c.t[line] == true
 end
 
+P.POTIONS = { 1, 2, 3, 4, 6, 8 }         -- stacks of healing potions
+local POTION_STACK = 5                  -- until the client knows the item
+
 function P.Uses(c)
     local d = ns.db.prep
+    -- only a backup, so the play time does not matter
+    if c.k == "potion" then return (d.potions or 1) * (P.Stack(c.id) or POTION_STACK) end
     local n = math.ceil(d.hours * 60 / P.Minutes(c))
     -- food, elixirs and scrolls are lost when you die
     if c.k == "food" or c.k == "elixir" or c.k == "scroll" then n = n + d.deaths end
@@ -363,11 +368,88 @@ local function FullStacks(rows)
     end
 end
 
+-- Elixirs with 2% crit besides their stat: Mongoose, Grizzly (Owl and Whale
+-- are not in the list). The crit of two elixirs does not add up, and elixirs
+-- with two stats can replace two single ones. So there are several ways to
+-- cover the same lines; the cheapest of the good ones is taken.
+local CRIT = { [13452] = true, [250351] = true }
+local GOOD = 0.85                       -- part of the best way's value that a cheaper one needs
+local ALONE = { food = true, weapon = true, flask = true, potion = true }
+local function HasCrit(e) return e.c.k == "elixir" and (CRIT[e.c.id] or e.st ~= nil and e.st.crit ~= nil) end
+
+P.HasCrit = HasCrit
+
+-- What an item is worth when the crit comes from another elixir or not
+local function Worth(e, crit)
+    local v = e.guess or e.pts
+    if crit or not HasCrit(e) then return v end
+    if e.guess then return v * (e.c.g - 2) / e.c.g end
+    return v - (e.st and e.st.crit or 0) * (P.Role().w.crit or 0)
+end
+
+-- Does it raise two stats the role wants by default?
+local function Double(e, wanted)
+    local n = 0
+    for tag in pairs(e.c.t) do if wanted[tag] then n = n + 1 end end
+    return n > 1
+end
+
+-- The next level at which something better than the chosen item can be used:
+-- { level, e, same = it is the same item, only stronger }; nil and true = there
+-- is something better, but only above the limit
+function P.NextUpgrade(row, level, taken)
+    local most = ns.MaxLevel()
+    if row.line == "camp" then
+        for l = level + 1, most do
+            for _, e in ipairs(P.CampBuffs(l)) do
+                if e.c.id == row.e.c.id and e.pts > row.e.pts * 1.001 then return { level = l, e = e, same = true } end
+            end
+        end
+        return nil
+    elseif row.line == "fire" or row.line == "dummy" then return nil end
+    -- the crit counts here unless another elixir on the list has it
+    local function Key(e) return Worth(e, not taken.crit or taken.crit == row.line) end
+    local limit, now, best, dear = P.Limit("buffLimit"), nil, nil, false
+    local list = P.Options(row.line, most, row.hand or nil)
+    for _, e in ipairs(list) do if e.c.id == row.e.c.id then now = Key(e) end end
+    if not now then return nil end
+    for _, e in ipairs(list) do
+        if e.c.l > level and Key(e) > now * 1.001 then
+            local free = true
+            if row.line ~= "food" and row.line ~= "weapon" and row.line ~= "flask" and row.line ~= "potion" then
+                -- it must not raise a stat that another row covers
+                for tag in pairs(e.c.t) do if taken[tag] and taken[tag] ~= row.e.c.n then free = false end end
+            end
+            if free then
+                if limit and e.cost and e.cost > limit then dear = true
+                -- the first one you reach; of two at the same level the better one
+                elseif not best or e.c.l < best.c.l then best = e end
+            end
+        end
+    end
+    if best then return { level = best.c.l, e = best } end
+    return nil, dear
+end
+
 -- The whole list for a level: one row per buff line
 --   { line, name, hand, on, e (chosen), options, picked, covered, tooDear }
 function P.Consumables(level)
     local role, char, limit = P.Role(), P.Char(), P.Limit("buffLimit")
-    local rows, taken = {}, {}
+    local cache, wanted = {}, {}
+    for _, l in ipairs(P.LINES) do
+        local on = char.on[role.key .. ":" .. l[1]]
+        if on == nil then on = role.lines[l[1]] == 1 end
+        wanted[l[1]] = on and not ALONE[l[1]] or nil
+    end
+    local function Options(line, hand, i)       -- i: both weapons have a list of their own
+        local key = line .. tostring(i or 1)
+        cache[key] = cache[key] or P.Options(line, level, hand)
+        return cache[key]
+    end
+    -- One way to cover the lines. crit: the line whose elixir may have it,
+    -- double: the one elixir with two wanted stats that may be used
+    local function Way(crit, double)
+        local rows, taken, value, cost = {}, {}, 0, 0
     for _, l in ipairs(P.LINES) do
         local line = l[1]
         local default = role.lines[line]
@@ -377,16 +459,17 @@ function P.Consumables(level)
                 hands = (role.key == "caster" or role.key == "healer") and { "oil" } or Hands()
             end
             for i, hand in ipairs(hands) do
-                local options = P.Options(line, level, hand or nil)
+                local options = Options(line, hand or nil, i)
                 if #options > 0 then
                     local key = role.key .. ":" .. line .. (i > 1 and i or "")
-                    local row = { key = key, line = line, name = l[2] .. (#hands > 1 and (i == 1 and " (main hand)" or " (off hand)") or ""), options = options }
+                    local row = { key = key, line = line, hand = hand, name = l[2] .. (#hands > 1 and (i == 1 and " (main hand)" or " (off hand)") or ""), options = options }
                     row.on = char.on[key]
                     if row.on == nil then row.on = default == 1 end
                     row.covered = taken[line]
                     -- an item must not raise a stat that is already covered
                     local function Free(e)
-                        if line == "food" or line == "weapon" or line == "flask" or line == "potion" then return true end
+                        if ALONE[line] then return true end
+                        if e.c.id ~= double and Double(e, wanted) then return false end
                         for tag in pairs(e.c.t) do if taken[tag] then return false end end
                         return true
                     end
@@ -396,8 +479,12 @@ function P.Consumables(level)
                         if char.pick[key] == e.c.id then row.e, row.picked = e, true end
                     end
                     if not row.e then
+                        local most, price
                         for _, e in ipairs(options) do
-                            if Free(e) and (e.cost or not priced) and not (limit and e.cost and e.cost > limit) then row.e = e break end
+                            if Free(e) and (e.cost or not priced) and not (limit and e.cost and e.cost > limit) then
+                                local v, c = Worth(e, crit == line), e.cost or math.huge
+                                if not most or v > most * 1.001 or v > most * 0.999 and c < price then row.e, most, price = e, v, c end
+                            end
                         end
                     end
                     if not row.e then
@@ -405,14 +492,43 @@ function P.Consumables(level)
                         row.tooDear = not row.covered
                     end
                     row.active = row.on and not row.covered and not row.tooDear
-                    if row.active and line ~= "food" and line ~= "weapon" and line ~= "flask" and line ~= "potion" then
+                    if row.active and not ALONE[line] then
                         for tag in pairs(row.e.c.t) do taken[tag] = row.e.c.n end
+                        local has = HasCrit(row.e)
+                        value = value + Worth(row.e, has and not taken.crit)
+                        cost = cost + (row.e.cost or 1e9)
+                        if has then taken.crit = taken.crit or line end
                     end
                     rows[#rows + 1] = row
                 end
             end
         end
     end
+    return { rows = rows, taken = taken, value = value, cost = cost }
+    end
+    local ways, critLines, doubles = {}, { false }, { false }
+    for _, l in ipairs(P.LINES) do
+        if wanted[l[1]] then
+            for _, e in ipairs(Options(l[1])) do
+                if HasCrit(e) and critLines[#critLines] ~= l[1] then critLines[#critLines + 1] = l[1] end
+                if Double(e, wanted) and doubles[#doubles] ~= e.c.id and not doubles[e.c.id] then
+                    doubles[#doubles + 1], doubles[e.c.id] = e.c.id, true
+                end
+            end
+        end
+    end
+    local top = 0
+    for _, c in ipairs(critLines) do
+        for _, d in ipairs(doubles) do
+            local way = Way(c, d)
+            ways[#ways + 1], top = way, math.max(top, way.value)
+        end
+    end
+    local pick
+    for _, way in ipairs(ways) do
+        if way.value >= top * GOOD and (not pick or way.cost < pick.cost or way.cost == pick.cost and way.value > pick.value) then pick = way end
+    end
+    local rows, taken = pick.rows, pick.taken
     -- what your professions add: campfire, camp buff, Target Dummies
     for _, r in ipairs(P.ProfessionRows(level)) do
         local line, options = r[1], r[3]
@@ -424,6 +540,9 @@ function P.Consumables(level)
             row.active = row.on
             rows[#rows + 1] = row
         end
+    end
+    if level < ns.MaxLevel() then
+        for _, row in ipairs(rows) do row.next, row.nextDear = P.NextUpgrade(row, level, taken) end
     end
     if ns.db.prep.stacks then FullStacks(rows) end
     -- the same item twice (two weapons): what you have is shared
