@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.39.2
+- Target Dummies are bought finished as long as they cost no more than 25% above their materials, because crafting that many takes long. The tooltip shows both prices.
+
 ## v1.39.1
 - The campfire kit goes on the Shopping List as a finished item too, no longer as Simple Wood. The price shown is that of the finished kit.
 

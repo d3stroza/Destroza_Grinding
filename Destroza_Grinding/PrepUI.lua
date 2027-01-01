@@ -302,6 +302,9 @@ local function BuffTip(owner, e, row)
         GameTooltip:AddLine(("%d for %s hours: one every 2 minutes"):format(e.plain or e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
         GameTooltip:AddLine(("Loot of one: %s on average (%s)"):format(ns.Gold.Format(e.worth), e.own and "your own " .. e.own .. " dummies" or "estimate"), 0.8, 0.8, 0.8, true)
         if e.hour then GameTooltip:AddLine("After its cost: " .. (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour on the side", 0.4, 0.88, 0.44) end
+        if e.buy and e.make then
+            GameTooltip:AddLine(("Finished %s, materials %s each. Finished ones are bought up to 25%% above the materials."):format(ns.Gold.Format(e.buy), ns.Gold.Format(e.make)), 0.8, 0.8, 0.8, true)
+        end
         GameTooltip:AddLine("This loot is not part of the gold per hour of a spot.", 0.7, 0.7, 0.7, true)
     elseif c.k == "potion" then
         GameTooltip:AddLine("A backup for emergencies. How many stacks you carry is set at the top, the play time does not matter.", 0.8, 0.8, 0.8, true)

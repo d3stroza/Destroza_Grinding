@@ -151,6 +151,7 @@ local function Brings(id)
     return math.max(ven, each and math.floor(each * 0.95) or 0)
 end
 
+local WORTH_BUYING = 1.25        -- finished ones may cost this much more than the materials: crafting takes long
 function P.DummyOptions()
     local skill, out = P.Skills()[ENGINEERING] or 0, {}
     local crafts = _G.Destroza_VendorCraftsDB
@@ -162,10 +163,11 @@ function P.DummyOptions()
             local e = { c = { id = d.id, n = d.n, k = "dummy", l = 1, m = 2, mats = d.mats, t = {} }, need = PER_HOUR * ns.db.prep.hours, own = own and st.n or nil }
             local worth = 0
             for id, n in pairs(own or d.loot) do worth = worth + Brings(id) * (own and n / st.n or n) end
-            -- bought or made, whichever is cheaper
+            -- bought, unless making them is clearly cheaper
             local buy, make = P.BuyPrice(d.id), d.mats and MatCost(d.mats)
-            e.each = buy and make and math.min(buy, make) or buy or make
-            e.bought = buy and e.each == buy
+            e.bought = buy ~= nil and (not make or buy <= make * WORTH_BUYING)
+            e.each = e.bought and buy or make
+            e.buy, e.make = buy, make
             e.worth = worth
             Done(e)
             e.hour = e.each and (worth - e.each) * PER_HOUR
