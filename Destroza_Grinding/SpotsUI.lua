@@ -75,6 +75,7 @@ local function Reasons(s, p)
     Line("XP per kill at your level", ("%d"):format(p.xp + 0.5))
     if p.own then
         Line(("You measured here (%s)"):format(ns.Session.FormatTime(p.own.time)), ("%d kills/h"):format(p.own.kills + 0.5))
+        if p.own.lasting < 0.995 then Line("more layer changes than an hour allows", Percent(p.own.lasting), true) end
     end
     if not p.own or p.own.share < 1 then
         local f = p.fight
@@ -741,7 +742,8 @@ local function BuildDetail(page, height, map)
         local guess = ns.Loot.Guess(s)
         values[1].v:SetText(p and (p.own and p.own.share >= 1 and Hex() .. Short(p.xph) .. "|r" or "~" .. Short(p.xph)) or "-")
         values[2].v:SetText(guess and ns.Gold.Format(guess.gold - guess.lucky) or s.gph and ns.Gold.Format(s.gph) or "-")
-        values[3].v:SetText(s.n > 0 and tostring(s.n) or "-")
+        local there = ns.Engine.Camp(s)
+        values[3].v:SetText(there > 0 and tostring(there) or "-")
         values[4].v:SetText(s.resp > 0 and (s.resp >= 60 and ("%.1f min"):format(s.resp / 60):gsub("%.0 ", " ") or s.resp .. " s") or "-")
         Put(facts, 54)
         Put(acts, 36)

@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.39.5
+- **Spots count with the mobs you really found.** After 3 layers the addon uses your average of mobs per layer when it is lower than the lists say, for XP and gold an hour and for the number in the details. Lost Point has 15 mobs now instead of 32, counted in game.
+- **A short run with many layer changes no longer looks better than it is.** The game allows about 10 changes an hour. When you changed faster than that, the rest of the hour counts with the respawn only. "Why these points" shows it.
+- Layer changes: the addon assumed changes spread evenly over the hour, which was too low for small camps. Now you change as soon as a camp is empty, and the rest of the hour lives on the respawn.
+
 ## v1.39.4
 - The AoE tag on spots is gone. It said little, since nearly every camp can be pulled that way. The option "I pull several mobs at once (AoE)" stays and works as before.
 

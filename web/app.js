@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '25';
+const V = '26';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -491,7 +491,7 @@ function wire() {
   const filter = key => { S.filters[key] = !S.filters[key]; save(); form(); key === 'high' ? all() : refresh(); };
   const count = key => { if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); };
   chips('#filters', FILTERS, filter); chips('#also', ALSO, filter); chips('#bonus', BONUS, count); chips('#malus', MALUS, count);
-  chips('#style', { layers: ['Layer-Wechsel', '10 Layer-Wechsel pro Stunde einplanen: jeder ist ein volles Camp. Dann zählt vor allem, wie viele Mobs dort stehen, und der Respawn kaum noch.'], aoe: ['AoE-Pulls', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] },
+  chips('#style', { layers: ['Layer-Wechsel', '10 Layer-Wechsel pro Stunde einplanen: jeder ist ein volles Camp, also zählt vor allem, wie viele Mobs dort stehen. Der Rest der Stunde rechnet mit dem Respawn.'], aoe: ['AoE-Pulls', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] },
     key => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else S.aoe = !PACE.aoe; all(); });
   let t; const later = () => { clearTimeout(t); t = setTimeout(all, 90); };
   const level = v => { S.lo = Math.min(59, Math.max(5, v)); if (!S.range || S.hi < S.lo) S.hi = S.lo; form(); later(); };

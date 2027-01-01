@@ -2,6 +2,7 @@
 -- GENERATED, not written by hand. Every spot is the middle of a camp:
 --   n    = mobs within 60 yards      resp = respawn in seconds (Classic data)
 --   kph  = most kills an hour the camp can give (n x 3600 / resp)
+--   real = n was counted in the game: the spawn data does not change it
 --   side = "A", "H" or "B" (both)    avg  = average mob level
 -- Sources: spawns and levels from QuestieDB's WoW Forever data, respawn times
 -- from cmangos classic-db, place names and reports from public WoW Forever
@@ -172,7 +173,7 @@ ns.SPOTS = {
   { id="1445-580-154", map=1445, x=58.0, y=15.4, side="B", lo=35, hi=37, avg=35.9, n=24, resp=360, kph=240, name="Dreadmurk Shore", mobs={"Mirefin Murloc", "Mirefin Coastrunner"}, ids={4359, 4362}, tags={aoe=true, cloth=true, slowed=true}, note="Some Dustwallow murlocs were slowed by Blizzard on Nov 5." },
   { id="1445-490-178", map=1445, x=49.0, y=17.8, side="B", lo=35, hi=37, avg=36.0, n=21, resp=360, kph=210, name="Bloodfen raptors", mobs={"Bloodfen Screecher", "Bloodfen Raptor"}, ids={4352, 4351}, tags={aoe=true, hyper=true, skin=true, tip=true}, note="A player reports hyperspawns here from 33 to 38, much faster than questing." },
   { id="1434-236-97", map=1434, x=23.6, y=9.7, side="B", lo=36, hi=37, avg=36.6, n=26, resp=300, kph=312, name="Bloodscalp Headhunter camp", mobs={"Bloodscalp Headhunter", "Bloodscalp Berserker", "Bloodscalp Witch Doctor"}, ids={671, 597, 660}, tags={aoe=true, cloth=true} },
-  { id="1445-356-539", map=1445, x=35.6, y=53.9, side="H", lo=37, hi=39, avg=37.1, n=29, resp=346, kph=301, name="Lost Point", mobs={"Theramore Deserter", "Mottled Drywallow Crocolisk", "Darkfang Creeper"}, ids={5057, 4344, 4412}, tags={aoe=true, cloth=true}, note="These belong to the other faction - killing them can flag you for PvP." },
+  { id="1445-356-539", map=1445, x=35.6, y=53.9, side="H", lo=37, hi=39, avg=37.1, n=15, resp=346, kph=156, real=true, name="Lost Point", mobs={"Theramore Deserter", "Mottled Drywallow Crocolisk", "Darkfang Creeper"}, ids={5057, 4344, 4412}, tags={aoe=true, cloth=true}, note="These belong to the other faction - killing them can flag you for PvP. About 15 mobs at a time (counted in game)." },
   { id="1434-487-222", map=1434, x=48.7, y=22.2, side="B", lo=37, hi=38, avg=37.5, n=8, resp=300, kph=96, name="Shadowmaw Panthers", mobs={"Shadowmaw Panther", "Stranglethorn Tigress"}, ids={684, 772}, tags={aoe=true, fast=true, skin=true, video=true}, note="Blizzard: spawn more often since Nov 13. They are stealthed. The video does the Stranglethorn kills at 36 with the kill quests." },
   { id="1418-188-430", map=1418, x=18.8, y=43.0, side="B", lo=37, hi=39, avg=38.0, n=13, resp=300, kph=156, name="Lesser Rock Elementals", mobs={"Lesser Rock Elemental"}, ids={2735}, tags={aoe=true, fast=true, gold=true, video=true}, note="From the video: 75 kills an hour. Elemental Earth sells well. Blizzard: spawn more often. Popular, so often crowded." },
   { id="1418-416-282", map=1418, x=41.6, y=28.2, side="B", lo=37, hi=39, avg=38.3, n=33, resp=300, kph=396, name="Shadowforge Chanter camp", mobs={"Shadowforge Chanter", "Shadowforge Warrior", "Stone Golem"}, ids={2742, 2743, 2723}, tags={cloth=true}, note="Careful: Ambassador Infernus (elite, 42) is close by." },

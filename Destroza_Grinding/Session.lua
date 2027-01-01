@@ -149,6 +149,8 @@ function S.OnKill(xp, base, now)
             b.xp, b.time, b.kills = b.xp + base, b.time + dt, b.kills + 1
             -- and in pieces, to see how steady it is
             st.bt, st.bk = (st.bt or 0) + dt, (st.bk or 0) + 1
+            st.changes = st.changes or { n = 0, time = 0 }
+            st.changes.time = st.changes.time + dt
             if st.bt >= BLOCK then
                 st.blocks = st.blocks or {}
                 table.insert(st.blocks, math.floor(st.bk / st.bt * 3600 + 0.5))
@@ -172,9 +174,16 @@ function S.LayerChanged(now)
     visit.kills = 0
     local st = id and ns.cdb.stats[id]
     if not st or paused or not lastKill or (now or GetTime()) - lastKill > GAP or kills < 3 then return end
+    if st.changes then st.changes.n = st.changes.n + 1 end
     st.layers = st.layers or {}
     table.insert(st.layers, kills)
     if #st.layers > LAYERS then table.remove(st.layers, 1) end
+end
+
+-- Layer changes an hour while you were at a spot, nil in the first 5 minutes
+function S.ChangeRate(st)
+    local c = st.changes
+    if c and c.time >= MIN_TIME then return c.n / c.time * 3600 end
 end
 
 -- Mobs per layer at a spot on average, and of how many layers

@@ -137,7 +137,7 @@ with open(addon + "/AreaData.lua", "w") as o:
             "local MOBS = {\n" + "\n".join(counts) + "\n}\n"
             "for _, s in ipairs(ns.SPOTS) do\n"
             "    local n = MOBS[s.id]\n"
-            "    if n and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
+            "    if n and not s.real and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
             "end\n\n"
             "-- Yards from one mob to the next\n"
             "ns.WAYS = {\n" + "\n".join(ways) + "\n}\n")

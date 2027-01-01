@@ -139,9 +139,20 @@ local USUAL, USUAL_AOE = 150, 180       -- your pace as long as you have not mea
 local ENOUGH = 1800                     -- seconds of a usual pace mixed into yours
 local AOE_CLASS = { MAGE = true, PALADIN = true, WARLOCK = true }
 
+-- How many mobs stand at a spot and the kills an hour its respawn gives: from
+-- the lists, or what you found per layer if that is less
+local FOUND = 3                         -- layers it takes to believe that
+function E.Camp(spot)
+    local n, kph = spot.n or 0, spot.kph or 0
+    local per, layers = ns.Session.PerLayer(spot)
+    if per and layers >= FOUND and n > 0 and per < n then return math.floor(per + 0.5), kph * per / n end
+    return n, kph
+end
+
 -- What the camp has in an hour
 local function Supply(spot)
-    local n = spot.kph and spot.kph > 0 and spot.kph or 150
+    local _, n = E.Camp(spot)
+    if n <= 0 then n = 150 end
     local t = spot.tags or {}
     if t.hyper or t.fast then n = n * 1.5 elseif t.slowed then n = n * 0.7 end
     return math.min(MOST * (1 + FASTER * LOWEST), n)
@@ -202,23 +213,39 @@ local function Fight(spot)
     return f
 end
 
--- Kills an hour at this speed. With layer changes each visit starts with a full
--- camp, so the number of mobs counts. The respawn hardly does: you are gone
--- before most of them are back.
+-- Kills an hour at this speed. Each layer change is a full camp at once, and
+-- you change as soon as it is empty. When the changes are used up, the rest of
+-- the hour lives on the respawn.
 -- clear: slower against higher mobs and faster against lower ones, so the most
 -- you can kill changes with it too
-local function Kills(spot, speed, clear)
-    speed = math.min(MOST, speed) * clear
+local function Has(spot, speed)
     local supply = Supply(spot)
     if supply < MOST then supply = supply * 0.95 end    -- some are always missed: on the way, or taken by others
-    local gain, n, visits, resp = 0, spot.n or 0, E.Layers() + 1, spot.resp or 0
-    if supply < speed and visits > 1 and n > 0 then
-        local stay, back = 3600 / visits, 0
-        if resp > 0 and stay > resp then back = n * (stay - resp) / resp end
-        gain = math.max(0, visits * (n + back) * 0.95 - supply)
+    local gain, n = 0, E.Camp(spot)
+    local fresh = math.min(speed, E.Layers() * n * 0.95)
+    if supply < speed and fresh > 0 then
+        gain = fresh * (1 - supply / speed)
         supply = supply + gain
     end
+    return supply, gain
+end
+local function Kills(spot, speed, clear)
+    speed = math.min(MOST, speed) * clear
+    local supply, gain = Has(spot, speed)
     return math.min(speed, supply), supply, gain
+end
+-- The most kills an hour a spot allows, with your layer changes
+function E.Most(spot) return (Has(spot, math.huge)) end
+
+-- You changed the layer more often than a whole hour allows: for the rest of
+-- it only the respawn is left. Returns what stays of your pace.
+local LIMIT = 10                        -- changes an hour and zone the game allows
+local function Lasting(spot, st, kills)
+    local rate = ns.Session.ChangeRate(st)
+    local most = E.Layers() > 0 and E.Layers() or LIMIT
+    if not rate or rate <= most or kills <= 0 then return 1 end
+    local part = most / rate
+    return part + (1 - part) * math.min(1, Supply(spot) * 0.95 / kills)
 end
 
 -- { aoe = pull several mobs?, fast = pace at AoE spots, slow = everywhere
@@ -299,7 +326,9 @@ function E.Score(spot, level, opt)
             end
         end
         if time > 0 then
-            own = { share = share, time = st.time, kills = st.kills / st.time * 3600, xph = sum / time }
+            own = { share = share, time = st.time, kills = st.kills / st.time * 3600 }
+            own.lasting = Lasting(spot, st, own.kills)
+            own.xph = sum / time * own.lasting
             bonus = 1 + (bonus - 1) * (1 - share)
             cave = 1 + (cave - 1) * (1 - share)
             perHour = share * own.xph + (1 - share) * perHour

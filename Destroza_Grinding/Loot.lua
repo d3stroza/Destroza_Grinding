@@ -33,8 +33,7 @@ local function Value(id, auction)
 end
 
 local function KillsAnHour(spot)
-    local camp = spot.kph and spot.kph > 0 and spot.kph or (spot.n or 0) > 0 and spot.n * 12 or UNKNOWN
-    camp = camp + ns.Engine.Layers() * (spot.n or 0)
+    local camp = (spot.kph or 0) > 0 and ns.Engine.Most(spot) or (spot.n or 0) > 0 and spot.n * (12 + ns.Engine.Layers()) or UNKNOWN
     return KILLS * (1 - math.exp(-camp / KILLS))
 end
 
