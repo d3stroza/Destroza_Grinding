@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.37.1
+- **Areas show the whole place.** The outline of a spot now goes around all mobs that stand together, not only the densest part. The Darkmist Cavern is marked from the entrance to the back (47 mobs instead of 28). Patches that stand apart stay separate, and the largest one at the spot is marked.
+- The number of mobs, and with it the kills a spot allows in an hour, counts the whole marked area.
+- The website draws the same outlines as the addon.
+
 ## v1.37.0
 - **Consumables as cards.** Every buff is a card in its own colour, the same colours as in Raid Prep of Destroza Crafts, sorted into Food & Camp, Weapon, Elixirs & Scrolls and Backup & Extras. A bar shows how much of it is in your bags: red nothing, yellow some, green enough.
 - Buffs that are off are small buttons at the bottom. Click one to put it on the list.

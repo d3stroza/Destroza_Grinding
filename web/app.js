@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '19';
+const V = '20';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -37,8 +37,8 @@ const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres 
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
-const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'AreaData', 'Atlas', 'SpotsUI'];
-let PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
+const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'Atlas', 'SpotsUI'];
+let AREAS = {}, PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
   const toc = await text(`Destroza_Grinding/Destroza_Grinding.toc?v=${Date.now() / 36e5 | 0}`);
@@ -52,6 +52,7 @@ async function start() {
   const z = Object.entries(data.zones).map(([m, o]) => `[${m}]={name=${JSON.stringify(o.name)},c=${o.c},l=${o.l},t=${o.t},w=${o.w},h=${o.h}}`);
   lua.doStringSync(`WEB.zones={${z.join(',')}} WEB.prices={${Object.entries(data.prices).map(([i, p]) => `[${i}]=${p}`).join(',')}}`);
   const run = (fn, ...a) => { a.forEach((v, i) => { lua.ctx['ARG' + i] = v; }); return lua.doStringSync(`return ${fn}(${a.map((_, i) => 'ARG' + i).join(',')})`); };
+  AREAS = Object.fromEntries([...src[files.indexOf('AreaData.lua')].matchAll(/\["([\w-]+)"\]="([-\d,]+)"/g)].map(m => [m[1], m[2]]));
   files.forEach((f, i) => run('WEB.run', f, src[i]));
   lua.doStringSync('WEB.start()');
   lua.doStringSync(api);
@@ -220,25 +221,19 @@ function drawPins(all) {
 
 // ------------------------------------------------------------------ one spot
 const COLORS = ['#ffb454', '#59c2ff', '#d2a6ff', '#7fd962', '#f07178', '#95e6cb', '#ffd173', '#e6b9c6'];
-// The dense middle of a spot: from the most crowded place near the spot outwards,
-// as long as the next mob is close and still has company. pts: [x yd, y yd, mob]
-function dense(pts, x, y, want) {
-  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), here = [x, y];
-  const around = pts.filter(p => far(p, here) < 420);
-  if (!around.length) return [];
-  const company = new Map(around.map(p => [p, around.reduce((n, q) => n + (far(p, q) < 60), 0)]));
-  const close = around.filter(p => far(p, here) < 110);
-  const seed = close.length ? close.reduce((a, b) => company.get(b) - far(b, here) / 40 > company.get(a) - far(a, here) / 40 ? b : a) : around.reduce((a, b) => far(b, here) < far(a, here) ? b : a);
-  const min = company.get(seed) * 0.5, core = new Set([seed, ...around.filter(p => far(p, here) < 62 || far(p, seed) < 62)]);   // the spot counts the mobs within 60 yd
-  for (const p of core) for (const q of around) if (!core.has(q) && far(p, q) < 50 && far(q, seed) < 150 && company.get(q) >= min) core.add(q);
-  // fewer than the spot counts: take in the next ones while they are close
-  while (core.size < want) {
-    let best, d = 100;
-    for (const q of around) if (!core.has(q) && far(q, seed) < 150) for (const p of core) if (far(p, q) < d) { d = far(p, q); best = q; }
-    if (!best) break;
-    core.add(best);
-  }
-  return [...core];
+// The mobs of a spot: everything inside its outline, the same one the addon draws (AreaData.lua,
+// yards east and south of the spot). pts: [x yd, y yd, mob]
+function inArea(id, pts, x, y) {
+  const o = (AREAS[id] || '').split(',').map(Number), n = o.length / 2;
+  return n < 3 ? [] : pts.filter(p => {
+    const a = p[0] - x, b = p[1] - y;
+    let on = false;
+    for (let i = 0, j = n - 1; i < n; j = i++) {
+      const xi = o[2 * i], yi = o[2 * i + 1], xj = o[2 * j], yj = o[2 * j + 1];
+      if (yi > b !== yj > b && a < (xj - xi) * (b - yi) / (yj - yi) + xi) on = !on;
+    }
+    return on;
+  });
 }
 async function drawArea(s, fly) {
   areaLayer.clearLayers();
@@ -248,7 +243,7 @@ async function drawArea(s, fly) {
   if (selected !== s.id) return;
   const z = zone(s.map), pts = [];
   s.mobs.forEach((m, i) => { const a = all[m.id] || []; for (let j = 0; j < a.length; j += 2) pts.push([a[j] / 1000 * z.w, a[j + 1] / 1000 * z.h, i]); });
-  const core = s.whole ? pts.filter(p => Math.hypot(p[0] - s.x / 100 * z.w, p[1] - s.y / 100 * z.h) < 420) : dense(pts, s.x / 100 * z.w, s.y / 100 * z.h, s.parts ? 0 : s.n), inside = new Set(core);
+  const core = inArea(s.id, pts, s.x / 100 * z.w, s.y / 100 * z.h), inside = new Set(core);
   if (pts.length) {
     const r = 46, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${z.w} ${z.h}`);
@@ -263,7 +258,7 @@ async function drawArea(s, fly) {
     pinOf[s.id]?.setLatLng(tops[s.id]);
   }
   const span = i => Math.max(20, Math.round((Math.max(...core.map(p => p[i])) - Math.min(...core.map(p => p[i]))) / 10) * 10);
-  $('#spawncount')?.replaceChildren(core.length ? `Markiert ist ${s.whole ? 'das ganze Gebiet' : 'die dichteste Stelle'}: ${core.length} Spawnpunkte auf etwa ${span(0)} × ${span(1)} yd.${s.parts ? ` Der Spot besteht aus ${s.parts} Camps nebeneinander.` : ''}${pts.length > core.length ? ` Blasse Punkte: ${pts.length - core.length} weitere in ${s.zone}.` : ''}` : `${pts.length} Spawnpunkte in ${s.zone}`);
+  $('#spawncount')?.replaceChildren(core.length ? `Markiert ist das ganze zusammenhängende Gebiet: ${core.length} Spawnpunkte auf etwa ${span(0)} × ${span(1)} yd.${s.parts ? ` Der Spot besteht aus ${s.parts} Camps nebeneinander.` : ''}${pts.length > core.length ? ` Blasse Punkte: ${pts.length - core.length} weitere in ${s.zone}.` : ''}` : `${pts.length} Spawnpunkte in ${s.zone}`);
   if (fly) {
     const src = core.length ? core : [[s.x / 100 * z.w, s.y / 100 * z.h]];
     const b = L.latLngBounds(src.map(p => at(s.map, p[0] / z.w * 100, p[1] / z.h * 100))).extend(at(s.map, s.x, s.y)).pad(0.9);

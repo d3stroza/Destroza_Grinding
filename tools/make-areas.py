@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""Builds Destroza_Grinding/AreaData.lua: the outline of every spot for the minimap and the world map.
+"""Builds Destroza_Grinding/AreaData.lua: the outline of every spot for the minimap, the world map and the website.
   make-areas.py <folder from export-world.lua> <Destroza_Grinding folder>     (needs shapely)
-Same dense part as on the website (dense() in web/app.js). Points in yards from the spot: east, south."""
+The whole connected group of mobs at a spot (group()), or its dense part where the mobs stand
+too far apart to form one (dense()). Points in yards from the spot: east, south."""
 import math, re, sys
 from shapely.geometry import Point
 from shapely.ops import unary_union
@@ -38,6 +39,34 @@ def dense(pts, want):
     return core
 
 
+WIDEST = 450         # yards: a group that is larger gets cut where its mobs stand thinnest
+
+
+def group(pts, taken):
+    """All mobs that stand together with those at the spot. Separate patches stay out, and so do
+    the mobs that another spot is made of (taken)."""
+    near = [p for p in pts if far(p, (0, 0)) < 420 and p not in taken]
+    for link in (45, 40, 35, 30, 25):
+        beside = {p: [q for q in near if q != p and far(p, q) < link] for p in near}
+        best, left = [], set(near)
+        for start in sorted(near, key=lambda p: -len(beside[p])):
+            if start not in left:
+                continue
+            left.discard(start)
+            part = [start]
+            for p in part:
+                if len(beside[p]) >= 3:             # a thin row of mobs does not connect two groups
+                    for q in beside[p]:
+                        if q in left:
+                            left.discard(q)
+                            part.append(q)
+            if len(part) > len(best) and min(far(p, (0, 0)) for p in part) < 110:
+                best = part
+        if max((far(p, q) for p in best for q in best), default=0) <= WIDEST:
+            return best
+    return []
+
+
 # whole=true in the lists: a place where you walk through everything, so all its mobs and not only the dense part
 whole = {m[1] for name in ("Data", "VideoSpots", "GoldSpots") for m in re.finditer(r'id="([\w-]+)"[^\n]*\bwhole=true', open("%s/%s.lua" % (addon, name)).read())}
 spawns = {}
@@ -45,7 +74,7 @@ for line in open(W + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
     spawns.setdefault((m, i), set()).add((round(float(x), 1), round(float(y), 1)))
 parts = {m[1] for m in re.finditer(r'^\["([\w-]+)"\]=\{with=', open(addon + "/MergedSpots.lua").read(), re.M)}
-out, none, corners, cores = [], [], 0, {}
+out, none, corners, cores, counts, spots = [], [], 0, {}, [], []
 for line in open(W + "/fields.tsv"):
     f = line.rstrip("\n").split("\t")
     sid, m, x, y, w, h, n = f[0], f[1], float(f[2]), float(f[3]), f[4], f[5], int(float(f[10]))
@@ -57,9 +86,24 @@ for line in open(W + "/fields.tsv"):
     w, h = float(w), float(h)
     pts = sorted({((a - x) / 100 * w, (b - y) / 100 * h) for i in f[13].split(",") for a, b in spawns.get((m, i), ())})
     core = [p for p in pts if far(p, (0, 0)) < 420] if sid in whole else dense(pts, 0 if sid in parts else n)
+    spots.append((sid, m, x, y, w, h, n, f, pts, core))
+# what each spot is made of, as places on the map
+made = {}
+for sid, m, x, y, w, h, n, f, pts, core in spots:
+    for a, b in core:
+        made.setdefault((m, round(a / w * 100 + x, 1), round(b / h * 100 + y, 1)), set()).add(sid)
+for sid, m, x, y, w, h, n, f, pts, core in spots:
+    if sid not in whole:
+        own = set(core)
+        taken = {(a, b) for a, b in pts if (a, b) not in own and made.get((m, round(a / w * 100 + x, 1), round(b / h * 100 + y, 1)))}
+        all_of_it = group(pts, taken)
+        if len(all_of_it) >= len(core):
+            core = all_of_it
     if not core:
         none.append(f[15])
         continue
+    if len(core) > n > 0:
+        counts.append('["%s"]=%d,' % (sid, len(core)))
     core_ids = f[13].split(",")
     at = {((a - x) / 100 * w, (b - y) / 100 * h): k + 1 for k, i in reversed(list(enumerate(core_ids))) for a, b in spawns.get((m, i), ())}
     cores[sid] = [(a, b, at[a, b]) for a, b in core]
@@ -73,7 +117,14 @@ for line in open(W + "/fields.tsv"):
     corners += len(ring)
     out.append('["%s"]="%s",' % (sid, ",".join("%d,%d" % (round(a), round(b)) for a, b in ring)))
 with open(addon + "/AreaData.lua", "w") as o:
-    o.write("-- Destroza Grinding - AreaData: the outline of the dense part of every spot,\n"
+    o.write("-- Destroza Grinding - AreaData: the outline of the connected mobs of every spot,\n"
             "-- in yards from the spot: east, south, east, south, ... Made by tools/make-areas.py\n"
-            "local _, ns = ...\n\nns.AREAS = {\n" + "\n".join(out) + "\n}\n")
+            "local _, ns = ...\n\nns.AREAS = {\n" + "\n".join(out) + "\n}\n\n"
+            "-- How many mobs stand in there, where that is more than the lists say. The camp\n"
+            "-- then has that many more kills in an hour too.\n"
+            "local MOBS = {\n" + "\n".join(counts) + "\n}\n"
+            "for _, s in ipairs(ns.SPOTS) do\n"
+            "    local n = MOBS[s.id]\n"
+            "    if n and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
+            "end\n")
 print(len(out), "areas,", corners / len(out), "corners each, none:", none)
