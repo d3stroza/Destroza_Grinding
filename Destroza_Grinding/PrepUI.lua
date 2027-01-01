@@ -294,7 +294,9 @@ local function BuffTip(owner, e, row)
     end
     if c.k == "elixir" and (P.HasCrit(e)) then GameTooltip:AddLine("The crit of two elixirs does not add up. The list has it only once, on the elixir that makes the whole cheaper.", 0.8, 0.8, 0.8, true) end
     if c.k == "food" then GameTooltip:AddLine("Being well fed also gives 5% more XP from kills.", 0.8, 0.8, 0.8, true) end
-    if c.mats then
+    if e.bought then
+        GameTooltip:AddLine("Goes on the Shopping List as a finished item.", 0.6, 0.6, 0.6)
+    elseif c.mats then
         for i = 1, #c.mats, 2 do GameTooltip:AddLine(("%dx %s"):format(c.mats[i + 1], ns.CAMP_MATS[c.mats[i]] or c.mats[i]), 0.6, 0.6, 0.6) end
     end
     if e.plain and e.need > e.plain then GameTooltip:AddLine(("Raised to full stacks: %d"):format(e.need), 0.8, 0.8, 0.8) end

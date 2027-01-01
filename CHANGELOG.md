@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.6
+- **Camp buffs are bought finished.** The Enchanted Lute and the other camp items go on the Shopping List themselves instead of their materials (no more Strange Dust), and the price shown is that of the finished item.
+
 ## v1.36.5
 - **Consumables show the next upgrade:** in how many levels a better item for this buff comes, which one, and what it gives. Orange = in 1 or 2 levels, so do not stock up now.
 - Consumables and Enchants use the whole window, with columns. Enchants show their materials.
