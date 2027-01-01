@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.37.3
+- New filter **Cave** under "Show only": camps in caves, mines and dens.
+- **Mining now means real ore:** camps with at least 4 places for ore veins inside their area, also outdoors. Before, it showed all caves. The details name the ore, for example "Ore: Iron, Gold".
+
 ## v1.37.2
 - Finding the spot by itself is off in dungeons, raids and battlegrounds. It does not even listen for kills there.
 - Your kills count for the active spot in its whole area, also where that reaches more than 250 yards.

@@ -29,7 +29,7 @@ local TAGS = {
     { "melee", "Full melee", "7be59a" }, { "call", "Calls help", "7be59a" }, { "hyper", "Hyperspawn", "ffb070" }, { "fast", "Fast respawn", "ffdc55" },
     { "video", "Video", "ff8d86" }, { "tip", "Player tip", "ff8d86" }, { "cave", "Cave", "e0b080" }, { "gold", "Gold", "ffdc55" }, { "quiet", "Quiet", "7be59a" },
     { "group", "Elites - group", "ff8d86" }, { "slowed", "Slowed", "a9b5bb" }, { "aoe", "AoE", "7ccdf0" },
-    { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "d0a880" }, { "approx", "Position approx.", "a9b5bb" },
+    { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "d0a880" }, { "ore", "Ore", "c9b0ff" }, { "approx", "Position approx.", "a9b5bb" },
 }
 local function Tags(spot)
     local out = {}
@@ -38,10 +38,12 @@ local function Tags(spot)
         local has = spot.tags[t[1]]
         -- gold: what the loot tables say, or what was measured in the video
         if t[1] == "gold" and ns.Loot.Guess(spot) then has = ns.Loot.IsGood(spot) or has and spot.gph end
+        local ore
+        if t[1] == "ore" then has, ore = ns.Engine.Ore(spot) end
         if t[1] == "cave" then has = ns.Engine.IsCave(spot)
         elseif t[1] == "melee" then has = ns.Traits.Fight(spot).melee
         elseif t[1] == "call" then has = ns.Traits.Fight(spot).calls end
-        if has then out[#out + 1] = { t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or t[2], t[3] } end
+        if has then out[#out + 1] = { t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or ore and "Ore: " .. ore or t[2], t[3] } end
     end
     return out
 end
@@ -187,8 +189,9 @@ end
 -------------------------------------------------------------------------------
 -- key, text, tip
 local ONLY = {
-    { "Skinning", "skin", "Only camps of beasts you can skin. Together with Mining: camps that fit one of the two." },
-    { "Mining", "mine", "Only camps in caves, mines and dens, where ore often grows. A right-click on a spot adds or removes the cave mark." },
+    { "Skinning", "skin", "Only camps of beasts you can skin. Together with Mining or Cave: camps that fit one of them." },
+    { "Mining", "mine", "Only camps with ore veins: at least 4 places inside the area where one can appear. Not all of them have a vein at the same time." },
+    { "Cave", "cave", "Only camps in caves, mines and dens. A right-click on a spot adds or removes the cave mark." },
 }
 local ALSO = {
     { "+ 3 levels above", "high", "Also show camps with mobs 3 or more levels above you. Normally they are left out of the list and of suggested routes: slow fights, many breaks." },

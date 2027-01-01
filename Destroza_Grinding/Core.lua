@@ -5,7 +5,7 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { skin = false, mine = false, fav = false, group = false, high = false },      -- group, high: also show elite spots, spots with mobs 3+ levels above you
+    filters = { skin = false, mine = false, cave = false, fav = false, group = false, high = false },      -- group, high: also show elite spots, spots with mobs 3+ levels above you
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     autoSpot = true,            -- mobs killed in the area of a spot make it the active one (Waypoint.lua)
     levelUp = true,             -- chat hint when a level-up makes another spot better

@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '20';
+const V = '21';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -27,8 +27,9 @@ const KIND = { Ranged: ['Ranged', 'spell_fire_flamebolt', 'Mobs greifen aus der 
   Curse: ['Curses', 'spell_shadow_curseoftounges', 'Curses, die deine Klasse spürt'], Disease: ['Diseases', 'spell_nature_nullifydisease', 'Diseases, die deine Klasse spürt'], Poison: ['Poisons', 'spell_nature_corrosivebreath', 'Poisons, die deine Klasse spürt'] };
 const has = (s, t) => s.tags.includes(t);
 const FILTERS = {
-  skin: ['Skinning', 'Nur Mobs, die man skinnen kann. Mit Mining zusammen reicht eins von beiden.', s => has(s, 'skin')],
-  mine: ['Mining', 'Nur Höhlen, Minen und Bauten, dort gibt es oft Erze', s => s.cave],
+  skin: ['Skinning', 'Nur Mobs, die man skinnen kann. Mit Mining oder Cave zusammen reicht eins davon.', s => has(s, 'skin')],
+  mine: ['Mining', 'Nur Camps mit Ore Veins: mindestens 4 Stellen im Gebiet, an denen eine stehen kann', s => s.ore],
+  cave: ['Cave', 'Nur Höhlen, Minen und Bauten', s => s.cave],
   fav: ['Favoriten', 'Nur deine Favoriten', s => S.favs.includes(s.id)],
 };
 const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
@@ -181,7 +182,7 @@ function refresh() {
   SHOWN = SPOTS.filter(s => {
     if (s.side !== 'B' && s.side !== S.side) return false;
     if (q.length) { const h = words(`${s.name} ${s.zone} ${s.mobs.map(m => m.name).join(' ')}`); return q.every(w => h.some(x => x.startsWith(w))); }
-    return POINTS.has(s.id) && !has(s, 'group') && (S.filters.fav ? S.favs.includes(s.id) : true) && (!(S.filters.skin || S.filters.mine) || S.filters.skin && has(s, 'skin') || S.filters.mine && s.cave);
+    return POINTS.has(s.id) && !has(s, 'group') && (S.filters.fav ? S.favs.includes(s.id) : true) && (!(S.filters.skin || S.filters.mine || S.filters.cave) || S.filters.skin && has(s, 'skin') || S.filters.mine && s.ore || S.filters.cave && s.cave);
   }).map(s => ({ s, ...(POINTS.get(s.id) || { p: 0, xp: 0, lv: null }) }));
   if (S.sort === 'g') SHOWN.forEach(e => { e.g ??= (e.s.gold ??= call('detail', { id: e.s.id, level: S.lo }).gold?.gold ?? 0); });
   const by = { p: (a, b) => b.p - a.p || b.xp - a.xp, g: (a, b) => b.g - a.g, l: (a, b) => a.s.avg - b.s.avg }[S.sort];
@@ -284,6 +285,7 @@ function detail(s, level) {
   if (s.melee) tags.push(['Full melee', 'g']);
   if (s.calls) tags.push(['Calls help', 'g']);
   if (s.cave) tags.push(['Cave', 'o']);
+  if (s.ore) tags.push([`Ore: ${s.ore}`, 'b']);
   if (has(s, 'video')) tags.push([s.xph ? `Video ${k(s.xph)} XP/h` : 'Video', 'r']);
   if (s.rich) tags.push(['Gold', 'y']);
   for (const t of s.tags) if (TAG[t]) tags.push(TAG[t]);

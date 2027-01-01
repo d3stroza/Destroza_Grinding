@@ -43,6 +43,12 @@ function E.IsCave(spot)
     return CAVES[spot.id] == true
 end
 
+-- Ore veins: how many places for them, and which ore; nil if there are hardly any
+function E.Ore(spot)
+    local o = ns.ORES and ns.ORES[spot.id]
+    if o then return o[1], o[2] end
+end
+
 function E.SetCave(spot, on)
     ns.db.caves[spot.id] = on
     if on == (CAVES[spot.id] == true) then ns.db.caves[spot.id] = nil end
@@ -314,8 +320,8 @@ function E.Allowed(spot, side, f)
     if side and spot.side ~= "B" and spot.side ~= side then return false end
     local t = spot.tags or {}
     if t.group and not f.group then return false end
-    -- Skinning and Mining together: one of the two is enough
-    if (f.skin or f.mine) and not (f.skin and t.skin or f.mine and E.IsCave(spot)) then return false end
+    -- Skinning, Mining and Cave together: one of them is enough
+    if (f.skin or f.mine or f.cave) and not (f.skin and t.skin or f.mine and E.Ore(spot) or f.cave and E.IsCave(spot)) then return false end
     return true
 end
 

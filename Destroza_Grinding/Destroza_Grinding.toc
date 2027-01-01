@@ -3,7 +3,7 @@
 ## Notes: Level by grinding in WoW Forever: the best mob camps for your level and faction with map, waypoint, alternatives and measured XP per hour.
 ## Notes-deDE: Leveln durch Grinden in WoW Forever: die besten Mob-Camps für dein Level und deine Fraktion mit Karte, Wegpunkt, Alternativen und gemessener XP pro Stunde.
 ## Author: d3stroza
-## Version: 1.37.2
+## Version: 1.37.3
 ## IconTexture: Interface\AddOns\Destroza_Grinding\Media\icon
 ## Category: Quests
 ## SavedVariables: Destroza_GrindingDB

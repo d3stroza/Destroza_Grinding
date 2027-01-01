@@ -8,7 +8,7 @@ MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from
 and how much damage they take compared with the usual mob of their level.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
 Order: delete MergedSpots.lua, export-world.lua, check-spots.py ... write, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
-export-world.lua, make-quests.lua, make-loot.py, make-areas.py, make-web.py,
+export-world.lua, make-quests.lua, make-loot.py, make-areas.py, make-ores.py, make-web.py,
 make-mobs.py.
 """
 import collections, gzip, math, os, re, sys

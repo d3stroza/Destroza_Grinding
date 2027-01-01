@@ -18,6 +18,19 @@ for id, e in pairs(N) do
     end
 end
 f:close()
+f = io.open(W_DIR .. "/ores.tsv", "w")         -- ore veins: name, map, x, y
+for _, e in pairs(O) do
+    local n = tostring(e[1])
+    if n:find(" Vein$") or n:find("^%a+ Deposit$") or n:find("^%a[%a ]* Iron Deposit$") or n:find("^Ooze Covered .* Deposit$") or n == "Lesser Bloodstone Deposit" then
+        for z, pts in pairs(type(e[4]) == "table" and e[4] or {}) do
+            local m = UiMap(z)
+            for _, p in ipairs(m and pts or {}) do
+                if p[1] and p[1] > 0 then f:write(n, "\t", m, "\t", p[1], "\t", p[2], "\n") end
+            end
+        end
+    end
+end
+f:close()
 f = io.open(W_DIR .. "/npc.tsv", "w")          -- id, name, levels, rank, side it is friendly to
 for id, e in pairs(N) do
     f:write(id, "\t", tostring(e[1]), "\t", tostring(e[4]), "\t", tostring(e[5]), "\t", tostring(e[6]), "\t", tostring(e[13]), "\n")
