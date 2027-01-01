@@ -33,7 +33,7 @@ nav button:hover { color: var(--text); } nav button.on { color: var(--text); bor
 main { flex: 1; display: flex; min-height: 0; position: relative; }
 #side { width: 348px; flex: none; background: var(--panel); border-right: 1px solid var(--line); display: flex; flex-direction: column; min-height: 0; z-index: 1100; }
 #char { padding: 12px 14px; border-bottom: 1px solid var(--line); }
-.lvhead { display: flex; justify-content: space-between; align-items: baseline; color: var(--dim); } .lvhead output { font-size: 22px; font-weight: 650; color: var(--text); }
+.lvhead { display: flex; align-items: center; gap: 7px; color: var(--dim); } .lvhead output { font-size: 22px; line-height: 28px; font-weight: 650; color: var(--text); min-width: 30px; text-align: center; white-space: nowrap; font-variant-numeric: tabular-nums; } .lvhead button { padding: 0; width: 28px; height: 28px; } .lvhead #plan { width: auto; padding: 0 11px; margin-left: auto; font-size: 13px; color: var(--dim); } .lvhead #plan.on { color: #c9fff0; border-color: var(--acc); background: #0d2f28; } #lvhint { margin: -4px 0 10px; }
 .dual { position: relative; height: 26px; margin: 2px 0 10px; }
 .dual::before, .dual i { content: ""; position: absolute; top: 11px; height: 4px; border-radius: 2px; } .dual::before { left: 0; right: 0; background: var(--line); } .dual i { background: var(--acc); }
 .dual input { position: absolute; inset: 0; width: 100%; margin: 0; background: none; appearance: none; -webkit-appearance: none; pointer-events: none; }

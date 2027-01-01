@@ -5,16 +5,20 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '1';
+const V = '2';
 
 // ------------------------------------------------------------------ settings
-const DEFAULT = { lo: 30, hi: 34, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
+const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
   route: '', stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
 let S = structuredClone(DEFAULT);
 try { const o = JSON.parse(localStorage.getItem('dgrind') || '{}'); S = { ...S, ...o, prep: { ...S.prep, ...(o.prep || {}) } }; } catch { /* first visit or storage off */ }
 const save = () => { try { localStorage.setItem('dgrind', JSON.stringify(S)); } catch { /* not kept */ } };
 const hash = new URLSearchParams(location.hash.slice(1));
-if (/^\d+-\d+$/.test(hash.get('l') || '')) [S.lo, S.hi] = hash.get('l').split('-').map(n => Math.min(59, Math.max(5, +n)));
+if (/^\d+(-\d+)?$/.test(hash.get('l') || '')) {
+  [S.lo, S.hi = S.lo] = hash.get('l').split('-').map(n => Math.min(59, Math.max(5, +n)));
+  S.range = S.hi > S.lo;
+}
+if (!S.range || S.hi < S.lo) S.hi = S.lo;
 if (/^[AH]$/.test(hash.get('f') || '')) S.side = hash.get('f');
 
 const CLASSES = { WARRIOR: 'Warrior', PALADIN: 'Paladin', HUNTER: 'Hunter', ROGUE: 'Rogue', PRIEST: 'Priest', SHAMAN: 'Shaman', MAGE: 'Mage', WARLOCK: 'Warlock', DRUID: 'Druid' };
@@ -314,7 +318,7 @@ function detail(s, level) {
   d.querySelector('#addroute').onclick = e => { route({ do: 'add', id: s.id, from: level }); tab('route'); };
   paintItems(d);
 }
-const link = () => history.replaceState(null, '', `#l=${S.lo}-${S.hi}&f=${S.side}${selected ? `&spot=${selected}` : ''}`);
+const link = () => history.replaceState(null, '', `#l=${S.lo}${S.range && S.hi > S.lo ? `-${S.hi}` : ''}&f=${S.side}${selected ? `&spot=${selected}` : ''}`);
 
 // ------------------------------------------------------------------ route
 let ROUTE = null, open = null;
@@ -414,7 +418,7 @@ function measureDialog(msg) {
     if (o.error) { call('measure', { text: S.stats || undefined }); return measureDialog(o.error === 'account' ? 'Das ist die Datei für den ganzen Account. Nimm die aus dem Ordner deines Charakters.' : 'Das ist keine gespeicherte Datei von Destroza Grinding.'); }
     S.stats = text;
     if (o.strength) S.strength = o.strength;
-    if (o.level) { S.lo = Math.min(59, o.level); S.hi = Math.min(59, Math.max(S.lo, o.level + 2)); }
+    if (o.level) { S.lo = Math.min(59, o.level); S.hi = S.range ? Math.min(59, S.lo + 2) : S.lo; }
     if (!S.route && o.route) { S.route = o.route; ROUTE = null; }
     save(); all(); measureDialog();
   };
@@ -446,7 +450,10 @@ function form() {
   $('#lo').value = S.lo; $('#hi').value = S.hi;
   $('#lvtext').textContent = range(S.lo, S.hi);
   const f = v => (v - 5) / 54 * 100;
-  $('#dual i').style.cssText = `left:${f(S.lo)}%;right:${100 - f(S.hi)}%`;
+  $('#dual i').style.cssText = S.range ? `left:${f(S.lo)}%;right:${100 - f(S.hi)}%` : `left:0;right:${100 - f(S.lo)}%`;
+  $('#hi').hidden = !S.range; $('#plan').classList.toggle('on', S.range); $('#plan').setAttribute('aria-pressed', S.range);
+  $('#lvhint').hidden = !S.range;
+  $('#lvm').disabled = S.lo <= 5; $('#lvp').disabled = S.lo >= 59;
   document.querySelectorAll('#faction button').forEach(b => b.classList.toggle('on', b.dataset.v === S.side));
   $('#class').value = S.class; $('#strength').value = S.strength; $('#sort').value = S.sort; $('#min').value = S.min; $('#minout').textContent = S.min;
   document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', !!S.filters[b.dataset.k]));
@@ -465,7 +472,12 @@ function wire() {
     const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1];
     b.onclick = () => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); }; return b; }));
   let t; const later = () => { clearTimeout(t); t = setTimeout(all, 90); };
-  $('#lo').oninput = e => { S.lo = +e.target.value; if (S.hi < S.lo) S.hi = S.lo; form(); later(); };
+  const level = v => { S.lo = Math.min(59, Math.max(5, v)); if (!S.range || S.hi < S.lo) S.hi = S.lo; form(); later(); };
+  $('#lo').oninput = e => level(+e.target.value);
+  const step = d => { if (S.range) S.hi = Math.min(59, S.hi + d); level(S.lo + d); };     // the range moves along
+  $('#lvm').onclick = () => step(-1);
+  $('#lvp').onclick = () => step(1);
+  $('#plan').onclick = () => { S.range = !S.range; S.hi = S.range ? Math.min(59, S.lo + 3) : S.lo; all(); };
   $('#hi').oninput = e => { S.hi = +e.target.value; if (S.lo > S.hi) S.lo = S.hi; form(); later(); };
   document.querySelectorAll('#faction button').forEach(b => { b.onclick = () => { S.side = b.dataset.v; ROUTE = null; all(); }; });
   $('#class').onchange = e => { S.class = e.target.value; S.prep.role = null; all(); };
