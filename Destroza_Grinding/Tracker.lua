@@ -65,7 +65,7 @@ local function Hover()
     local held = ns.Session.Paused()
     for _, b in ipairs(frame.buttons) do b:SetAlpha(held and b == frame.pause and 1 or a) end
     -- a long name makes room for them
-    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -84 or -10, 0) end
+    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -100 or -10, 0) end
 end
 
 local function Place()
@@ -103,12 +103,13 @@ local function Build()
 
     local function Mini(text, tip, onClick)
         local m = CreateFrame("Button", nil, frame)
-        m:SetSize(18, 18)
-        m.text = W.Text(m, 13, 0.6)
+        m:SetSize(20, 20)
+        W.Skin(m, 1, 0.45, 0.17, 0.16, 0.15)
+        m.text = W.Text(m, 14, 1)
         m.text:SetPoint("CENTER")
         m.text:SetText(text)
-        m:SetScript("OnEnter", function(self) self.text:SetTextColor(1, 1, 1, 1); Hover() end)
-        m:SetScript("OnLeave", function(self) self.text:SetTextColor(1, 1, 1, 0.6); Hover() end)
+        m:SetScript("OnEnter", function(self) W.SetBorder(self, r, g, b, 1); self._bg:SetColorTexture(r * 0.45, g * 0.45, b * 0.45, 1); Hover() end)
+        m:SetScript("OnLeave", function(self) W.SetBorder(self, 1, 1, 1, 0.45); self._bg:SetColorTexture(0.17, 0.16, 0.15, 1); Hover() end)
         m:SetScript("OnClick", onClick)
         W.Tip(m, tip[1], tip[2])
         return m
@@ -123,17 +124,14 @@ local function Build()
     -- left of the others, so it is not hit by accident
     local reset = Mini("", { "Restart measuring", "Starts XP, gold and kills per hour and the times and kills to level again. The values saved for each spot stay." },
         function() ns.Session.Restart() end)
-    reset:SetPoint("RIGHT", size, "LEFT", 0, 0)
+    reset:SetPoint("RIGHT", size, "LEFT", -3, 0)
     local icon = reset:CreateTexture(nil, "ARTWORK")
-    icon:SetSize(13, 13)
+    icon:SetSize(14, 14)
     icon:SetPoint("CENTER")
     icon:SetTexture("Interface\\AddOns\\Destroza_Grinding\\Media\\reset")
-    icon:SetAlpha(0.6)
-    reset:HookScript("OnEnter", function() icon:SetAlpha(1) end)
-    reset:HookScript("OnLeave", function() icon:SetAlpha(0.6) end)
     local pause = Mini("", { "Pause", "Stops the time: nothing counts until you click again. In a macro: /dgrind pause" },
         function() ns.Session.Pause() end)
-    pause:SetPoint("RIGHT", reset, "LEFT", 0, 0)
+    pause:SetPoint("RIGHT", reset, "LEFT", -3, 0)
     -- two bars, or a triangle while it is paused
     local function Bar(x, w, h)
         local t = pause:CreateTexture(nil, "ARTWORK")
@@ -144,12 +142,10 @@ local function Build()
     local bars, arrow = { Bar(-4, 3, 10), Bar(1, 3, 10) }, {}
     for i = 0, 4 do arrow[i + 1] = Bar(-4 + i * 2, 2, 10 - i * 2) end
     function pause:Draw()
-        local held, bright = ns.Session.Paused(), self:IsMouseOver()
-        for _, t in ipairs(bars) do t:SetColorTexture(1, 1, 1, bright and 1 or 0.6); t:SetShown(not held) end
-        for _, t in ipairs(arrow) do t:SetColorTexture(1, 0.69, 0.25, bright and 1 or 0.85); t:SetShown(held) end
+        local held = ns.Session.Paused()
+        for _, t in ipairs(bars) do t:SetColorTexture(1, 1, 1, 1); t:SetShown(not held) end
+        for _, t in ipairs(arrow) do t:SetColorTexture(1, 0.69, 0.25, 1); t:SetShown(held) end
     end
-    pause:HookScript("OnEnter", pause.Draw)
-    pause:HookScript("OnLeave", pause.Draw)
     frame.close, frame.size, frame.pause = close, size, pause
     frame.buttons = { close, size, reset, pause }
 
@@ -181,7 +177,7 @@ local function DrawMini(hex, keys)
     frame.line:SetText((ns.Session.Paused() and PAUSED .. "  " or "") .. (#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
         or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r"))
     -- in steps, so that the frame does not twitch with every digit
-    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 74) / 10) * 10, 24)
+    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 90) / 10) * 10, 24)
     frame.size:SetPoint("RIGHT", -4, 0)
 end
 
@@ -191,7 +187,7 @@ local function DrawFull(hex, keys, spot)
     local held = ns.Session.Paused() and PAUSED .. "  " or ""
     if spot then
         frame.name:SetText(held .. spot.name)
-        frame.size:SetPoint("RIGHT", frame.close, "LEFT", 0, 0)
+        frame.size:SetPoint("RIGHT", frame.close, "LEFT", -3, 0)
     else
         frame.name:SetText(held .. "No active spot")
         frame.size:SetPoint("TOPRIGHT", -4, -4)

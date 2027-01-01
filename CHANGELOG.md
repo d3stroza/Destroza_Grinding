@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.33.2
+- The buttons on the tracker are easier to see when the mouse is over it: bigger, white, with a background and a border that lights up.
+
 ## v1.33.1
 - The button for the next spot is gone from the tracker. /dgrind next still does it.
 
