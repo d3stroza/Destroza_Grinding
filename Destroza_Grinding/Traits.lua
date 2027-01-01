@@ -115,6 +115,7 @@ function T.Reset() cache = {} end
 
 -- What the way they fight does to your pace.
 --   melee: nobody stays at range; factor: 1 = an average camp
+local MANY_RANGED = 0.2
 function T.Fight(spot)
     local of = T.Of(spot)
     if of.fight then return of.fight end
@@ -123,8 +124,11 @@ function T.Fight(spot)
     f.known = #(spot.ids or {}) > 0 and of.unknown < UNSURE
     f.melee = f.known and f.ranged < FEW
     f.calls = f.call >= MANY
-    -- casters don't come to you: minus half their part of the camp, +25% for none
-    f.rangedF = f.melee and 1.25 or 1 - 0.5 * f.ranged
+    -- casters don't come to you: minus half their part of the camp, +25% for
+    -- none. A few of them take the bonus away bit by bit: gone at 20%.
+    local bonus = f.known and math.max(0, math.min(1, (MANY_RANGED - f.ranged) / (MANY_RANGED - FEW))) or 0
+    f.meleeF, f.shootF = 1 + 0.25 * bonus, 1 - 0.5 * (f.melee and 0 or f.ranged)
+    f.rangedF = f.meleeF * f.shootF
     -- heals -25%, calls for help +25%: in full when the list marks the camp
     -- for it, less when only few of its mobs do it
     f.healF = 1 - 0.25 * math.min(1, f.heal / MANY)

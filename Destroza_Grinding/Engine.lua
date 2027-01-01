@@ -138,7 +138,7 @@ E.BONUS = {
 local function Fight(spot)
     local t = ns.Traits.Fight(spot)
     local f = { melee = t.melee, ranged = t.ranged,
-        rangedF = E.Counts(t.melee and "melee" or "ranged") and t.rangedF or 1,
+        rangedF = (E.Counts("melee") and t.meleeF or 1) * (E.Counts("ranged") and t.shootF or 1),
         healF = E.Counts("heals") and t.healF or 1,
         callF = E.Counts("calls") and t.callF or 1,
         toughF = E.Counts("tough") and t.toughF or 1 }

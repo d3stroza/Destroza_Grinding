@@ -106,7 +106,9 @@ local function PointsTip(row)
         if p.clear < 0.995 then Line("   slower fights: mobs above your level", Percent(p.clear)) end
         if f.rangedF then
             if f.melee then Line("   full melee", Percent(f.rangedF))
-            elseif math.abs(f.rangedF - 1) >= 0.005 then Line(("   ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF)) end
+            elseif math.abs(f.rangedF - 1) >= 0.005 then
+                Line((f.rangedF > 1 and "   mostly melee (%d%% ranged)" or "   ranged attackers (%d%% of the mobs)"):format(f.ranged * 100 + 0.5), Percent(f.rangedF))
+            end
             if f.healF < 0.995 then Line("   mobs that heal", Percent(f.healF)) end
             if math.abs(f.toughF - 1) >= 0.005 then Line(f.toughF > 1 and "   little health and armor" or "   much health and armor", Percent(f.toughF)) end
             if f.callF > 1.005 then Line("   mobs call others for help", Percent(f.callF)) end

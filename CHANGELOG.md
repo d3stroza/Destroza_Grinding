@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.34.1
+- Spots made of several camps: the kinds of mobs are counted around all of their camps, not only the first. Some spots turned out to have casters in the second camp.
+- The bonus for melee camps fades out when a few mobs (5 to 20%) fight from range, instead of being lost at once.
+- New mobs of WoW Forever whose relatives all fight hand to hand count as known.
+
 ## v1.34.0
 - XP per hour and XP per kill on the tracker are now without the rested bonus, so you see how good a spot really is. While you are rested, the value with the bonus stands small below it.
 - A click on the name on the tracker opens the window to choose a spot.

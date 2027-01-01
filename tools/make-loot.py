@@ -160,13 +160,22 @@ with open(target, "w", newline="\n") as f:
         base, ls = data[i]
         f.write("[%d]={%d%s},\n" % (i, round(base), "".join(",%d,%s" % (item, ("%.5f" % r).rstrip("0").lstrip("0")) for _, item, r in ls)))
     f.write("}\n\nns.CAMP_MIX = {\n")
+    # joined camps: count around every one of them
+    import os
+    folder, place, parts = os.path.dirname(target), {}, {}
+    for name in ("Data", "VideoSpots", "GoldSpots", "CampSpots"):
+        for m in re.finditer(r'id="([\w-]+)"[^\n]*?\bx=([\d.]+), *y=([\d.]+)', open("%s/%s.lua" % (folder, name)).read()):
+            place[m[1]] = (float(m[2]), float(m[3]))
+    for m in re.finditer(r'^\["([\w-]+)"\]=\{with=\{([^}]*)\}', open(folder + "/MergedSpots.lua").read(), re.M):
+        parts[m[1]] = re.findall(r'"([\w-]+)"', m[2])
     for s in spots:
         ids = [int(x) for x in s[6].split(",") if x]
         if len(ids) < 2:
             continue
         x, y, w, h = map(float, s[2:6])
+        middles = [(x, y)] + [place[o] for o in parts.get(s[0], ()) if o in place]
         near = collections.Counter(i for px, py, i in spawns[int(s[1])]
-                                   if math.hypot((px - x) * w / 100, (py - y) * h / 100) <= 75)
+                                   if any(math.hypot((px - a) * w / 100, (py - b) * h / 100) <= 75 for a, b in middles))
         if any(near[i] for i in ids):
             f.write('["%s"]={%s},\n' % (s[0], ",".join(str(near[i]) for i in ids)))
     f.write("}\n")
