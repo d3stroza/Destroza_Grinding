@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.30.0
+- Curses, diseases and poisons only count as annoying if your class feels them: at least about 10% of your stats, damage or the damage you take, 5% chance to hit, or slower attacks. Less intellect means nothing to a warrior, and neither does a silence. The icons and the filter Easy follow.
+- The details say what each of them does, and list the harmless ones in grey.
+
 ## v1.29.0
 - The map in the window shows the parts you have not explored too. This uses the map data of Naowh Forever: Quality of Life; without it you see what you have explored.
 - Pins on the map show the points, rank and XP per hour of the spot.

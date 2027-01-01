@@ -117,7 +117,87 @@ def fights(i, out):
         out["Flee"].add(flees[i])
 
 
-def scan(spell, out, seen=()):
+STAT = {0: "Str", 1: "Agi", 2: "Sta", 3: "Int", 4: "Spi", -1: "all stats"}
+
+
+def ailment(r, c):
+    """What a curse, disease or poison does: (who feels it, text).
+    Who: "P" fights with weapons, "M" uses mana, "PM" everybody, "" nobody.
+    Felt = at least 10% of what somebody of the mob's level usually has, damage
+    over time at least 15% of what the mob's own hits do."""
+    lv = (int(c["MinLevel"]) + int(c["MaxLevel"])) / 2
+    hit = (float(c["MinMeleeDmg"]) + float(c["MaxMeleeDmg"])) / 2
+    dps = hit / max(1, float(c["MeleeBaseAttackTime"])) * 1000
+    stat, ap, weapon, armor = 20 + 2.2 * lv, 60 + 8 * lv, 5 + 2.3 * lv, 30 * lv + 100
+    who, text = set(), []
+    stacks = max(1, int(r["StackAmount"]))
+    for k in (1, 2, 3):
+        e, a, target, misc = (int(r[n % k]) for n in ("Effect%d", "EffectApplyAuraName%d", "EffectImplicitTargetA%d", "EffectMiscValue%d"))
+        if e not in (6, 27, 35) or target in FRIENDLY:
+            continue
+        top = int(r["MaxLevel"]) or 99
+        v = int(r["EffectBasePoints%d" % k]) + (int(r["EffectBaseDice%d" % k]) + max(1, int(r["EffectDieSides%d" % k]))) / 2
+        v += float(r["EffectRealPointsPerLevel%d" % k]) * (max(int(r["BaseLevel"]), min(lv, top)) - int(r["SpellLevel"]))
+        n, x = round(v * stacks), abs(v * stacks)
+        if a == 3 or a == 89:
+            t = max(1, int(r["EffectAmplitude%d" % k])) / 1000
+            text.append("%d damage every %g sec" % (n, t))
+            who |= set("PM") if x / t >= 0.15 * dps else set()
+        elif a == 29:
+            text.append("%+d %s" % (n, STAT[misc]))
+            if x >= 0.1 * stat:
+                who |= set({0: "P", 1: "P", 3: "M", 4: "M"}.get(misc, "PM"))
+        elif a == 137:
+            text.append("%+d%% %s" % (n, STAT[misc]))
+            who |= set("PM") if x >= 10 else set()
+        elif a == 138:
+            text.append("%+d%% attack speed" % n)
+            who |= set("P") if x >= 10 else set()
+        elif a == 54:
+            text.append("%+d%% chance to hit" % n)
+            who |= set("P") if x >= 5 else set()
+        elif a == 99:
+            text.append("%+d attack power" % n)
+            who |= set("P") if x >= 0.1 * ap else set()
+        elif a == 13 and misc & 1:
+            text.append("%+d weapon damage" % n)
+            who |= set("P") if x >= 0.1 * weapon else set()
+        elif a == 14:
+            text.append("%+d damage taken per hit" % n)
+            who |= set("PM") if x >= 0.1 * hit else set()
+        elif a == 87:
+            text.append("%+d%% damage taken" % n)
+            who |= set("PM") if x >= 10 else set()
+        elif a == 22 and misc & 1:
+            text.append("%+d armor" % n)
+            who |= set("PM") if x >= 0.1 * armor else set()
+        elif a == 33:
+            text.append("%+d%% movement speed" % n)     # matters for those who keep away from mobs
+            who |= set("M")
+        elif a == 65:
+            text.append("%+d%% casting speed" % n)
+            who |= set("M")
+        elif a == 64:
+            text.append("drains mana")
+            who |= set("M")
+        elif a == 118:
+            text.append("%+d%% healing taken" % n)
+            who |= set("PM")
+        elif a == 88:
+            text.append("%+d%% health regeneration" % n)
+        elif a == 42:
+            t = S.get(int(r["EffectTriggerSpell%d" % k]))
+            does = {int(t["Effect%d" % j]) for j in (1, 2, 3)} if t else set()
+            if 10 in does:
+                text.append("your hits can heal the mob")
+                who |= set("P")
+            elif 2 in does:
+                text.append("your hits can hurt you")
+                who |= set("P")
+    return "".join(sorted(who, reverse=True)), ", ".join(text)
+
+
+def scan(spell, out, mob, seen=()):
     r = S.get(spell)
     if not r or spell in seen or len(seen) > 3:
         return
@@ -125,7 +205,7 @@ def scan(spell, out, seen=()):
         effect, target, aura = (int(r[c % k]) for c in ("Effect%d", "EffectImplicitTargetA%d", "EffectApplyAuraName%d"))
         if not effect:
             continue
-        scan(int(r["EffectTriggerSpell%d" % k]), out, seen + (spell,))
+        scan(int(r["EffectTriggerSpell%d" % k]), out, mob, seen + (spell,))
         if target in FRIENDLY:
             continue
         if effect in (6, 27, 35):
@@ -133,7 +213,10 @@ def scan(spell, out, seen=()):
                 kind = MECHANIC.get(int(r["Mechanic"])) or MECHANIC.get(int(r["EffectMechanic%d" % k])) or AURA[aura]
                 out[kind].add(r["SpellName"])
             if int(r["Dispel"]) in DISPEL:
-                out[DISPEL[int(r["Dispel"])]].add(r["SpellName"])
+                who, text = ailment(r, mob)
+                # "Disease": everybody feels it, "Disease-P", "Disease-M": some, "Disease-": nobody
+                key = DISPEL[int(r["Dispel"])] + ("" if who == "PM" else "-" + who)
+                out[key].add(r["SpellName"] + (": " + text if text else ""))
         elif effect == 98:
             out["Knockback"].add(r["SpellName"])
 
@@ -342,6 +425,7 @@ with open(target, "w", newline="\n") as f:
 with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
     f.write("-- Destroza Grinding - MobTraits: how the mobs fight. GENERATED by tools/make-camps.py.\n"
             "-- Spells from cmangos classic-db (Classic). { kind, spell, kind, spell, ... }; false = mob not known there.\n"
+            "-- Curse, Disease and Poison: everybody feels it, -P only who fights with weapons, -M only who uses mana, - nobody.\n"
             "local _, ns = ...\n\nns.MOB_TRAITS = {\n")
     known_, none = 0, 0
     for i in sorted(spotmobs):
@@ -352,7 +436,7 @@ with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
             continue
         out = collections.defaultdict(set)
         for s in sorted(spells.get(m, ())):
-            scan(s, out)
+            scan(s, out, C[m])
         fights(m, out)
         if out:
             known_ += 1

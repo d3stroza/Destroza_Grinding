@@ -303,7 +303,7 @@ local function BuildSpots(page)
         { "Skin", "skin", "Only camps of beasts for skinning.", 38 },
         { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured.", 44 },
         { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark.", 42 },
-        { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, curses, diseases or poisons. Webs and nets do not count where all mobs are melee and nobody runs away.", 40 },
+        { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, or curses, diseases and poisons that matter for your class. Webs and nets do not count where all mobs are melee and nobody runs away.", 40 },
         { "+ Elites", "group", "Also show camps of elites. These are for groups.", 56 },
     }) do
         local b = FilterButton(page, f[1], f[2], f[3], f[4])

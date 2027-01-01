@@ -1,5 +1,6 @@
 -- Destroza Grinding - Traits: how the mobs of a camp fight, from MobTraits.lua.
--- Annoying: ranged attacks, heals, crowd control, curses, diseases, poisons.
+-- Annoying: ranged attacks, heals, crowd control, and curses, diseases and
+-- poisons that your class feels.
 -- Good: only melee, and mobs that call others for help (they gather for you).
 -- Tough: how much damage they take before they die, from health and armor.
 local _, ns = ...
@@ -20,6 +21,19 @@ T.KINDS = {
     { "Poison", "Poisons", "50d050", Icon("Interface\\Icons\\Spell_Nature_CorrosiveBreath") },
 }
 local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Call = true, Flee = true, Root = true }
+
+-- "Disease" in the data: everybody feels it. "Disease-P": only who fights with
+-- weapons, "Disease-M": only who uses mana, "Disease-": nobody.
+local WEAPON = { WARRIOR = true, ROGUE = true, HUNTER = true, PALADIN = true, SHAMAN = true, DRUID = true }
+local NO_MANA = { WARRIOR = true, ROGUE = true }
+local function Kind(key)
+    local class = select(2, UnitClass("player"))
+    if key == "Silence" and NO_MANA[class] then return "minor" end
+    local kind, who = key:match("^(%a+)%-(%a*)$")
+    if not kind then return PLAIN[key] and key or "cc" end
+    if who == "P" and WEAPON[class] or who == "M" and not NO_MANA[class] then return kind end
+    return "minor"
+end
 
 local UNSURE = 0.3              -- so much of the camp not known: say nothing for sure
 local FEW = 0.05                -- less than this part of the camp does not matter
@@ -65,7 +79,7 @@ function T.Of(spot)
         if t == false then unknown = unknown + w end
         local mine = {}
         for k = 1, t and #t or 0, 2 do
-            local key = PLAIN[t[k]] and t[k] or "cc"
+            local key = Kind(t[k])
             mine[key] = mine[key] or {}
             table.insert(mine[key], (key == "cc" or key == "Root") and ("%s (%s)"):format(t[k], t[k + 1]) or t[k + 1])
         end
@@ -137,6 +151,9 @@ function T.Lines(spot)
         if e then
             out[#out + 1] = ("%s |cff%s%s|r |cffaaaaaa(%d%% of the mobs)|r  %s"):format(k[4], k[3], k[2], math.max(1, e.share * 100 + 0.5), e.text)
         end
+    end
+    if of.minor then
+        out[#out + 1] = ("|cffaaaaaaHardly matters for you: %s|r"):format(of.minor.text)
     end
     if of.Root then
         out[#out + 1] = ("|cffaaaaaaHarmless here: %s. All are melee and nobody runs away.|r"):format(of.Root.text)
