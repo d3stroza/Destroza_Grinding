@@ -218,7 +218,7 @@ function A.Create(parent, w, h)
             local zw = ns.Area.ZoneSize(s.map)
             local k = BW * v.z / (zw or 5000)           -- pixels a yard
             local cx, cy = OnView(s.x / 100, s.y / 100)
-            if k > 0.25 then
+            if k > 0.16 then
                 for mob, x, y in (ns.SPAWNS[s.id] or ""):gmatch("(%d+),(-?%d+),(-?%d+)") do
                     local px, py = cx + x * k, cy + y * k
                     if px > 0 and px < w and py > 0 and py < h then
@@ -232,7 +232,7 @@ function A.Create(parent, w, h)
                             dots[n] = d
                         end
                         local c = COLORS[(tonumber(mob) - 1) % #COLORS + 1]
-                        local size = math.max(5, math.min(9, 12 * k))
+                        local size = math.max(4, math.min(9, 2 + 14 * k))
                         d[2]:SetVertexColor(c[1], c[2], c[3], 1)
                         for i = 1, 2 do
                             d[i]:SetSize(i == 1 and size + 2 or size, i == 1 and size + 2 or size)
@@ -395,9 +395,8 @@ function A.Create(parent, w, h)
     function v:Fly(s)
         local new = self.map ~= s.map
         SetMap(s.map)
-        local zw = ns.Area.ZoneSize(s.map) or 5000
-        local far = ns.Area.Shape(s).far
-        local z = math.max(fit * 1.3, math.min(3.2, math.min(w, h) * 0.2 / (far * BW / zw)))
+        -- always the same zoom: most of the zone around it, the area and its mobs still readable
+        local z = fit * 2
         if new then self.z, self.ox, self.oy = Keep(Centred(z * 0.7, s.x / 100, s.y / 100)) end
         MoveTo(Centred(z, s.x / 100, s.y / 100))
     end

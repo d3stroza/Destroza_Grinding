@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.1
+- Spots tab: bigger map, narrower details. The mobs are one line each with a small model; the mouse shows it big. What hardly matters for your class is only in the tooltip of the list.
+- A click on a spot always uses the same zoom: about half of the zone around it, so you see where it is.
+- The active spot has a coloured stripe and the word "Active" in the list instead of the small arrow.
+
 ## v1.35.0
 - **New Spots tab**, laid out like the website: list on the left, a big map in the middle, all details on the right. The window is wider; on small screens it scales down.
 - Map: the wheel zooms, dragging moves it, a right-click zooms out to the whole continent, a click on a zone opens it. Each spot is a pin with its points. The selected spot shows its area and a coloured dot for every mob.

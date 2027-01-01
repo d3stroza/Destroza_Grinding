@@ -6,7 +6,7 @@ local W = ns.W
 local U = {}
 ns.SpotsUI = U
 
-local LIST_W, SIDE_W, ROW_H = 318, 372, 44
+local LIST_W, SIDE_W, ROW_H = 306, 276, 44
 local KNOB = "Interface\\AddOns\\Destroza_Grinding\\Media\\toggle-knob"
 local viewLevel                 -- nil = your own level
 local selected                  -- the spot shown on the right
@@ -200,6 +200,10 @@ local function MakeRow(parent, i)
     row:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
     row:SetPoint("RIGHT", -8, 0)
     W.Skin(row, 0.01, 0, 0, 0, 0)
+    row.stripe = row:CreateTexture(nil, "ARTWORK")      -- marks the active spot
+    row.stripe:SetPoint("TOPLEFT")
+    row.stripe:SetPoint("BOTTOMLEFT")
+    row.stripe:SetWidth(3)
     row.points = W.Text(row, 16, 1)
     row.points:SetPoint("LEFT", 2, 0)
     row.points:SetWidth(38)
@@ -222,7 +226,11 @@ local function MakeRow(parent, i)
     function row:Paint(hover)
         local on = self.spot == selected
         local r, g, b = W.Accent()
-        self._bg:SetColorTexture(1, 1, 1, on and 0.06 or hover and 0.05 or 0)
+        local active = self.spot and self.spot.id == ns.cdb.active
+        self.stripe:SetShown(active)
+        self.stripe:SetColorTexture(r, g, b, 1)
+        if active then self._bg:SetColorTexture(r, g, b, (on or hover) and 0.2 or 0.13)
+        else self._bg:SetColorTexture(1, 1, 1, on and 0.06 or hover and 0.05 or 0) end
         W.SetBorder(self, on and r or 1, on and g or 1, on and b or 1, on and 0.9 or 0)
     end
     row:SetScript("OnEnter", function(self) self:Paint(true); PointsTip(self, self.entry, self.spot) end)
@@ -377,11 +385,11 @@ local function BuildList(page, height)
             row.spot, row.entry = s, e
             row.points:SetText(e.parts and ns.PointsHex(e.points) .. e.points .. "|r" or "|cff888888-|r")
             row.bad:SetText((ns.db.favs[s.id] and "|TInterface\\AddOns\\Destroza_Grinding\\Media\\star:12:12:0:0:32:32:0:32:0:32:255:210:0|t " or "") .. (ns.Traits.Annoying(s) or ""))
-            row.name:SetText((s.id == ns.cdb.active and hex .. "> |r" or "") .. s.name)
+            row.name:SetText(s.name)
             row.lv:SetText(s.lo == s.hi and tostring(s.lo) or ("%d-%d"):format(s.lo, s.hi))
             local stop = ns.Route.Has(s.id)
             local quests = e.parts and e.parts.quests or 0
-            row.sub:SetText(ns.ZoneName(s.map) .. (stop and ("  %sroute %d+|r"):format(hex, stop.from) or "")
+            row.sub:SetText((s.id == ns.cdb.active and hex .. "Active|r  " or "") .. ns.ZoneName(s.map) .. (stop and ("  %sroute %d+|r"):format(hex, stop.from) or "")
                 .. (quests > 0 and ("  |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or ""))
             local guess = ns.db.sort == "Gold" and ns.Loot.Gold(s) or 0
             row.right:SetText(guess > 0 and "|cffffd200~|r" .. ns.Gold.Format(guess) .. "/h"
@@ -406,26 +414,26 @@ local function BuildDetail(page, height, map)
     local side = CreateFrame("Frame", nil, page)
     side:SetPoint("TOPRIGHT")
     side:SetSize(SIDE_W, height)
-    local width = SIDE_W - 34
+    local width = SIDE_W - 32
 
     -- what never scrolls away
     local foot = CreateFrame("Frame", nil, side)
-    foot:SetPoint("BOTTOMLEFT", 14, 10)
-    foot:SetPoint("BOTTOMRIGHT", -14, 10)
+    foot:SetPoint("BOTTOMLEFT", 12, 10)
+    foot:SetPoint("BOTTOMRIGHT", -12, 10)
     foot:SetHeight(22)
-    D.onMap = W.Button(foot, "World map", 80, 22, function() if selected then ns.ShowOnMap(selected) end end,
+    D.onMap = W.Button(foot, "Map", 44, 22, function() if selected then ns.ShowOnMap(selected) end end,
         "Opens the world map at this spot, with its area.")
     D.onMap:SetPoint("LEFT")
-    D.stop = W.Button(foot, "Stop", 50, 22, function() ns.Stop() end, "Ends the active spot and removes the waypoint.")
+    D.stop = W.Button(foot, "Stop", 44, 22, function() ns.Stop() end, "Ends the active spot and removes the waypoint.")
     D.stop:SetPoint("LEFT", D.onMap, "RIGHT", 4, 0)
-    local add = W.Button(foot, "+ Save my place", 110, 22, function()
+    local add = W.Button(foot, "+ Save place", 86, 22, function()
         W.Dialog({ title = "Save this place as your own spot",
             text = "Target one of the mobs first: its level and name are taken over. The spot is then part of the list on all your characters.",
             input = "", ok = "Save",
             onOk = function(t) local s = ns.AddSpotHere(t); if s then Select(s); keep = s end; ns.RefreshWindow() end })
     end, "Found a good camp yourself? Save where you are standing.")
     add:SetPoint("RIGHT")
-    D.del = W.Button(foot, "Delete", 54, 22, function()
+    D.del = W.Button(foot, "Delete", 50, 22, function()
         local s = selected
         if s and s.custom then
             W.Dialog({ title = "Delete your spot", text = ("Delete \"%s\"?"):format(s.name), ok = "Delete",
@@ -435,8 +443,8 @@ local function BuildDetail(page, height, map)
     D.del:SetPoint("RIGHT", add, "LEFT", -4, 0)
 
     local holder = CreateFrame("Frame", nil, side)
-    holder:SetPoint("TOPLEFT", 14, -10)
-    holder:SetPoint("BOTTOMRIGHT", -8, 40)
+    holder:SetPoint("TOPLEFT", 12, -10)
+    holder:SetPoint("BOTTOMRIGHT", -6, 40)
     local c = W.ScrollPage(holder)
 
     local function Para(size, alpha)
@@ -444,7 +452,7 @@ local function BuildDetail(page, height, map)
         t:SetWidth(width)
         t:SetWordWrap(true)
         t:SetJustifyV("TOP")
-        if t.SetSpacing then t:SetSpacing(3) end
+        if t.SetSpacing then t:SetSpacing(2) end
         return t
     end
     local function Head(text)
@@ -455,23 +463,23 @@ local function BuildDetail(page, height, map)
 
     -- head
     local tile = CreateFrame("Frame", nil, c)
-    tile:SetSize(50, 50)
+    tile:SetSize(44, 44)
     tile:SetPoint("TOPLEFT")
     W.Skin(tile, 1, 0, 0.1, 0.1, 0.1)
-    tile.n = W.Text(tile, 20, 1)
+    tile.n = W.Text(tile, 18, 1)
     tile.n:SetPoint("CENTER", 0, 5)
     tile.l = W.Text(tile, 9, 0.6)
     tile.l:SetPoint("CENTER", 0, -14)
     tile.l:SetText("points")
-    local name = W.Text(c, 16, 1)
-    name:SetPoint("TOPLEFT", 60, -1)
-    name:SetWidth(width - 60)
-    local place = W.Text(c, 11, 0.6)
-    place:SetPoint("TOPLEFT", 60, -21)
-    place:SetWidth(width - 60)
-    local fit = W.Text(c, 11, 1)
-    fit:SetPoint("TOPLEFT", 60, -37)
-    fit:SetWidth(width - 60)
+    local name = W.Text(c, 14, 1)
+    name:SetPoint("TOPLEFT", 52, 0)
+    name:SetWidth(width - 52)
+    local place = W.Text(c, 10, 0.6)
+    place:SetPoint("TOPLEFT", 52, -18)
+    place:SetWidth(width - 52)
+    local fit = W.Text(c, 10, 1)
+    fit:SetPoint("TOPLEFT", 52, -32)
+    fit:SetWidth(width - 52)
 
     -- tags
     local chips = {}
@@ -510,7 +518,7 @@ local function BuildDetail(page, height, map)
     -- actions
     local acts = CreateFrame("Frame", nil, c)
     acts:SetSize(width, 26)
-    local go = W.Button(acts, "Go there", width - 158, 26, function() if selected then ns.Go(selected) end end,
+    local go = W.Button(acts, "Go there", width - 136, 26, function() if selected then ns.Go(selected) end end,
         "Makes it your active spot: waypoint, area on the minimap and the world map, and the small tracker with XP an hour.")
     go:SetPoint("LEFT")
     go.text:SetTextColor(1, 1, 1, 1)
@@ -521,7 +529,7 @@ local function BuildDetail(page, height, map)
     end
     go:HookScript("OnEnter", function() PaintGo(true) end)
     go:HookScript("OnLeave", function() PaintGo() end)
-    local plan = W.Button(acts, "Add to route", 120, 26, function()
+    local plan = W.Button(acts, "Add to route", 98, 26, function()
         if not selected then return end
         if ns.Route.Has(selected.id) then ns.Toggle("route") else ns.Route.Add(selected, viewLevel) end
     end, "Plans this spot for the level shown on the left, or for the first level it is good at. Change the level in the Route tab.")
@@ -545,56 +553,76 @@ local function BuildDetail(page, height, map)
     note.text:SetWordWrap(true)
     if note.text.SetSpacing then note.text:SetSpacing(2) end
 
-    -- mobs with their models
+    -- mobs: a small model per line, big beside the panel while the mouse is on it
     local mobHead = Head("Mobs")
-    local faces, FACE, GAP = {}, math.floor((width - 16) / 3), 8
+    local faces, FACE = {}, 36
+    local function Model(parent)
+        local ok, model = pcall(CreateFrame, "PlayerModel", nil, parent)
+        if not ok or not model then return end
+        model:SetPoint("TOPLEFT", 1, -1)
+        model:SetPoint("BOTTOMRIGHT", -1, 1)
+        model:EnableMouse(false)
+        return model
+    end
+    local function ShowMob(model, id)
+        local info, done = id and ns.MOB_INFO[id], false
+        model:ClearModel()
+        if info and info[3] and model.SetDisplayInfo then done = pcall(model.SetDisplayInfo, model, info[3])
+        elseif id and model.SetCreature then done = pcall(model.SetCreature, model, id) end
+        model:SetShown(done)
+        if done then
+            if model.SetPortraitZoom then model:SetPortraitZoom(0) end
+            if model.SetCamDistanceScale then model:SetCamDistanceScale(1.1) end
+            model:SetFacing(-0.45)
+        end
+        return done
+    end
+    local big = CreateFrame("Frame", nil, side)
+    big:SetSize(190, 190)
+    big:SetFrameLevel(side:GetFrameLevel() + 60)
+    W.Skin(big, 1, 0.25, 0.1, 0.11, 0.12)
+    big.model = Model(big)
+    big:Hide()
+    local turn = 0
+    big:SetScript("OnUpdate", function(self, dt) turn = turn + dt * 0.9; if self.model then self.model:SetFacing(turn) end end)
     local function Face(i)
         local f = faces[i]
         if f then return f end
         f = CreateFrame("Frame", nil, c)
-        f:SetSize(FACE, FACE + 30)
+        f:SetSize(width, FACE)
         f:EnableMouse(true)
         f.back = CreateFrame("Frame", nil, f)
         f.back:SetPoint("TOPLEFT")
         f.back:SetSize(FACE, FACE)
         W.Skin(f.back, 1, 0.1, 0.16, 0.18, 0.19)
-        f.none = W.Text(f.back, 20, 0.25)
+        f.none = W.Text(f.back, 16, 0.25)
         f.none:SetPoint("CENTER")
         f.none:SetText("?")
-        local ok, model = pcall(CreateFrame, "PlayerModel", nil, f.back)
-        if ok and model then
-            model:SetPoint("TOPLEFT", 1, -1)
-            model:SetPoint("BOTTOMRIGHT", -1, 1)
-            model:EnableMouse(false)
-            f.model = model
-        end
+        f.model = Model(f.back)
         f.dot = f:CreateTexture(nil, "OVERLAY")
         f.dot:SetTexture(KNOB)
         f.dot:SetSize(8, 8)
+        f.dot:SetPoint("TOPLEFT", FACE + 8, -7)
         local color = ns.Atlas.COLORS[(i - 1) % #ns.Atlas.COLORS + 1]
         f.dot:SetVertexColor(color[1], color[2], color[3], 1)
-        f.name = W.Text(f, 10, 1)
-        f.name:SetPoint("TOP", 5, -FACE - 4)
-        f.name:SetJustifyH("CENTER")
-        f.dot:SetPoint("RIGHT", f.name, "LEFT", -3, 0)
-        f.sub = W.Text(f, 9, 0.5)
-        f.sub:SetPoint("TOP", 0, -FACE - 17)
-        -- the model turns while the mouse is on it
+        f.share = W.Text(f, 11, 0.6)
+        f.share:SetPoint("RIGHT")
+        f.share:SetJustifyH("RIGHT")
+        f.name = W.Text(f, 11, 1)
+        f.name:SetPoint("TOPLEFT", FACE + 20, -5)
+        f.name:SetWidth(width - FACE - 20 - 36)
+        f.sub = W.Text(f, 10, 0.5)
+        f.sub:SetPoint("TOPLEFT", FACE + 20, -20)
         f:SetScript("OnEnter", function(self)
-            GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
-            GameTooltip:AddLine(self.mob, 1, 1, 1)
-            GameTooltip:AddLine(self.tip, 0.8, 0.8, 0.8, true)
-            GameTooltip:Show()
-            local turn = -0.45
-            self:SetScript("OnUpdate", function(s, dt) turn = turn + dt * 0.9; if s.model then s.model:SetFacing(turn) end end)
+            big:ClearAllPoints()
+            big:SetPoint("TOPRIGHT", self, "TOPLEFT", -18, 0)
+            big:Show()
+            turn = -0.45
+            if not (big.model and ShowMob(big.model, self.id)) then big:Hide() end
         end)
-        f:SetScript("OnLeave", function(self)
-            GameTooltip_Hide()
-            self:SetScript("OnUpdate", nil)
-            if self.model then self.model:SetFacing(-0.45) end
-        end)
+        f:SetScript("OnLeave", function() big:Hide() end)
         f:SetScript("OnHide", function(self)
-            self:SetScript("OnUpdate", nil)
+            big:Hide()
             self.shownMob = nil         -- hidden models forget their mob: set again next time
         end)
         faces[i] = f
@@ -611,17 +639,17 @@ local function BuildDetail(page, height, map)
         local row = loot[i]
         if row then return row end
         row = CreateFrame("Frame", nil, c)
-        row:SetSize(width, 26)
+        row:SetSize(width, 23)
         row:EnableMouse(true)
         row.icon = row:CreateTexture(nil, "ARTWORK")
-        row.icon:SetSize(20, 20)
+        row.icon:SetSize(18, 18)
         row.icon:SetPoint("LEFT", 0, 0)
         row.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
         row.gold = W.Text(row, 11, 1)
         row.gold:SetPoint("RIGHT")
         row.gold:SetJustifyH("RIGHT")
         row.rate = W.Text(row, 11, 0.5)
-        row.rate:SetPoint("RIGHT", -112, 0)
+        row.rate:SetPoint("RIGHT", -62, 0)
         row.rate:SetJustifyH("RIGHT")
         row.name = W.Text(row, 11, 1)
         row.name:SetPoint("LEFT", 28, 0)
@@ -634,6 +662,7 @@ local function BuildDetail(page, height, map)
         row:SetScript("OnEnter", function(self)
             GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
             if not (GameTooltip.SetItemByID and pcall(GameTooltip.SetItemByID, GameTooltip, self.item)) then GameTooltip:AddLine(self.itemName, 1, 1, 1) end
+            GameTooltip:AddLine(self.source, 0.7, 0.7, 0.7)
             GameTooltip:Show()
         end)
         row:SetScript("OnLeave", GameTooltip_Hide)
@@ -668,7 +697,7 @@ local function BuildDetail(page, height, map)
         if not s then return end
         local p = e and e.parts
         if not p then local _; _, p = ns.Engine.Score(s, level) end
-        local y = -60
+        local y = -54
         -- puts something at the next free place
         local function Put(f, h, x)
             f:ClearAllPoints()
@@ -707,7 +736,7 @@ local function BuildDetail(page, height, map)
         Put(acts, 36)
         PaintGo()
         local stop = ns.Route.Has(s.id)
-        plan.text:SetText(stop and ("On route from %d"):format(stop.from) or "Add to route")
+        plan.text:SetText(stop and ("Route: %d+"):format(stop.from) or "Add to route")
         local fav = ns.db.favs[s.id]
         star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.5)
 
@@ -739,35 +768,24 @@ local function BuildDetail(page, height, map)
                 local f, id = Face(i), s.ids and s.ids[i]
                 local info = id and ns.MOB_INFO[id]
                 local part = id and sum > 0 and (mix and mix[i] or 1) / sum
-                f:ClearAllPoints()
-                f:SetPoint("TOPLEFT", c, "TOPLEFT", (i - 1) % 3 * (FACE + GAP), y - math.floor((i - 1) / 3) * (FACE + 38))
-                f.mob = s.mobs[i]
+                f.id = id
                 f.name:SetText(s.mobs[i])
-                f.name:SetWidth(math.min(FACE - 14, math.ceil(f.name:GetStringWidth()) + 1))
                 f.dot:SetShown(ns.SPAWNS[s.id] ~= nil)
                 local lv = info and (info[1] == info[2] and tostring(info[1]) or info[1] .. "-" .. info[2])
-                f.sub:SetText((lv and "Level " .. lv or "") .. (part and #s.mobs > 1 and ("  %d%%"):format(part * 100 + 0.5) or ""))
-                f.tip = (lv and "Level " .. lv .. ". " or "") .. (part and ("%d%% of the mobs here."):format(part * 100 + 0.5) or "")
+                f.sub:SetText(lv and "Level " .. lv or "")
+                f.share:SetText(part and #s.mobs > 1 and ("%d%%"):format(part * 100 + 0.5) or "")
                 if f.model and f.shownMob ~= (id or 0) then
                     f.shownMob = id or 0
-                    local done = false
-                    f.model:ClearModel()
-                    if info and info[3] and f.model.SetDisplayInfo then done = pcall(f.model.SetDisplayInfo, f.model, info[3])
-                    elseif id and f.model.SetCreature then done = pcall(f.model.SetCreature, f.model, id) end
-                    f.model:SetShown(done)
-                    if done then
-                        if f.model.SetPortraitZoom then f.model:SetPortraitZoom(0) end
-                        if f.model.SetCamDistanceScale then f.model:SetCamDistanceScale(1.1) end
-                        f.model:SetFacing(-0.45)
-                    end
+                    ShowMob(f.model, id)
                 end
-                f:Show()
+                Put(f, FACE + 4)
             end
-            y = y - math.ceil(many / 3) * (FACE + 38) - 6
+            y = y - 8
         end
         for i = many + 1, #faces do faces[i]:Hide() end
 
-        local lines = ns.Traits.Lines(s)
+        local lines = {}                -- what hardly matters for you is only in the tooltip of the list
+        for _, l in ipairs(ns.Traits.Lines(s)) do if not l:find("Hardly matters", 1, true) and not l:find("Harmless here", 1, true) then lines[#lines + 1] = l end end
         fightHead:SetShown(#lines > 0)
         fight:SetShown(#lines > 0)
         if #lines > 0 then
@@ -805,20 +823,20 @@ local function BuildDetail(page, height, map)
         lootHead:SetShown(guess ~= nil)
         lootNote:Hide()
         if guess then
-            lootHead:SetText(("Loot  |cff808890estimate for %d kills an hour|r"):format(guess.kills + 0.5))
+            lootHead:SetText(("Loot  |cff808890at %d kills/h|r"):format(guess.kills + 0.5))
             Put(lootHead, 20)
             for _, l in ipairs(guess.top) do
-                if n < 8 and l.share >= guess.gold * 0.02 then
+                if n < 5 and l.share >= guess.gold * 0.02 then
                     n = n + 1
                     local row = LootRow(n)
-                    row.item, row.itemName = l.id, l.name
+                    row.item, row.itemName, row.source = l.id, l.name, l.auction and "Auction house price" or "Vendor price"
                     local icon = C_Item and C_Item.GetItemIconByID and C_Item.GetItemIconByID(l.id) or 134400
                     row.icon:SetTexture(icon)
                     row.name:SetText(l.name)
                     local q = l.rate * 100
                     row.rate:SetText(q > 100 and ("%.1fx"):format(l.rate) or (q < 1 and "%.2f%%" or q < 10 and "%.1f%%" or "%.0f%%"):format(q))
-                    row.gold:SetText(ns.Gold.Format(l.each) .. (l.auction and "  |cff808890AH|r" or "  |cff808890vendor|r"))
-                    Put(row, 26)
+                    row.gold:SetText(ns.Gold.Format(l.each))
+                    Put(row, 23)
                 end
             end
             if guess.lucky >= 5000 and guess.lucky >= guess.gold * 0.1 then
@@ -839,7 +857,7 @@ local function BuildDetail(page, height, map)
             if not row then
                 row = ns.Quests.Row(c, map)
                 row:SetWidth(width)
-                row.state:SetWidth(130)
+                row.state:SetWidth(96)
                 questRows[i] = row
             end
             row:Set(q)
