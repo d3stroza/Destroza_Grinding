@@ -264,6 +264,26 @@ end
 local KIND = { food = "Food", elixir = "Elixir", scroll = "Scroll", weapon = "Weapon buff", flask = "Flask", potion = "Potion",
     fire = "Camping", camp = "Camping", dummy = "Engineering" }
 
+-- One colour per buff, the same as in Raid Prep of Destroza Crafts
+local COLOR = {
+    food = { 0.74, 0.53, 0.32 }, weapon = { 0.82, 0.84, 0.88 }, str = { 1.00, 0.82, 0.20 }, agi = { 0.36, 0.86, 0.36 },
+    ap = { 1.00, 0.42, 0.22 }, phys = { 0.80, 0.56, 0.34 }, sp = { 0.52, 0.50, 1.00 }, school = { 0.58, 0.42, 0.80 },
+    heal = { 1.00, 0.95, 0.62 }, int = { 0.36, 0.60, 1.00 }, spi = { 0.76, 0.90, 1.00 }, mana = { 0.25, 0.85, 0.95 },
+    hp = { 1.00, 0.62, 0.18 }, armor = { 0.66, 0.70, 0.76 }, sta = { 0.86, 0.79, 0.60 }, regen = { 0.95, 0.45, 0.55 },
+    flask = { 0.86, 0.42, 0.95 }, potion = { 0.92, 0.28, 0.28 }, fire = { 0.98, 0.40, 0.12 }, camp = { 0.30, 0.82, 0.70 },
+    dummy = { 0.88, 0.56, 0.30 },
+}
+local GROUPS = {
+    { "Food & Camp", { food = true, camp = true, fire = true } },
+    { "Weapon", { weapon = true } },
+    { "Elixirs & Scrolls" },                -- everything else
+    { "Backup & Extras", { potion = true, dummy = true } },
+}
+local function GroupOf(line)
+    for i, g in ipairs(GROUPS) do if g[2] and g[2][line] then return i end end
+    return 3
+end
+
 -- what Target Dummies bring after their cost
 local function Hourly(e) return (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour" end
 
@@ -299,10 +319,16 @@ local function BuffTip(owner, e, row)
     elseif c.mats then
         for i = 1, #c.mats, 2 do GameTooltip:AddLine(("%dx %s"):format(c.mats[i + 1], ns.CAMP_MATS[c.mats[i]] or c.mats[i]), 0.6, 0.6, 0.6) end
     end
+    if row and row.soon and ns.db.prep.stacks then GameTooltip:AddLine("Not raised to full stacks, because something better comes soon.", 1, 0.6, 0.2, true) end
     if e.plain and e.need > e.plain then GameTooltip:AddLine(("Raised to full stacks: %d"):format(e.need), 0.8, 0.8, 0.8) end
     if e.each then GameTooltip:AddLine("Price: " .. ns.Gold.Format(e.each) .. " each", 0.8, 0.8, 0.8) end
+    if row and row.next then
+        local n = row.next
+        local gain = n.e.text or P.Effect(n.e.st)
+        GameTooltip:AddLine(("Level %d: %s%s"):format(n.level, n.e.c.n, gain ~= "" and "  " .. gain or ""), 1, 0.82, 0.29, true)
+    end
     if row and row.covered then GameTooltip:AddLine(row.covered .. " already gives this. Two of them don't stack.", 1, 0.6, 0.2, true) end
-    if row then GameTooltip:AddLine("Click: other items for this buff", 0.6, 0.8, 1) end
+    if row then GameTooltip:AddLine(row.chip and not row.on and "Click: put this buff on the list" or "Click: other items for this buff", 0.6, 0.8, 1) end
     GameTooltip:Show()
 end
 
@@ -310,6 +336,177 @@ end
 local function Auto()
     local _, read = P.Gourmand()
     return "Auto: " .. (read and read .. "/3" or "?")
+end
+
+local CARD_W, CARD_H, GAP, COLS, HEAD, CHIP_H = 244, 112, 10, 5, 22, 26
+local RED, YELLOW, GREEN = { 1, 0.42, 0.35 }, { 1, 0.82, 0.29 }, { 0.37, 0.85, 0.48 }
+
+local function Bar(parent, h)
+    local t = parent:CreateTexture(nil, "ARTWORK")
+    t:SetHeight(h)
+    return t
+end
+
+local function MakeCard(parent, onCheck, onClick, onTip)
+    local card = CreateFrame("Button", nil, parent)
+    card:SetSize(CARD_W, CARD_H)
+    card:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    W.Skin(card, 0.35, 0.08, 0, 0, 0)
+    card.tint = card:CreateTexture(nil, "BACKGROUND", nil, 1)
+    card.tint:SetAllPoints()
+    card.top = Bar(card, 3)
+    card.top:SetPoint("TOPLEFT")
+    card.top:SetPoint("TOPRIGHT")
+    card.icon = card:CreateTexture(nil, "ARTWORK")
+    card.icon:SetSize(32, 32)
+    card.icon:SetPoint("TOPLEFT", 10, -12)
+    card.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+    card.kind = W.Text(card, 11, 1)
+    card.kind:SetPoint("TOPLEFT", 50, -12)
+    card.kind:SetWidth(CARD_W - 82)
+    card.name = W.Text(card, 12, 1)
+    card.name:SetPoint("TOPLEFT", 50, -28)
+    card.name:SetWidth(CARD_W - 60)
+    card.sub = W.Text(card, 10, 0.65)
+    card.sub:SetPoint("TOPLEFT", 10, -50)
+    card.sub:SetWidth(CARD_W - 20)
+    card.track = Bar(card, 4)
+    card.track:SetPoint("TOPLEFT", 10, -67)
+    card.track:SetPoint("TOPRIGHT", -10, -67)
+    card.track:SetColorTexture(1, 1, 1, 0.1)
+    card.fill = card:CreateTexture(nil, "ARTWORK", nil, 1)
+    card.fill:SetHeight(4)
+    card.fill:SetPoint("TOPLEFT", 10, -67)
+    card.note = W.Text(card, 11, 1)
+    card.note:SetPoint("TOPLEFT", 10, -76)
+    card.cost = W.Text(card, 11, 0.95)
+    card.cost:SetPoint("TOPRIGHT", -10, -76)
+    card.cost:SetJustifyH("RIGHT")
+    card.more = W.Text(card, 10, 0.9)
+    card.more:SetPoint("TOPLEFT", 10, -94)
+    card.more:SetWidth(CARD_W - 20)
+    for _, k in ipairs({ "kind", "name", "sub", "more" }) do if card[k].SetWordWrap then card[k]:SetWordWrap(false) end end
+    local box = CreateFrame("Button", nil, card)
+    box:SetSize(16, 16)
+    box:SetPoint("TOPRIGHT", -9, -11)
+    W.Skin(box, 0.6, 0.3, 0.03, 0.025, 0.02)
+    box.mark = box:CreateTexture(nil, "ARTWORK")
+    box.mark:SetPoint("TOPLEFT", 3, -3)
+    box.mark:SetPoint("BOTTOMRIGHT", -3, 3)
+    box:SetScript("OnClick", function() onCheck(card.data) end)
+    W.Tip(box, "On the list", "Uncheck it and the buff moves down to Off. It no longer counts for the total and the Shopping List.")
+    function card:Paint(hover)
+        local c = self.color
+        self.tint:SetColorTexture(c[1], c[2], c[3], hover and 0.2 or 0.08)
+    end
+    card:SetScript("OnEnter", function(self) self:Paint(true); onTip(self, self.data) end)
+    card:SetScript("OnLeave", function(self) self:Paint(); GameTooltip_Hide() end)
+    card:SetScript("OnClick", function(self) onClick(self.data) end)
+    card.box = box
+    return card
+end
+
+-- A buff that is off: a small button at the bottom
+local function MakeChip(parent, onCheck, onClick, onTip)
+    local chip = CreateFrame("Button", nil, parent)
+    chip:SetHeight(CHIP_H)
+    W.Skin(chip, 0.35, 0.08, 0, 0, 0)
+    chip.bar = chip:CreateTexture(nil, "ARTWORK")
+    chip.bar:SetPoint("TOPLEFT")
+    chip.bar:SetPoint("BOTTOMLEFT")
+    chip.bar:SetWidth(3)
+    chip.text = W.Text(chip, 11, 0.75)
+    chip.text:SetPoint("LEFT", 12, 0)
+    chip:SetScript("OnEnter", function(self) W.SetBorder(self, 1, 1, 1, 0.4); onTip(self, self.data) end)
+    chip:SetScript("OnLeave", function(self) W.SetBorder(self, 1, 1, 1, 0.08); GameTooltip_Hide() end)
+    -- a covered buff is on already: choose another item instead
+    chip:SetScript("OnClick", function(self) if self.data.on then onClick(self.data) else onCheck(self.data) end end)
+    return chip
+end
+
+-- The page: groups of cards side by side, below them what is off
+local function Cards(page, onCheck, onClick, onTip)
+    local holder = CreateFrame("Frame", nil, page)
+    holder:SetPoint("TOPLEFT", 14, -58)
+    holder:SetPoint("BOTTOMRIGHT", -10, 48)
+    local content = W.ScrollPage(holder)
+    local cards, chips, heads = {}, {}, {}
+    local function Head(i, x, y, text, sum)
+        local h = heads[i]
+        if not h then
+            h = W.Text(content, 12, 0.85)
+            h.sum = W.Text(content, 11, 0.6)
+            h.sum:SetPoint("LEFT", h, "RIGHT", 10, 0)
+            heads[i] = h
+        end
+        h:ClearAllPoints()
+        h:SetPoint("TOPLEFT", x, -y - 2)
+        h:SetText(text)
+        h.sum:SetText(sum or "")
+        h:Show(); h.sum:Show()
+    end
+    return function(list, paint)
+        local groups, off = { {}, {}, {}, {} }, {}
+        for _, d in ipairs(list) do
+            d.chip = not d.on or d.covered ~= nil and d.covered ~= false
+            local g = d.chip and off or groups[GroupOf(d.line)]
+            g[#g + 1] = d
+        end
+        local nc, nh, col, y = 0, 0, 0, 0
+        for gi, g in ipairs(groups) do
+            if #g > 0 then
+                -- a group that does not fit beside the one before starts a new line
+                if col > 0 and col + #g > COLS then col, y = 0, y + HEAD + CARD_H + GAP end
+                nh = nh + 1
+                local sum = 0
+                for _, d in ipairs(g) do if d.active and d.e.cost then sum = sum + d.e.each * d.e.need end end
+                Head(nh, col * (CARD_W + GAP), y, GROUPS[gi][1], sum > 0 and ns.Gold.Format(sum) or "")
+                for i, d in ipairs(g) do
+                    if col == COLS then col, y = 0, y + HEAD + CARD_H + GAP end
+                    nc = nc + 1
+                    local c = cards[nc] or MakeCard(content, onCheck, onClick, onTip)
+                    cards[nc] = c
+                    c:ClearAllPoints()
+                    c:SetPoint("TOPLEFT", col * (CARD_W + GAP), -y - HEAD)
+                    c.data, c.color = d, COLOR[d.line] or COLOR.weapon
+                    c.top:SetColorTexture(c.color[1], c.color[2], c.color[3], 1)
+                    c.kind:SetTextColor(c.color[1], c.color[2], c.color[3], 1)
+                    c:Paint()
+                    paint(c, d)
+                    c:Show()
+                    col = col + 1
+                end
+            end
+        end
+        if nc > 0 then y = y + HEAD + CARD_H + GAP end
+        if #off > 0 then
+            nh = nh + 1
+            Head(nh, 0, y, "Off", "click to add")
+            y = y + HEAD
+            local x, most = 0, COLS * (CARD_W + GAP) - GAP
+            for i, d in ipairs(off) do
+                local c = chips[i] or MakeChip(content, onCheck, onClick, onTip)
+                chips[i] = c
+                c.data = d
+                local k = COLOR[d.line] or COLOR.weapon
+                c.bar:SetColorTexture(k[1], k[2], k[3], d.on and 0.4 or 0.8)
+                c.text:SetText(d.name .. (d.on and d.covered and "  |cffff9040in " .. d.covered .. "|r" or ""))
+                local w = math.ceil(c.text:GetStringWidth() or 80) + 24
+                if x > 0 and x + w > most then x, y = 0, y + CHIP_H + 6 end
+                c:SetWidth(w)
+                c:ClearAllPoints()
+                c:SetPoint("TOPLEFT", x, -y)
+                c:Show()
+                x = x + w + 8
+            end
+            y = y + CHIP_H
+        end
+        for i = nc + 1, #cards do cards[i]:Hide() end
+        for i = #off + 1, #chips do chips[i]:Hide() end
+        for i = nh + 1, #heads do heads[i]:Hide(); heads[i].sum:Hide() end
+        content:SetHeight(math.max(1, y))
+        holder.ScrollPaint()
+    end
 end
 
 function U.BuildConsumables(page)
@@ -375,7 +572,7 @@ function U.BuildConsumables(page)
     end
     stacks:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
 
-    local Draw = Body(page, { "Buff", "Item", "Next upgrade", "In your bags", "Price" },
+    local Draw = Cards(page,
         function(d) P.Char().on[d.key] = not d.on; Refresh() end,
         function(d)
             local pick = P.Char().pick
@@ -392,7 +589,7 @@ function U.BuildConsumables(page)
         function(row, d) BuffTip(row, d.e, d) end)
     local total, hint = Footer(page, function() P.ShopConsumables(list) end,
         "Puts what is missing in your bags on Naowh's Shopping List. Nothing is added twice.")
-    hint:SetText("Click a row for other items. Two items with the same stat don't stack, so there is one per buff.")
+    hint:SetText("Click a card for other items. Two items with the same stat don't stack, so there is one per buff.")
     Live(page)
 
     function page:Refresh()
@@ -402,36 +599,37 @@ function U.BuildConsumables(page)
         stacks:Paint()
         list = P.Consumables(state.Level())
         local hex, sum, open, unknown = Hex(), 0, 0, false
-        Draw(list, function(row, d)
+        for _, d in ipairs(list) do
+            if d.active then
+                if d.e.cost then sum = sum + d.e.each * d.e.need; open = open + d.e.each * d.missing else unknown = true end
+            end
+        end
+        local r, g, b = W.Accent()
+        Draw(list, function(card, d)
             local e = d.e
-            row:Check(d.active)
-            row.icon:SetTexture(ItemIcon(e.c.id))
-            row.kind:SetText(d.name)
-            row.name:SetText(e.c.n .. (d.picked and "  " .. hex .. "your choice|r" or ""))
+            card.box.mark:SetColorTexture(r, g, b, 1)
+            card.icon:SetTexture(ItemIcon(e.c.id))
+            card.kind:SetText(d.name .. (d.picked and "  " .. hex .. "your choice|r" or ""))
+            card.name:SetText(e.c.n)
             local effect = e.text or e.hour and Hourly(e) or P.Effect(e.st)
-            row.sub:SetText(KIND[e.c.k] .. (KIND[e.c.k] ~= "Camping" and e.c.k ~= "dummy" and ", level " .. e.c.l or "") .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
-                .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %sGourmand: %d min|r"):format(hex, P.Minutes(e.c)) or ""))
-            row.cost:SetText(Cost(e.cost))
-            row.note:SetTextColor(1, 1, 1, 1)
+            card.sub:SetText(KIND[e.c.k] .. (KIND[e.c.k] ~= "Camping" and e.c.k ~= "dummy" and ", level " .. e.c.l or "") .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
+                .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %s%d min|r"):format(hex, P.Minutes(e.c)) or ""))
+            -- red: nothing there, yellow: some, green: enough
+            local c = d.have >= e.need and GREEN or d.have > 0 and YELLOW or RED
+            local part = e.need > 0 and math.min(1, d.have / e.need) or 1
+            card.fill:SetShown(part > 0 and not d.tooDear)
+            card.fill:SetWidth(math.max(1, (CARD_W - 20) * part))
+            card.fill:SetColorTexture(c[1], c[2], c[3], 1)
+            card.note:SetTextColor(c[1], c[2], c[3], 1)
+            card.note:SetText(d.tooDear and "|cffff9040over your limit|r" or ("%d / %d"):format(d.have, e.need))
+            card.cost:SetText(Cost(e.cost))
             local n = d.next
             if n then
                 local left = n.level - state.Level()
-                row.more:SetText(("%sin %d level%s|r  %s"):format(left <= 2 and "|cffff9040" or left <= 5 and "|cffffd24a" or "|cffaaaaaa", left, left == 1 and "" or "s",
-                    n.same and "the same item gets stronger" or n.e.c.n))
-                local gain = n.e.text or P.Effect(n.e.st)
-                row.more2:SetText(("Level %d%s"):format(n.level, gain ~= "" and "  |cffffffff" .. gain .. "|r" or ""))
+                card.more:SetText(("%sin %d level%s|r  %s"):format(left <= 2 and "|cffff9040" or left <= 5 and "|cffffd24a" or "|cffaaaaaa", left, left == 1 and "" or "s",
+                    n.same and "gets stronger" or n.e.c.n))
             else
-                row.more:SetText((d.line == "fire" or d.line == "dummy" or state.Level() >= ns.MaxLevel()) and "" or "|cff888888" .. (d.nextDear and "Better ones cost more than your limit" or "Nothing better up to level " .. ns.MaxLevel()) .. "|r")
-                row.more2:SetText("")
-            end
-            -- a single line stands in the middle
-            row.more:ClearAllPoints()
-            if (row.more2:GetText() or "") ~= "" then row.more:SetPoint("TOPLEFT", X_MORE, -5) else row.more:SetPoint("LEFT", X_MORE, 0) end
-            row.note:SetText(d.covered and "|cffff9040covered by " .. d.covered .. "|r"
-                or d.tooDear and "|cffff9040nothing within your limit|r"
-                or ("%s%d / %d|r"):format(not d.active and "|cffaaaaaa" or d.have >= e.need and "|cff5fd97a" or d.have > 0 and "|cffffd24a" or "|cffff6a5a", d.have, e.need))
-            if d.active then
-                if e.cost then sum = sum + e.each * e.need; open = open + e.each * d.missing else unknown = true end
+                card.more:SetText((d.line == "fire" or d.line == "dummy" or state.Level() >= ns.MaxLevel()) and "" or "|cff888888" .. (d.nextDear and "Better ones are over your limit" or "Best up to level " .. ns.MaxLevel()) .. "|r")
             end
         end)
         total:SetText(("%s: %s   |cff999999still to buy:|r %s"):format(ns.db.prep.stacks and "Full stacks" or ns.db.prep.hours .. " hours", Cost(sum, unknown),

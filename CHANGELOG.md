@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.37.0
+- **Consumables as cards.** Every buff is a card in its own colour, the same colours as in Raid Prep of Destroza Crafts, sorted into Food & Camp, Weapon, Elixirs & Scrolls and Backup & Extras. A bar shows how much of it is in your bags: red nothing, yellow some, green enough.
+- Buffs that are off are small buttons at the bottom. Click one to put it on the list.
+- **Full stacks leaves out what you replace soon:** when something better comes within 2 levels, you only buy what the play time needs.
+
 ## v1.36.6
 - **Camp buffs are bought finished.** The Enchanted Lute and the other camp items go on the Shopping List themselves instead of their materials (no more Strange Dust), and the price shown is that of the finished item.
 

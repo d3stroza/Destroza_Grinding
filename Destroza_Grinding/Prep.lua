@@ -349,16 +349,20 @@ end
 local function RoundUp(n, stack) return stack and math.ceil(n / stack) * stack or n end
 
 -- Every amount up to full stacks. Two weapons with the same stone share them.
-local function FullStacks(rows)
+-- Something better comes within SOON levels: then only what the play time needs
+local SOON = 2
+local function FullStacks(rows, level)
     local first = {}
     for _, row in ipairs(rows) do
         for _, e in ipairs(row.options) do
             e.plain = e.need
-            e.need = RoundUp(e.need, P.Stack(e.c.id))
+            row.soon = row.next ~= nil and not row.next.same and row.next.level - level <= SOON
+            if not (row.soon and e == row.e) then e.need = RoundUp(e.need, P.Stack(e.c.id)) end
         end
         local other = row.active and first[row.e.c.id]
         if other then
-            local sum = RoundUp(other.e.plain + row.e.plain, P.Stack(row.e.c.id))
+            local sum = other.e.plain + row.e.plain
+            if not row.soon then sum = RoundUp(sum, P.Stack(row.e.c.id)) end
             other.e.need = math.ceil(sum / 2)
             row.e.need = sum - other.e.need
         elseif row.active then first[row.e.c.id] = row end
@@ -544,7 +548,7 @@ function P.Consumables(level)
     if level < ns.MaxLevel() then
         for _, row in ipairs(rows) do row.next, row.nextDear = P.NextUpgrade(row, level, taken) end
     end
-    if ns.db.prep.stacks then FullStacks(rows) end
+    if ns.db.prep.stacks then FullStacks(rows, level) end
     -- the same item twice (two weapons): what you have is shared
     local left = {}
     for _, row in ipairs(rows) do
