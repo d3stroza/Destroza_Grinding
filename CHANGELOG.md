@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.30.1
+- For classes that fight with weapons, slower movement counts as annoying now. Less attack power, weapon damage, strength, agility or healing taken and damage from your own hits no longer do.
+
 ## v1.30.0
 - Curses, diseases and poisons only count as annoying if your class feels them: at least about 10% of your stats, damage or the damage you take, 5% chance to hit, or slower attacks. Less intellect means nothing to a warrior, and neither does a silence. The icons and the filter Easy follow.
 - The details say what each of them does, and list the harmless ones in grey.

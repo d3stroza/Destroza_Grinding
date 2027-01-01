@@ -122,13 +122,15 @@ STAT = {0: "Str", 1: "Agi", 2: "Sta", 3: "Int", 4: "Spi", -1: "all stats"}
 
 def ailment(r, c):
     """What a curse, disease or poison does: (who feels it, text).
+    Weaker hits (attack power, weapon damage, strength, agility), less healing
+    and thorns do not count for "P": Gerrit's choice as a warrior.
     Who: "P" fights with weapons, "M" uses mana, "PM" everybody, "" nobody.
     Felt = at least 10% of what somebody of the mob's level usually has, damage
     over time at least 15% of what the mob's own hits do."""
     lv = (int(c["MinLevel"]) + int(c["MaxLevel"])) / 2
     hit = (float(c["MinMeleeDmg"]) + float(c["MaxMeleeDmg"])) / 2
     dps = hit / max(1, float(c["MeleeBaseAttackTime"])) * 1000
-    stat, ap, weapon, armor = 20 + 2.2 * lv, 60 + 8 * lv, 5 + 2.3 * lv, 30 * lv + 100
+    stat, armor = 20 + 2.2 * lv, 30 * lv + 100
     who, text = set(), []
     stacks = max(1, int(r["StackAmount"]))
     for k in (1, 2, 3):
@@ -146,7 +148,7 @@ def ailment(r, c):
         elif a == 29:
             text.append("%+d %s" % (n, STAT[misc]))
             if x >= 0.1 * stat:
-                who |= set({0: "P", 1: "P", 3: "M", 4: "M"}.get(misc, "PM"))
+                who |= set({0: "", 1: "", 3: "M", 4: "M"}.get(misc, "PM"))
         elif a == 137:
             text.append("%+d%% %s" % (n, STAT[misc]))
             who |= set("PM") if x >= 10 else set()
@@ -158,10 +160,8 @@ def ailment(r, c):
             who |= set("P") if x >= 5 else set()
         elif a == 99:
             text.append("%+d attack power" % n)
-            who |= set("P") if x >= 0.1 * ap else set()
         elif a == 13 and misc & 1:
             text.append("%+d weapon damage" % n)
-            who |= set("P") if x >= 0.1 * weapon else set()
         elif a == 14:
             text.append("%+d damage taken per hit" % n)
             who |= set("PM") if x >= 0.1 * hit else set()
@@ -172,8 +172,8 @@ def ailment(r, c):
             text.append("%+d armor" % n)
             who |= set("PM") if x >= 0.1 * armor else set()
         elif a == 33:
-            text.append("%+d%% movement speed" % n)     # matters for those who keep away from mobs
-            who |= set("M")
+            text.append("%+d%% movement speed" % n)
+            who |= set("PM")
         elif a == 65:
             text.append("%+d%% casting speed" % n)
             who |= set("M")
@@ -182,7 +182,7 @@ def ailment(r, c):
             who |= set("M")
         elif a == 118:
             text.append("%+d%% healing taken" % n)
-            who |= set("PM")
+            who |= set("M")
         elif a == 88:
             text.append("%+d%% health regeneration" % n)
         elif a == 42:
@@ -193,7 +193,6 @@ def ailment(r, c):
                 who |= set("P")
             elif 2 in does:
                 text.append("your hits can hurt you")
-                who |= set("P")
     return "".join(sorted(who, reverse=True)), ", ".join(text)
 
 
