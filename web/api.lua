@@ -326,7 +326,7 @@ function A.measure(o)
     local c = box.Destroza_GrindingCharDB
     if type(c) ~= "table" then return { error = box.Destroza_GrindingDB and "account" or "other" } end
     ns.cdb.stats = {}
-    local out = { spots = {}, strength = c.strength, route = nil }
+    local out = { spots = {}, strength = c.strength, aoe = c.aoe, route = nil }
     for id, st in pairs(type(c.stats) == "table" and c.stats or {}) do
         local s = E.Find(ns.MERGED[id] or id)
         if s and type(st) == "table" and (st.time or 0) > 0 and (st.kills or 0) > 0 and st.lt then

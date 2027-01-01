@@ -5,10 +5,10 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '6';
+const V = '7';
 
 // ------------------------------------------------------------------ settings
-const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
+const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
   route: '', stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
 let S = structuredClone(DEFAULT);
 try { const o = JSON.parse(localStorage.getItem('dgrind') || '{}'); S = { ...S, ...o, prep: { ...S.prep, ...(o.prep || {}) } }; } catch { /* first visit or storage off */ }
@@ -44,7 +44,7 @@ const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: [
 
 // ------------------------------------------------------------------ the addon
 const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles'];
-let SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
+let PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
   const toc = await text(`Destroza_Grinding/Destroza_Grinding.toc?v=${Date.now() / 36e5 | 0}`);
@@ -71,8 +71,8 @@ async function start() {
   return ver;
 }
 const setup = () => {
-  const r = call('setup', { level: S.lo, class: S.class, side: S.side, strength: S.strength, bonus: S.bonus, layers: S.layers });
-  SPOTS = call('spots');
+  const r = call('setup', { level: S.lo, class: S.class, side: S.side, strength: S.strength, bonus: S.bonus, layers: S.layers, aoe: S.aoe ?? undefined });
+  PACE = r; SPOTS = call('spots');
   BY = Object.fromEntries(SPOTS.map(s => [s.id, s]));
   BY_ZONE = Object.fromEntries(SPOTS.map(s => [s.map, s.zone]));
   return r;
@@ -444,6 +444,7 @@ function measureDialog(msg) {
     if (o.error) { call('measure', { text: S.stats || undefined }); return measureDialog(o.error === 'account' ? 'Das ist die Datei für den ganzen Account. Nimm die aus dem Ordner deines Charakters.' : 'Das ist keine gespeicherte Datei von Destroza Grinding.'); }
     S.stats = text;
     if (o.strength) S.strength = o.strength;
+    S.aoe = o.aoe ?? null;
     if (o.level) { S.lo = Math.min(59, o.level); S.hi = S.range ? Math.min(59, S.lo + 2) : S.lo; }
     if (!S.route && o.route) { S.route = o.route; ROUTE = null; }
     save(); all(); measureDialog();
@@ -483,20 +484,20 @@ function form() {
   document.querySelectorAll('#faction button').forEach(b => b.classList.toggle('on', b.dataset.v === S.side));
   $('#class').value = S.class; $('#strength').value = S.strength; $('#sort').value = S.sort; $('#min').value = S.min; $('#minout').textContent = S.min;
   document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', !!S.filters[b.dataset.k]));
-  document.querySelectorAll('#bonus button').forEach(b => b.classList.toggle('on', b.dataset.k === 'layers' ? S.layers > 0 : S.bonus[b.dataset.k] !== false));
+  document.querySelectorAll('#bonus button').forEach(b => b.classList.toggle('on', b.dataset.k === 'layers' ? S.layers > 0 : b.dataset.k === 'aoe' ? PACE.aoe : S.bonus[b.dataset.k] !== false));
   $('#measure').classList.toggle('has', !!S.stats);
 }
 function all() {
-  save(); form(); setup(); SPOTS.forEach(s => { delete s.gold; }); compute(); refresh(); link();
+  save(); setup(); form(); SPOTS.forEach(s => { delete s.gold; }); compute(); refresh(); link();
   if (selected) { detail(BY[selected], POINTS.get(selected)?.lv ?? S.lo); drawArea(BY[selected], false); }
   if (TAB === 'route') route(); else if (TAB !== 'spots') prepPage(TAB);
 }
 function wire() {
   $('#class').innerHTML = Object.entries(CLASSES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
   $('#filters').append(...Object.entries(FILTERS).map(([key, f]) => { const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1]; b.onclick = () => { S.filters[key] = !S.filters[key]; save(); form(); refresh(); }; return b; }));
-  $('#bonus').append(...Object.entries({ ...BONUS, layers: ['Layers', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf'] }).map(([key, f]) => {
+  $('#bonus').append(...Object.entries({ ...BONUS, layers: ['Layers', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf'], aoe: ['Ich pulle AoE', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] }).map(([key, f]) => {
     const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1];
-    b.onclick = () => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); }; return b; }));
+    b.onclick = () => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else if (key === 'aoe') S.aoe = !PACE.aoe; else if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); }; return b; }));
   let t; const later = () => { clearTimeout(t); t = setTimeout(all, 90); };
   const level = v => { S.lo = Math.min(59, Math.max(5, v)); if (!S.range || S.hi < S.lo) S.hi = S.lo; form(); later(); };
   $('#lo').oninput = e => level(+e.target.value);
