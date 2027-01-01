@@ -332,7 +332,7 @@ function A.measure(o)
         if s and type(st) == "table" and (st.time or 0) > 0 and (st.kills or 0) > 0 and st.lt then
             ns.cdb.stats[s.id] = st
             out.level = math.max(out.level or 0, st.level or 0)
-            out.spots[#out.spots + 1] = { id = s.id, time = st.time, kills = st.kills, xp = st.xp, level = st.level }
+            out.spots[#out.spots + 1] = { id = s.id, time = st.time, kills = st.kills, xp = st.xp, level = st.level, counts = ns.Session.Measured(s.id) ~= nil }
         end
     end
     local parts = {}

@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.31.0
+- What you measured at a spot counts for the points and for your pace only from 30 minutes on: half at first, more with every minute, in full after an hour. Before, a few minutes counted in part. The details show how many minutes are left.
+
 ## v1.30.2
 - New website with all spots on a world map: https://d3stroza.github.io/Destroza_Grinding/ Plan a route there and import it in the Route tab.
 - No changes in the game.

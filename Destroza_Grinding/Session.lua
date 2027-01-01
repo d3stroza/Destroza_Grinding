@@ -10,7 +10,9 @@ local S = {}
 ns.Session = S
 
 local GAP = 180                 -- seconds without a kill = a break
-local MIN_TIME = 300            -- a spot's value is shown after 5 minutes
+local MIN_TIME = 300            -- a spot's value is shown after 5 minutes ...
+local ENOUGH = 1800             -- ... counts for points and pace after 30 ...
+local FULL = 3600               -- ... and counts in full after an hour
 local NEAR = 250                -- yards around a spot that count as "at the spot"
 
 local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
@@ -202,17 +204,19 @@ function S.ToLevel()
     return BaseLeft() / (c.base / time)
 end
 
--- What was measured at a spot, once it is enough to say something
+-- What was measured at a spot, once it is enough to count, and how much it
+-- counts: half after 30 minutes, in full after an hour
 function S.Measured(id)
     local st = ns.cdb.stats[id]
-    return st and st.time >= MIN_TIME and st.kills > 0 and st or nil
+    if st and st.time >= ENOUGH and st.kills > 0 then return st, math.min(1, st.time / FULL) end
 end
 
--- Measured XP an hour at a spot without rested bonus, kills an hour, level
+-- Measured XP an hour at a spot without rested bonus, kills an hour, level and
+-- the minutes until it counts
 function S.SpotRate(spot)
     local st = ns.cdb.stats[spot.id]
     if not st or st.time < MIN_TIME then return nil end
-    return st.xp / st.time * 3600, st.kills / st.time * 3600, st.level
+    return st.xp / st.time * 3600, st.kills / st.time * 3600, st.level, st.time < ENOUGH and math.ceil((ENOUGH - st.time) / 60) or nil
 end
 
 -- Measured gold an hour at a spot in copper

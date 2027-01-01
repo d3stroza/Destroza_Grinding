@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '7';
+const V = '8';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -317,6 +317,7 @@ function detail(s, level) {
       if (p.layered >= 1) calc += line('davon durch Layer-Wechsel', `+${Math.round(p.layered)}`, 1);
     }
     calc += line(p.own ? 'XP pro Stunde' : 'XP pro Stunde (geschätzt)', num(p.xph));
+    if (p.own?.share < 1) calc += line('deine Messung zählt bisher zu', `${Math.round(p.own.share * 100)}%`, 1);
     if (p.cave > 1.005) calc += line('Cave', pct(p.cave), 1);
     if (Math.abs(p.bonus / p.cave - 1) >= 0.005) calc += line(p.measured ? 'im Video gemessen' : p.tip ? 'Tipp von Spielern' : 'im Video genannt', pct(p.bonus / p.cave), 1);
   }
@@ -436,8 +437,8 @@ function measureDialog(msg) {
     <p>Das Addon misst im Spiel, wie schnell du wirklich bist. Mit dieser Datei rechnet die Seite mit deinem Tempo statt mit Durchschnittswerten. Sie bleibt in deinem Browser und wird nirgends hochgeladen.</p>
     <p class="path">_forever_ \\ WTF \\ Account \\ <i>Account</i> \\ <i>Realm</i> \\ <i>Charakter</i> \\ SavedVariables \\ <b>Destroza_Grinding.lua</b></p>
     <label class="drop"><input type="file" accept=".lua" hidden><b>Datei auswählen</b> oder hierher ziehen</label>${msg ? `<p class="warn">${msg}</p>` : ''}
-    ${r ? `<h3>${r.spots.length} gemessene Spots</h3><table class="ms">${r.spots.sort((a, b) => b.time - a.time).map(x => `<tr><td>${esc(BY[x.id].name)}<small>auf Level ${x.level || '?'}</small></td><td>${dur(x.time)}</td><td>${Math.round(x.kills / x.time * 3600)} Kills/h</td><td>${k(x.xp / x.time * 3600)} XP/h</td></tr>`).join('')}</table><button id="mdel">Messwerte entfernen</button>` : ''}
-    <p class="dimtext">Das Spiel schreibt die Datei beim Ausloggen und bei /reload.</p>`;
+    ${r ? `<h3>${r.spots.length} gemessene Spots</h3><table class="ms">${r.spots.sort((a, b) => b.time - a.time).map(x => `<tr><td>${esc(BY[x.id].name)}<small>auf Level ${x.level || '?'}${x.counts ? '' : ', zählt noch nicht'}</small></td><td>${dur(x.time)}</td><td>${Math.round(x.kills / x.time * 3600)} Kills/h</td><td>${k(x.xp / x.time * 3600)} XP/h</td></tr>`).join('')}</table><button id="mdel">Messwerte entfernen</button>` : ''}
+    <p class="dimtext">Ein Spot zählt ab 30 Minuten Messung zur Hälfte, ab 1 Stunde voll. Das Spiel schreibt die Datei beim Ausloggen und bei /reload.</p>`;
   const take = async f => {
     if (!f) return;
     const text = await f.text(), o = call('measure', { text });

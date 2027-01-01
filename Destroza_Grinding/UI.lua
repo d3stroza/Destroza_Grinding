@@ -131,7 +131,7 @@ local function PointsTip(row)
     tt:AddLine(" ")
     tt:AddLine((p.own and "Your own value counts here instead of the estimate. "
         or p.paced and "Kills per hour follow the pace you measured at other spots. "
-        or "Kills per hour follow your own pace once you have measured a spot. ") .. "Not counted: distance, gold and quests.", 0.7, 0.7, 0.7, true)
+        or "Kills per hour follow your own pace once you have measured a spot for 30 minutes. ") .. "Not counted: distance, gold and quests.", 0.7, 0.7, 0.7, true)
     tt:AddLine("Right-click: favorite, route, cave, hide", 0.7, 0.7, 0.7)
     tt:Show()
 end
@@ -491,7 +491,7 @@ local function BuildSpots(page)
             L[#L + 1] = ("|cffff5a5aVideo:|r Corealis made %s an hour here at level %s"):format(table.concat(got, " and "),
                 s.at[1] == s.at[2] and s.at[1] or s.at[1] .. "-" .. s.at[2])
         end
-        local rate, kills, at = ns.Session.SpotRate(s)
+        local rate, kills, at, left = ns.Session.SpotRate(s)
         if rate then
             L[#L + 1] = ("%sYou measured %s XP/h|r here (%d kills/h, level %d, without rested bonus)"):format(hex,
                 ns.Session.FormatXP(rate), math.floor(kills + 0.5), at or 0)
@@ -500,6 +500,7 @@ local function BuildSpots(page)
                 L[#L] = L[#L] .. ("\n   At level %d that is about |cffffffff%s XP/h|r"):format(level, ns.Session.FormatXP(p.own.xph))
             end
         end
+        if left then L[#L + 1] = ("   |cffaaaaaaCounts for the points from 30 minutes on: %d more to go|r"):format(left) end
         local gold = ns.Session.SpotGold(s)
         if gold then
             L[#L + 1] = ("Your loot here: |cffffffff%s|r an hour (%s)"):format(ns.Gold.Format(gold),

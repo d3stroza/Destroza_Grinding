@@ -93,7 +93,7 @@ end
 -------------------------------------------------------------------------------
 local MOST = 250                        -- kills an hour, faster is not possible
 local USUAL, USUAL_AOE = 150, 180       -- your pace as long as you have not measured any
-local ENOUGH = 1800                     -- seconds until your own value counts in full
+local ENOUGH = 1800                     -- seconds of a usual pace mixed into yours
 local AOE_CLASS = { MAGE = true, PALADIN = true, WARLOCK = true }
 
 -- What the camp has in an hour
@@ -167,11 +167,12 @@ function E.Pace()
     local sum = { [true] = { 0, 0, 0 }, [false] = { 0, 0, 0 } }
     local xpSum, xpTime, level = 0, 0, ns.Level()
     for id, st in pairs(ns.cdb.stats) do
-        local spot = ns.Session.Measured(id) and E.Find(id)
+        local counts, share = ns.Session.Measured(id)
+        local spot = counts and E.Find(id)
         if spot then
-            -- what you did many levels ago says less about you today, and a
-            -- few minutes say little at all. Neither do camps full of casters.
-            local w = math.min(1, Fight(spot).factor) * st.time * math.min(1, st.time / ENOUGH) * math.exp(-math.abs(level - st.level) / 5)
+            -- what you did many levels ago says less about you today. So do
+            -- camps full of casters.
+            local w = math.min(1, Fight(spot).factor) * st.time * share * math.exp(-math.abs(level - st.level) / 5)
             local t = sum[spot.tags.aoe == true]
             -- as if the camp were an average one: no gain or loss by how its mobs fight
             t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor / Clear(st.lt / st.time, spot.avg)), t[2] + w
@@ -230,17 +231,17 @@ function E.Score(spot, level, opt)
     -- a good name does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus, cave = 1, 1 end
 
-    -- your own value beats all of that, more and more over the first half hour
+    -- your own value beats all of that, more and more up to an hour
     local own
-    local st = ns.Session.Measured(spot.id)
+    local st, share = ns.Session.Measured(spot.id)
     if st then
         local _, was = MobValue(st.lt / st.time, spot.avg)
         if was and was > 0 then
-            own = { share = math.min(1, st.time / ENOUGH), time = st.time, kills = st.kills / st.time * 3600,
+            own = { share = share, time = st.time, kills = st.kills / st.time * 3600,
                 xph = st.xp / st.time * 3600 * xp / was * Clear(level, spot.avg) / Clear(st.lt / st.time, spot.avg) }
-            bonus = 1 + (bonus - 1) * (1 - own.share)
-            cave = 1 + (cave - 1) * (1 - own.share)
-            perHour = own.share * own.xph + (1 - own.share) * perHour
+            bonus = 1 + (bonus - 1) * (1 - share)
+            cave = 1 + (cave - 1) * (1 - share)
+            perHour = share * own.xph + (1 - share) * perHour
         end
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
