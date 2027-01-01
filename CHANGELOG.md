@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.33.1
+- The button for the next spot is gone from the tracker. /dgrind next still does it.
+
 ## v1.33.0
 - New: pause button on the tracker, left of the restart arrow. While it is paused, time, kills and loot do not count, neither for the session nor for the spot. The values turn orange, and the first kill reminds you in the chat. Also as /dgrind pause for a macro.
 

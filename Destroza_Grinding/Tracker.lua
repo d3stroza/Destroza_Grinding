@@ -65,7 +65,7 @@ local function Hover()
     local held = ns.Session.Paused()
     for _, b in ipairs(frame.buttons) do b:SetAlpha(held and b == frame.pause and 1 or a) end
     -- a long name makes room for them
-    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -102 or -10, 0) end
+    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -84 or -10, 0) end
 end
 
 local function Place()
@@ -115,8 +115,6 @@ local function Build()
     end
     local close = Mini("x", { "End this spot", "Removes the waypoint and hides this frame." }, function() ns.Stop() end)
     close:SetPoint("TOPRIGHT", -4, -4)
-    local nxt = Mini(">", { "Next spot", "Goes to the stop of your route if one is due. Otherwise the next alternative of the list, when it is too crowded here." }, function() ns.GoNext() end)
-    nxt:SetPoint("RIGHT", close, "LEFT", 0, 0)
     local size = Mini("-", { "Small / large", "Switches between one line with your values and the full frame." }, function()
         DB().mini = not DB().mini
         T.Update()
@@ -152,8 +150,8 @@ local function Build()
     end
     pause:HookScript("OnEnter", pause.Draw)
     pause:HookScript("OnLeave", pause.Draw)
-    frame.close, frame.nxt, frame.size, frame.pause = close, nxt, size, pause
-    frame.buttons = { close, nxt, size, reset, pause }
+    frame.close, frame.size, frame.pause = close, size, pause
+    frame.buttons = { close, size, reset, pause }
 
     frame.name = W.Text(frame, 11, 0.75)
     frame.name:SetPoint("TOPLEFT", 12, -8)
@@ -193,7 +191,7 @@ local function DrawFull(hex, keys, spot)
     local held = ns.Session.Paused() and PAUSED .. "  " or ""
     if spot then
         frame.name:SetText(held .. spot.name)
-        frame.size:SetPoint("RIGHT", frame.nxt, "LEFT", 0, 0)
+        frame.size:SetPoint("RIGHT", frame.close, "LEFT", 0, 0)
     else
         frame.name:SetText(held .. "No active spot")
         frame.size:SetPoint("TOPRIGHT", -4, -4)
@@ -265,7 +263,6 @@ function T.Update()
     if mini then frame.line2:Hide() end
     frame.line:SetShown(mini)
     frame.close:SetShown(not mini and spot ~= nil)
-    frame.nxt:SetShown(not mini and spot ~= nil)
     if mini then for _, row in ipairs(frame.rows) do row.l:Hide(); row.r:Hide() end end
     if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
     frame:Show()

@@ -89,7 +89,7 @@ local function OnLevelUp(level)
         if not ns.db.levelUp or level < ns.MIN_LEVEL or level >= ns.MaxLevel() then return end
         local due = ns.Route.Due(level)
         if due and due.from == level then
-            ns.Print(("Level %d - next stop on your route: |cffffffff%s|r (%s, mobs %d-%d). Click > on the tracker."):format(
+            ns.Print(("Level %d - next stop on your route: |cffffffff%s|r (%s, mobs %d-%d). Type /dgrind next or click Go there in the window."):format(
                 level, due.spot.name, ns.ZoneName(due.spot.map), due.spot.lo, due.spot.hi))
             return
         end
@@ -100,7 +100,7 @@ local function OnLevelUp(level)
         if not best or best.spot.id == active.id then return end
         -- only when it is clearly better: moving costs time
         if ns.Engine.Score(active, level) < best.score * 0.7 then
-            ns.Print(("Level %d - %s is getting weak. Better now: |cffffffff%s|r (%s, mobs %d-%d). Click the arrow on the tracker or type /dgrind go."):format(
+            ns.Print(("Level %d - %s is getting weak. Better now: |cffffffff%s|r (%s, mobs %d-%d). Type /dgrind go or choose it in the window."):format(
                 level, active.name, best.spot.name, ns.ZoneName(best.spot.map), best.spot.lo, best.spot.hi))
         end
     end)
