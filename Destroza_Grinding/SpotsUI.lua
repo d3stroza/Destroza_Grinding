@@ -389,9 +389,9 @@ local function BuildList(page, height)
             row.name:SetText(s.name)
             row.lv:SetText(s.lo == s.hi and tostring(s.lo) or ("%d-%d"):format(s.lo, s.hi))
             local stop = ns.Route.Has(s.id)
-            local quests = e.parts and e.parts.quests or 0
+            local quests, open = e.parts and e.parts.quests or 0, e.parts and e.parts.questsOpen or 0
             row.sub:SetText((s.id == ns.cdb.active and hex .. "Active|r  " or "") .. ns.ZoneName(s.map) .. (stop and ("  %sroute %d+|r"):format(hex, stop.from) or "")
-                .. (quests > 0 and ("  |cffffd200%d quest%s|r"):format(quests, quests == 1 and "" or "s") or ""))
+                .. (open > 0 and ("  |T%s:12:12|t|cffffd200%d|r"):format(ns.Quests.ICON, open) or "") .. (quests > open and ("  |cffaaaaaa%d in log|r"):format(quests - open) or ""))
             local guess = ns.db.sort == "Gold" and ns.Loot.Gold(s) or 0
             row.right:SetText(guess > 0 and "|cffffd200~|r" .. ns.Gold.Format(guess) .. "/h"
                 or not e.parts and (s.avg > level and "from level " .. ns.Engine.StartLevel(s) or "no XP any more")
@@ -859,7 +859,6 @@ local function BuildDetail(page, height, map)
             if not row then
                 row = ns.Quests.Row(c, map)
                 row:SetWidth(width)
-                row.state:SetWidth(96)
                 questRows[i] = row
             end
             row:Set(q)

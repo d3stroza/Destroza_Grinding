@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.5
+- Quests have the signs of the game: gold ! = you can take it, grey ! = another quest comes first (the tooltip says which), grey ? = in your log, gold ? = ready to turn in. Also in the list of spots and on the map.
+
 ## v1.35.4
 - Details: "Too high - good from level ..." is no longer cut off.
 

@@ -549,9 +549,10 @@ function A.Create(parent, w, h)
         if changed or not goal then Place() end
     end
 
-    function v:ShowGiver(q)
+    function v:ShowGiver(q, state)
         if not giver.q then giver.back = { self.map, self.z, self.ox, self.oy } end
         giver.q = q
+        ns.Quests.PaintIcon(giver.tex, state == "later" and state or "open")
         giver.text:SetText(q.g .. (q.m ~= giver.back[1] and "  |cffffd200" .. ns.ZoneName(q.m) .. "|r" or ""))
         local z = fit * 1.1
         if q.m == self.map and giver.back[1] == q.m then z = math.min(self.z, fit * 2) end

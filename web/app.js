@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '14';
+const V = '15';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -335,7 +335,7 @@ function detail(s, level) {
     <h3>Mobs</h3><div class="mobs">${s.mobs.map((m, i) => `<a href="${m.id ? `${WH}npc=${m.id}` : '#'}" target="_blank" rel="noopener"><span class="face">${face(m.id) ? `<img loading="lazy" src="${face(m.id)}" alt="" onerror="this.remove()">` : ''}</span><b><i style="background:${COLORS[i % 8]}"></i>${esc(m.name)}</b>${m.share ? `<small>${Math.round(m.share * 100)}%</small>` : ''}</a>`).join('')}</div><p class="dimtext" id="spawncount"></p>
     ${bad ? `<h3>Wie sie kämpfen</h3><ul class="kinds">${bad}</ul>` : ''}
     ${r.gold ? `<h3>Loot <small>bei ${Math.round(r.gold.kills)} Kills/h, AH-Preise vom 30.12.2026</small></h3><table class="loot">${r.gold.top.map(x => `<tr><td>${item(x.id, x.name)}</td><td>${x.rate >= 0.1 ? Math.round(x.rate * 100) : num(x.rate * 100, 1)}%</td><td>${gold(x.each)}<small>${x.auction ? 'AH' : 'Vendor'}</small></td></tr>`).join('')}</table>` : ''}
-    ${r.quests.length ? `<h3>Quests zu diesen Mobs <small>${r.quests.length}</small></h3><ul class="quests">${r.quests.map(q => `<li><a href="${WH}quest=${q.id}" target="_blank" rel="noopener">${esc(q.name)}</a> <em>Level ${q.level}${q.elite ? ' Elite' : ''}</em><small>${q.giver ? `${esc(q.giver)}${q.zone ? `, ${esc(q.zone)}${q.x ? ` ${q.x.toFixed(1)}, ${q.y.toFixed(1)}` : ''}` : ''}` : ''}${q.xp ? ` · ${num(q.xp)} XP` : ''}${q.first ? ` · erst: ${esc(q.first)}` : ''}</small></li>`).join('')}</ul>` : ''}
+    ${r.quests.length ? `<h3>Quests zu diesen Mobs <small>${r.quests.length}</small></h3><ul class="quests">${r.quests.map(q => `<li><i class="qm${q.first ? ' later' : ''}" title="${q.first ? 'Erst eine andere Quest nötig' : 'Kann angenommen werden'}">!</i><a href="${WH}quest=${q.id}" target="_blank" rel="noopener">${esc(q.name)}</a> <em>Level ${q.level}${q.elite ? ' Elite' : ''}</em><small>${q.giver ? `${esc(q.giver)}${q.zone ? `, ${esc(q.zone)}${q.x ? ` ${q.x.toFixed(1)}, ${q.y.toFixed(1)}` : ''}` : ''}` : ''}${q.xp ? ` · ${num(q.xp)} XP` : ''}${q.first ? ` · erst: ${esc(q.first)}` : ''}</small></li>`).join('')}</ul>` : ''}
     ${calc ? `<details class="calc"><summary>So entstehen die Punkte (Level ${level})</summary><table>${calc}</table><p class="dimtext">Der beste Spot auf diesem Level hat 100 Punkte.</p></details>` : ''}
     ${r.flight ? `<p class="dimtext">Nächster Flight master: ${esc(r.flight.name)} ${r.flight.x}, ${r.flight.y}${r.flight.yards ? ` (${num(r.flight.yards)} yd)` : ''}</p>` : ''}`;
   d.hidden = false; d.scrollTop = 0;

@@ -274,9 +274,10 @@ function E.Score(spot, level, opt)
             perHour = share * own.xph + (1 - share) * perHour
         end
     end
-    local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
+    local quests, open = 0, 0
+    if not (opt and opt.plain) then quests, open = ns.Quests.Count(spot, level) end
     return perHour * bonus * ease,
-        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
+        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, questsOpen = open, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 

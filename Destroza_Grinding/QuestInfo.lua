@@ -95,13 +95,25 @@ function Q.ForSpot(spot, level)
     return list
 end
 
--- Quests you can work on here: in your log or available
+-- Quests you can work on here: in your log or available; and only the available ones
 function Q.Count(spot, level)
-    local n = 0
+    local n, open = 0, 0
     for _, e in ipairs(Q.ForSpot(spot, level)) do
         if e.state == "log" or e.state == "open" then n = n + 1 end
+        if e.state == "open" then open = open + 1 end
     end
-    return n
+    return n, open
+end
+
+-- The game's own signs: gold ! = you can take it, grey ! = another quest comes
+-- first, grey ? = in your log, gold ? = ready to turn in
+Q.ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
+local ICON_LOG = "Interface\\GossipFrame\\ActiveQuestIcon"
+function Q.PaintIcon(tex, state)
+    local grey = state == "later" or state == "log"
+    tex:SetTexture((state == "log" or state == "ready") and ICON_LOG or Q.ICON)
+    tex:SetDesaturated(grey)
+    tex:SetVertexColor(1, 1, 1, grey and 0.75 or 1)
 end
 
 -------------------------------------------------------------------------------
@@ -125,17 +137,15 @@ local function Before(e)
     return "After its previous part" .. (prev and (" [%d]"):format(prev.l) or "")
 end
 
+-- The sign in front says the rest
 local function StateText(e)
-    if e.state == "log" then
-        local r, g, b = ns.W.Accent()
-        return ("|cff%02x%02x%02xIn your log|r"):format(r * 255, g * 255, b * 255)
-    elseif e.state == "ready" then return "|cffffd200Ready to turn in|r"
-    elseif e.state == "open" then
-        local where = WhereText(e)
-        return "|cffffd200Available|r" .. (where and "  " .. where or "")
-    end
-    return "|cff999999" .. Before(e) .. "|r"
+    if e.state == "log" then return "|cffaaaaaain your log|r"
+    elseif e.state == "ready" then return "|cffffd200turn in|r"
+    elseif e.state == "open" then return WhereText(e) or "" end
+    return ""
 end
+
+local STATE = { log = "In your log", ready = "Ready to turn in", open = "Available", later = "Not yet available" }
 
 local function Starter(q)
     if q.i then return "Starts with an item that drops here: " .. q.i end
@@ -150,6 +160,8 @@ local function ShowTip(row)
     local q = e.q
     GameTooltip:SetOwner(row, "ANCHOR_RIGHT")
     GameTooltip:AddLine(q.n, 1, 0.82, 0)
+    if e.state == "later" then GameTooltip:AddLine(STATE.later .. ". " .. Before(e), 1, 0.6, 0.2, true)
+    else GameTooltip:AddLine(STATE[e.state], 1, 1, 1) end
     GameTooltip:AddLine(("Level %d, from level %d%s%s"):format(q.l, q.r,
         q.xp and (", about %d XP"):format(q.xp) or "", q.rep and ", repeatable" or ""), 0.7, 0.7, 0.7)
     if q.t then GameTooltip:AddLine(q.t, 1, 1, 1, true) end
@@ -161,7 +173,6 @@ local function ShowTip(row)
         end
         GameTooltip:AddDoubleLine(m[1], what, 0.85, 0.85, 0.85, 0.85, 0.85, 0.85)
     end
-    if e.first then GameTooltip:AddLine(Before(e), 1, 0.6, 0.2, true) end
     local from = Starter(q)
     if from then GameTooltip:AddLine(from, 0.7, 0.7, 0.7, true) end
     if e.q.m then GameTooltip:AddLine("From the spot to the quest giver: " .. (e.near and WhereText(e) or "|cffff9040other zone|r"), 0.7, 0.7, 0.7) end
@@ -180,15 +191,17 @@ function Q.Row(parent, map)
     row.hl:Hide()
     row.state = W.Text(row, 11, 0.9)
     row.state:SetPoint("RIGHT", -2, 0)
-    row.state:SetWidth(200)
     row.state:SetJustifyH("RIGHT")
     row.name = W.Text(row, 11, 0.95)
-    row.name:SetPoint("LEFT", 0, 0)
+    row.icon = row:CreateTexture(nil, "ARTWORK")
+    row.icon:SetSize(14, 14)
+    row.icon:SetPoint("LEFT", 0, 0)
+    row.name:SetPoint("LEFT", 18, 0)
     row.name:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
     row:SetScript("OnEnter", function(self)
         self.hl:Show()
         ShowTip(self)
-        if map and self.e.q.m and self.e.q.g then map:ShowGiver(self.e.q) end
+        if map and self.e.q.m and self.e.q.g then map:ShowGiver(self.e.q, self.e.state) end
     end)
     local function Leave(self)
         self.hl:Hide()
@@ -207,6 +220,7 @@ function Q.Row(parent, map)
         self.name:SetText(("|cff999999[%d]|r %s"):format(e.q.l, e.q.n))
         self.name:SetAlpha(e.state == "later" and 0.6 or 1)
         self.state:SetText(StateText(e))
+        Q.PaintIcon(self.icon, e.state)
     end
     return row
 end
