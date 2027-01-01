@@ -61,12 +61,13 @@ E.GreyDiff = GreyDiff
 
 -- Mobs above your level, the same rule for everybody, for 0, 1, 2, ... levels.
 -- CLEAR: what is left of your kills an hour - more health and armor, more
--- misses, parries and glancing blows. Lower mobs die faster: FASTER for every
+-- misses, parries and glancing blows, and more breaks (measured at the same
+-- spot: 26% more kills one level and a bit later). Lower mobs die faster: FASTER for every
 -- level below you, up to LOWEST levels (measured: 6 to 19% a level).
 -- EASE: what a mob is worth for the points because of the effort: they hit
 -- harder, you sit down more often. The XP an hour can still be good there, so
 -- this changes only the points. 3 levels above is never a good idea.
-local CLEAR = { [0] = 1, 0.93, 0.82, 0.68, 0.54, 0.42 }
+local CLEAR = { [0] = 1, 0.91, 0.78, 0.63, 0.49, 0.38 }
 local EASE = { [0] = 1, 0.97, 0.85, 0.55, 0.3, 0.15 }
 local FASTER, LOWEST = 0.08, 3
 local HIGH = 3                          -- levels above you that are too many
@@ -207,16 +208,18 @@ function E.Pace()
         local counts, share = ns.Session.Measured(id)
         local spot = counts and E.Find(id)
         if spot then
-            -- what you did many levels ago says less about you today. So do
-            -- camps full of casters.
-            local w = math.min(1, Fight(spot).factor) * st.time * share * math.exp(-math.abs(level - st.level) / 5)
-            local t = sum[spot.tags.aoe == true]
-            -- as if the camp were an average one: no gain or loss by how its mobs fight
-            local xp, clear = Look(spot, st.lt / st.time)
-            t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor / clear), t[2] + w
-            t[3] = t[3] + w * st.kills / st.time * 3600       -- as measured
-            if xp > 0 and not spot.custom then
-                xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, st.xp / st.kills / xp)), xpTime + w
+            local t, factor = sum[spot.tags.aoe == true], Fight(spot).factor
+            for _, m in ipairs(ns.Session.Parts(st)) do
+                -- what you did many levels ago says less about you today. So do
+                -- camps full of casters.
+                local w = math.min(1, factor) * m.time * share * math.exp(-math.abs(level - m.level) / 5)
+                -- as if the camp were an average one: no gain or loss by how its mobs fight
+                local xp, clear = Look(spot, m.level)
+                t[1], t[2] = t[1] + w * math.min(MOST, m.kills / m.time * 3600 / factor / clear), t[2] + w
+                t[3] = t[3] + w * m.kills / m.time * 3600       -- as measured
+                if xp > 0 and not spot.custom then
+                    xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, m.xp / m.kills / xp)), xpTime + w
+                end
             end
         end
     end
@@ -263,10 +266,18 @@ function E.Score(spot, level, opt)
     local own
     local st, share = ns.Session.Measured(spot.id)
     if st then
-        local was, then_ = Look(spot, st.lt / st.time)
-        if was > 0 then
-            own = { share = share, time = st.time, kills = st.kills / st.time * 3600,
-                xph = st.xp / st.time * 3600 * xp / was * clear / then_ }
+        -- each level you measured at, converted to this one; the closer, the
+        -- more it counts
+        local sum, time = 0, 0
+        for _, m in ipairs(ns.Session.Parts(st)) do
+            local was, then_ = Look(spot, m.level)
+            if was > 0 then
+                local w = m.time * math.exp(-math.abs(level - m.level))
+                sum, time = sum + w * m.xp / m.time * 3600 * xp / was * clear / then_, time + w
+            end
+        end
+        if time > 0 then
+            own = { share = share, time = st.time, kills = st.kills / st.time * 3600, xph = sum / time }
             bonus = 1 + (bonus - 1) * (1 - share)
             cave = 1 + (cave - 1) * (1 - share)
             perHour = share * own.xph + (1 - share) * perHour

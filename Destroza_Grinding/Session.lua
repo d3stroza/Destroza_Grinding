@@ -119,6 +119,11 @@ function S.OnKill(xp, base, now)
             st.xp, st.time, st.kills = st.xp + base, st.time + dt, st.kills + 1
             st.level = ns.Level()
             st.lt = (st.lt or 0) + st.level * dt     -- for the average level
+            -- and each level for itself: what you do today says more than last week
+            st.by = st.by or {}
+            local b = st.by[st.level] or { xp = 0, time = 0, kills = 0 }
+            st.by[st.level] = b
+            b.xp, b.time, b.kills = b.xp + base, b.time + dt, b.kills + 1
             -- loot has its own clock: older values were measured without it
             st.loot = st.loot or { time = 0 }
             st.loot.time = st.loot.time + dt
@@ -240,6 +245,18 @@ end
 function S.Measured(id)
     local st = ns.cdb.stats[id]
     if st and st.time >= ENOUGH and st.kills > 0 then return st, math.min(1, st.time / FULL) end
+end
+
+-- A measurement level by level: { { level, xp, time, kills }, ... }. What was
+-- measured before 1.36.1 is one entry with its average level.
+function S.Parts(st)
+    local out, xp, time, kills, lt = {}, st.xp, st.time, st.kills, st.lt
+    for level, b in pairs(st.by or {}) do
+        if b.time > 0 and b.kills > 0 then out[#out + 1] = { level = level, xp = b.xp, time = b.time, kills = b.kills } end
+        xp, time, kills, lt = xp - b.xp, time - b.time, kills - b.kills, lt - level * b.time
+    end
+    if time > 1 and kills > 0 then out[#out + 1] = { level = lt / time, xp = xp, time = time, kills = kills } end
+    return out
 end
 
 -- Measured XP an hour at a spot without rested bonus, kills an hour, level and

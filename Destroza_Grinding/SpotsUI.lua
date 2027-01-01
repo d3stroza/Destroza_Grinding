@@ -811,6 +811,16 @@ local function BuildDetail(page, height, map)
                 own[#own + 1] = ("At level %d that is about |cffffffff%s XP/h|r."):format(level, ns.Session.FormatXP(p.own.xph))
             end
         end
+        -- level by level, as soon as there is something to compare
+        local each = {}
+        for _, m in ipairs(rate and ns.Session.Parts(ns.cdb.stats[s.id]) or {}) do if m.time >= 600 then each[#each + 1] = m end end
+        if #each > 1 then
+            table.sort(each, function(a, b) return a.level < b.level end)
+            for _, m in ipairs(each) do
+                own[#own + 1] = ("|cffaaaaaaLevel %d:|r %s XP/h, %d kills/h |cffaaaaaa(%s)|r"):format(m.level + 0.5,
+                    ns.Session.FormatXP(m.xp / m.time * 3600), m.kills / m.time * 3600 + 0.5, ns.Session.FormatTime(m.time))
+            end
+        end
         if left then own[#own + 1] = ("|cffaaaaaaCounts for the points from 30 minutes on: %d more to go.|r"):format(left) end
         local got = ns.Session.SpotGold(s)
         if got then

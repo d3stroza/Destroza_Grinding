@@ -136,6 +136,12 @@ local function MoveMerged(db, cdb)
                 for _, k in ipairs({ "xp", "time", "kills" }) do o[k] = o[k] + st[k] end
                 o.lt = o.lt and st.lt and o.lt + st.lt or nil
                 o.level = math.max(o.level or 0, st.level or 0)
+                for level, b in pairs(st.by or {}) do
+                    o.by = o.by or {}
+                    local t = o.by[level] or { xp = 0, time = 0, kills = 0 }
+                    o.by[level] = t
+                    for _, k in ipairs({ "xp", "time", "kills" }) do t[k] = t[k] + b[k] end
+                end
                 for k, v in pairs(st.loot or {}) do o.loot = o.loot or {}; o.loot[k] = (o.loot[k] or 0) + v end
             end
             return MoveMerged(db, cdb)
