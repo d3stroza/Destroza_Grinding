@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '3';
+const V = '4';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
@@ -127,8 +127,9 @@ const DETAIL = 2.5;             // from this zoom on the zone maps take over
 function buildMap() {
   map = L.map('map', { crs: L.CRS.Simple, zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 90, minZoom: 0.5, maxZoom: 6.25, zoomControl: false, attributionControl: false, maxBoundsViscosity: 0.8 });
   L.control.zoom({ position: 'bottomright' }).addTo(map);
+  map.createPane('cont').style.zIndex = 200;
   for (const c of Object.values(CONT)) {
-    L.imageOverlay(`https://wow.zamimg.com/images/wow/classic/maps/enus/original/${c.img}.jpg`, [[(c.t - c.h + c.dy) / 100, (c.dx - c.l) / 100], [(c.t + c.dy) / 100, (c.dx - c.l + c.w) / 100]], { className: `cont cont${c.img}` }).addTo(map);
+    L.imageOverlay(`https://wow.zamimg.com/images/wow/classic/maps/enus/original/${c.img}.jpg`, [[(c.t - c.h + c.dy) / 100, (c.dx - c.l) / 100], [(c.t + c.dy) / 100, (c.dx - c.l + c.w) / 100]], { className: `cont cont${c.img}`, pane: 'cont' }).addTo(map);
   }
   map.createPane('zones').style.zIndex = 250;
   map.createPane('area').style.zIndex = 420;
