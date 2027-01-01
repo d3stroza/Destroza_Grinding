@@ -38,6 +38,8 @@ def dense(pts, want):
     return core
 
 
+# whole=true in the lists: a place where you walk through everything, so all its mobs and not only the dense part
+whole = {m[1] for name in ("Data", "VideoSpots", "GoldSpots") for m in re.finditer(r'id="([\w-]+)"[^\n]*\bwhole=true', open("%s/%s.lua" % (addon, name)).read())}
 spawns = {}
 for line in open(W + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
@@ -54,7 +56,7 @@ for line in open(W + "/fields.tsv"):
         continue
     w, h = float(w), float(h)
     pts = sorted({((a - x) / 100 * w, (b - y) / 100 * h) for i in f[13].split(",") for a, b in spawns.get((m, i), ())})
-    core = dense(pts, 0 if sid in parts else n)
+    core = [p for p in pts if far(p, (0, 0)) < 420] if sid in whole else dense(pts, 0 if sid in parts else n)
     if not core:
         none.append(f[15])
         continue

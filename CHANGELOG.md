@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.2
+- Crushridge ogres: the whole Ruins of Alterac are marked now (79 ogres instead of the 21 around the middle), and your time and kills count in all of it.
+
 ## v1.35.1
 - Spots tab: bigger map, narrower details. The mobs are one line each with a small model; the mouse shows it big. What hardly matters for your class is only in the tooltip of the list.
 - A click on a spot always uses the same zoom: about half of the zone around it, so you see where it is.

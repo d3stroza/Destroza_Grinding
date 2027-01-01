@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '12';
+const V = '13';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -254,7 +254,7 @@ async function drawArea(s, fly) {
   if (selected !== s.id) return;
   const z = zone(s.map), pts = [];
   s.mobs.forEach((m, i) => { const a = all[m.id] || []; for (let j = 0; j < a.length; j += 2) pts.push([a[j] / 1000 * z.w, a[j + 1] / 1000 * z.h, i]); });
-  const core = dense(pts, s.x / 100 * z.w, s.y / 100 * z.h, s.parts ? 0 : s.n), inside = new Set(core);
+  const core = s.whole ? pts.filter(p => Math.hypot(p[0] - s.x / 100 * z.w, p[1] - s.y / 100 * z.h) < 420) : dense(pts, s.x / 100 * z.w, s.y / 100 * z.h, s.parts ? 0 : s.n), inside = new Set(core);
   if (pts.length) {
     const r = 46, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${z.w} ${z.h}`);
@@ -269,7 +269,7 @@ async function drawArea(s, fly) {
     pinOf[s.id]?.setLatLng(tops[s.id]);
   }
   const span = i => Math.max(20, Math.round((Math.max(...core.map(p => p[i])) - Math.min(...core.map(p => p[i]))) / 10) * 10);
-  $('#spawncount')?.replaceChildren(core.length ? `Markiert ist die dichteste Stelle: ${core.length} Spawnpunkte auf etwa ${span(0)} × ${span(1)} yd.${s.parts ? ` Der Spot besteht aus ${s.parts} Camps nebeneinander.` : ''}${pts.length > core.length ? ` Blasse Punkte: ${pts.length - core.length} weitere in ${s.zone}.` : ''}` : `${pts.length} Spawnpunkte in ${s.zone}`);
+  $('#spawncount')?.replaceChildren(core.length ? `Markiert ist ${s.whole ? 'das ganze Gebiet' : 'die dichteste Stelle'}: ${core.length} Spawnpunkte auf etwa ${span(0)} × ${span(1)} yd.${s.parts ? ` Der Spot besteht aus ${s.parts} Camps nebeneinander.` : ''}${pts.length > core.length ? ` Blasse Punkte: ${pts.length - core.length} weitere in ${s.zone}.` : ''}` : `${pts.length} Spawnpunkte in ${s.zone}`);
   if (fly) {
     const src = core.length ? core : [[s.x / 100 * z.w, s.y / 100 * z.h]];
     const b = L.latLngBounds(src.map(p => at(s.map, p[0] / z.w * 100, p[1] / z.h * 100))).extend(at(s.map, s.x, s.y)).pad(0.9);

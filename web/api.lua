@@ -143,7 +143,7 @@ function A.spots()
             if e and e.share >= 0.2 then bad[#bad + 1] = k[1] end
         end
         out[i] = { id = s.id, name = s.name, map = s.map, zone = ns.ZoneName(s.map), x = s.x, y = s.y, side = s.side, lo = s.lo, hi = s.hi, avg = s.avg,
-            n = s.n, parts = s.parts, resp = s.resp, kph = s.kph, xph = s.xph, gph = s.gph, rich = ns.Loot.IsGood(s) and true or false, tags = tags, mobs = mobs, note = s.note, cave = E.IsCave(s) and true or false,
+            n = s.n, whole = s.whole, parts = s.parts, resp = s.resp, kph = s.kph, xph = s.xph, gph = s.gph, rich = ns.Loot.IsGood(s) and true or false, tags = tags, mobs = mobs, note = s.note, cave = E.IsCave(s) and true or false,
             melee = f.melee and true or false, calls = f.calls and true or false, bad = bad, annoying = T.Annoying(s) ~= nil }
     end
     return out
