@@ -195,9 +195,19 @@ function ns.DetectSpot(name, now)
     ns.Refresh()
 end
 
+-- Not in dungeons, raids and battlegrounds: there it does not listen at all
 local kills = CreateFrame("Frame")
-kills:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
-kills:SetScript("OnEvent", function(_, _, msg)
+kills:RegisterEvent("PLAYER_ENTERING_WORLD")
+kills:SetScript("OnEvent", function(self, event, msg)
+    if event == "PLAYER_ENTERING_WORLD" then
+        if IsInInstance and IsInInstance() then
+            self:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+            guess.id = nil
+        else
+            self:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+        end
+        return
+    end
     -- the client may hide chat text in some fights: then this kill is skipped
     local ok, xp, name = pcall(ns.Session.KillXP, msg)
     if ok and xp and ns.cdb then ns.DetectSpot(name, GetTime()) end

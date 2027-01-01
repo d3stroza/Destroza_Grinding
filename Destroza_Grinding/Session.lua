@@ -79,7 +79,8 @@ local function SpotHere()
     local active = ns.ActiveSpot()
     if active then
         local d = ns.Distance(active)
-        if d and d <= (active.reach or NEAR) then return active end
+        -- some areas reach further than that
+        if d and d <= math.max(active.reach or NEAR, ns.Area and ns.Area.Shape(active).far or 0) then return active end
     end
     local map = C_Map.GetBestMapForUnit("player")
     local best, bestD

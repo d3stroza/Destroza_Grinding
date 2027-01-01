@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.37.2
+- Finding the spot by itself is off in dungeons, raids and battlegrounds. It does not even listen for kills there.
+- Your kills count for the active spot in its whole area, also where that reaches more than 250 yards.
+
 ## v1.37.1
 - **Areas show the whole place.** The outline of a spot now goes around all mobs that stand together, not only the densest part. The Darkmist Cavern is marked from the entrance to the back (47 mobs instead of 28). Patches that stand apart stay separate, and the largest one at the spot is marked.
 - The number of mobs, and with it the kills a spot allows in an hour, counts the whole marked area.
