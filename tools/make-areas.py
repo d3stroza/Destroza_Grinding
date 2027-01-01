@@ -43,7 +43,7 @@ for line in open(W + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
     spawns.setdefault((m, i), set()).add((round(float(x), 1), round(float(y), 1)))
 parts = {m[1] for m in re.finditer(r'^\["([\w-]+)"\]=\{with=', open(addon + "/MergedSpots.lua").read(), re.M)}
-out, none, corners = [], [], 0
+out, none, corners, cores = [], [], 0, {}
 for line in open(W + "/fields.tsv"):
     f = line.rstrip("\n").split("\t")
     sid, m, x, y, w, h, n = f[0], f[1], float(f[2]), float(f[3]), f[4], f[5], int(float(f[10]))
@@ -58,6 +58,9 @@ for line in open(W + "/fields.tsv"):
     if not core:
         none.append(f[15])
         continue
+    core_ids = f[13].split(",")
+    at = {((a - x) / 100 * w, (b - y) / 100 * h): k + 1 for k, i in reversed(list(enumerate(core_ids))) for a, b in spawns.get((m, i), ())}
+    cores[sid] = [(a, b, at[a, b]) for a, b in core]
     # grow, then shrink: closes the gaps between the mobs
     shape = unary_union([Point(p).buffer(ROOM + 26) for p in core]).buffer(-26)
     if shape.geom_type != "Polygon":

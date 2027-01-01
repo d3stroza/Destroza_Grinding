@@ -264,7 +264,8 @@ end
 -------------------------------------------------------------------------------
 local big, bigPaint, looked         -- looked: a spot opened with "World map" that is not active
 
--- The outline on a picture of the zone, w x h big, from its middle
+-- The outline on a picture of the zone, w x h big, seen from the point x0, y0
+-- of the picture (right, down)
 local function OnZone(s, w, h, x0, y0)
     local zw, zh = Zone(s.map)
     local o, out = A.Shape(s), {}
@@ -276,6 +277,7 @@ local function OnZone(s, w, h, x0, y0)
     return out
 end
 A.OnZone = OnZone
+A.ZoneSize = Zone
 
 local function BigSpot() return ns.db.area.map and (looked or spot) or nil end
 

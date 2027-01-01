@@ -1,5 +1,14 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.0
+- **New Spots tab**, laid out like the website: list on the left, a big map in the middle, all details on the right. The window is wider; on small screens it scales down.
+- Map: the wheel zooms, dragging moves it, a right-click zooms out to the whole continent, a click on a zone opens it. Each spot is a pin with its points. The selected spot shows its area and a coloured dot for every mob.
+- Details: the mobs as 3D models with their levels and share, loot with icons and item tooltips, and the sum behind the points to unfold.
+- Filters and bonus buttons fold away.
+- **Mobs above your level count by their own level**, not by the average of the camp. Before, a few mobs 3 levels above you hid behind lower ones. Their fights are slower (1/2/3 levels above: -7/-18/-32%), and the effort with breaks to eat costs points (-3/-15/-45%). XP per hour stays free of the second part.
+- The setting Careful / Normal / Strong is gone. Each spot says "Relaxed", "Some breaks" or "Hard" for your level instead.
+- New files: restart WoW completely once, `/reload` is not enough.
+
 ## v1.34.1
 - Spots made of several camps: the kinds of mobs are counted around all of their camps, not only the first. Some spots turned out to have casters in the second camp.
 - The bonus for melee camps fades out when a few mobs (5 to 20%) fight from range, instead of being lost at once.

@@ -6,6 +6,7 @@
 --                   than 250 an hour is no gain, nobody kills that fast.
 --                   Where you measured yourself, your XP an hour counts instead
 --                 x small bonus for caves and spots named by others
+--                 x effort: less if many mobs are 2 or more levels above you
 -- Points = score in % of the best spot in the list (best = 100).
 -- Quests you can do there on the side are only shown, they do not count.
 -- The XP an hour next to them is an estimate until you have measured a spot.
@@ -57,37 +58,63 @@ end
 
 E.GreyDiff = GreyDiff
 
--- How well you handle mobs above your level, chosen in the Options for each
--- character: levels above you up to which a mob counts how much, because of
--- breaks and deaths. The slower fights come on top (CLEAR). "hard" from
-E.STRENGTH = { "Careful", "Normal", "Strong" }
-local STRENGTH = {
-    Careful = { { 0.25, 1 }, { 0.75, 0.95 }, { 1.75, 0.75 }, { 2.75, 0.55 }, hard = 1.25, start = 0.5 },
-    Normal  = { { 0.75, 1 }, { 1.75, 0.92 }, { 2.75, 0.78 }, { 3.4, 0.55 }, hard = 1.75, start = 1 },
-    Strong  = { { 2.75, 1 }, { 3.75, 0.9 }, { 4.9, 0.75 }, hard = 2.75, start = 2 },
-}
-local function Strength() return STRENGTH[ns.cdb.strength] or STRENGTH.Normal end
-
--- Clear speed against mobs above your level, for everybody: about 7% more
--- health and armor a level, and more misses, parries and glancing blows (40%
--- of your white hits at 3 levels, for much less damage). Kills an hour at 0, 1,
--- 2, ... levels above you; a part of the time is not fighting.
+-- Mobs above your level, the same rule for everybody, for 0, 1, 2, ... levels.
+-- CLEAR: what is left of your kills an hour - more health and armor, more
+-- misses, parries and glancing blows.
+-- EASE: what a mob is worth for the points because of the effort: they hit
+-- harder, you sit down more often. The XP an hour can still be good there, so
+-- this changes only the points. 3 levels above is never a good idea.
 local CLEAR = { [0] = 1, 0.93, 0.82, 0.68, 0.54, 0.42 }
-local function Clear(level, mob)
-    local d = math.max(0, math.min(4.99, mob - level))
+local EASE = { [0] = 1, 0.97, 0.85, 0.55, 0.3, 0.15 }
+local HIGH = 3                          -- levels above you that are too many
+local function At(t, d)
+    d = math.max(0, math.min(4.99, d))
     local n = math.floor(d)
-    return CLEAR[n] + (CLEAR[n + 1] - CLEAR[n]) * (d - n)
+    return t[n] + (t[n + 1] - t[n]) * (d - n)
 end
 
-local function MobValue(level, mob)
-    local d = mob - level
-    local grey = GreyDiff(level)
-    local ease
-    for _, s in ipairs(Strength()) do if d <= s[1] then ease = s[2] break end end
-    if d <= -grey or not ease then return 0 end
-    local xp = (level * 5 + 45) * (d >= 0 and (1 + 0.05 * d) or (1 + d / (grey + 4)))
-    return xp * ease, xp, ease
+-- XP of a mob for somebody of this level
+local function MobXP(level, mob)
+    local d, grey = mob - level, GreyDiff(level)
+    if d <= -grey then return 0 end
+    return (level * 5 + 45) * (d >= 0 and 1 + 0.05 * d or 1 + d / (grey + 4))
 end
+
+-- Which levels stand at a spot: { level, part of the mobs, ... }
+local levelsOf = setmetatable({}, { __mode = "k" })
+local function Levels(spot)
+    if levelsOf[spot] then return levelsOf[spot] end
+    local count, sum, mix = {}, 0, ns.CAMP_MIX[spot.id]
+    local function Add(lo, hi, w)
+        for l = lo, hi do count[l] = (count[l] or 0) + w / (hi - lo + 1) end
+        sum = sum + w
+    end
+    for i, id in ipairs(spot.ids or {}) do
+        local m, w = ns.MOB_INFO[id], mix and mix[i] or 1
+        if m and w > 0 then Add(m[1], m[2], w) end
+    end
+    if sum == 0 then Add(spot.lo, spot.hi, 1) end
+    local out = {}
+    for l, w in pairs(count) do out[#out + 1] = l; out[#out + 1] = w / sum end
+    levelsOf[spot] = out
+    return out
+end
+
+-- A spot for somebody of this level: XP per kill (0 if it makes no sense),
+-- what is left of the kills an hour, effort (1 = none), part of the mobs that
+-- is 3 or more levels above you, part that is 2
+local function Look(spot, level)
+    local l, xp, time, ease, high, above = Levels(spot), 0, 0, 0, 0, 0
+    for i = 1, #l, 2 do
+        local d, part = l[i] - level, l[i + 1]
+        xp = xp + part * MobXP(level, l[i])
+        time = time + part / At(CLEAR, d)       -- every mob is killed once
+        ease = ease + part * At(EASE, d)
+        if d >= HIGH then high = high + part elseif d >= HIGH - 1 then above = above + part end
+    end
+    return high > 0.5 and 0 or xp, 1 / time, ease, high, above
+end
+E.Look = Look
 
 -------------------------------------------------------------------------------
 -- Kills an hour: your pace, as long as the camp has enough mobs
@@ -117,7 +144,7 @@ end
 
 -- Text that changes with every setting the score depends on
 function E.Settings()
-    local out = { ns.cdb.strength or "", E.Layers() }
+    local out = { E.Layers() }
     for _, b in ipairs(E.BONUS) do out[#out + 1] = E.Counts(b[2]) and 1 or 0 end
     return table.concat(out, ",")
 end
@@ -176,10 +203,10 @@ function E.Pace()
             local w = math.min(1, Fight(spot).factor) * st.time * share * math.exp(-math.abs(level - st.level) / 5)
             local t = sum[spot.tags.aoe == true]
             -- as if the camp were an average one: no gain or loss by how its mobs fight
-            t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor / Clear(st.lt / st.time, spot.avg)), t[2] + w
+            local xp, clear = Look(spot, st.lt / st.time)
+            t[1], t[2] = t[1] + w * math.min(MOST, st.kills / st.time * 3600 / Fight(spot).factor / clear), t[2] + w
             t[3] = t[3] + w * st.kills / st.time * 3600       -- as measured
-            local _, xp = MobValue(st.lt / st.time, spot.avg)
-            if xp and not spot.custom then
+            if xp > 0 and not spot.custom then
                 xpSum, xpTime = xpSum + w * math.max(0.8, math.min(1.25, st.xp / st.kills / xp)), xpTime + w
             end
         end
@@ -211,11 +238,11 @@ end
 function E.Score(spot, level, opt)
     local t = spot.tags or {}
     local pace = opt and opt.pace or E.Pace()
-    local value, xp, ease = MobValue(level, spot.avg)
-    if value <= 0 then return 0 end
+    local xp, clear, ease, high, above = Look(spot, level)
+    if xp <= 0 then return 0 end
     local fight, speed = Fight(spot), t.aoe and pace.fast or pace.slow
-    local kills, supply, layered = Kills(spot, speed * fight.factor, Clear(level, spot.avg))
-    local perHour = value * pace.xp * kills
+    local kills, supply, layered = Kills(spot, speed * fight.factor, clear)
+    local perHour = xp * pace.xp * kills
 
     local video = E.Counts("video")
     local bonus = video and (t.video or t.tip) and 1.1 or 1
@@ -236,32 +263,37 @@ function E.Score(spot, level, opt)
     local own
     local st, share = ns.Session.Measured(spot.id)
     if st then
-        local _, was = MobValue(st.lt / st.time, spot.avg)
-        if was and was > 0 then
+        local was, then_ = Look(spot, st.lt / st.time)
+        if was > 0 then
             own = { share = share, time = st.time, kills = st.kills / st.time * 3600,
-                xph = st.xp / st.time * 3600 * xp / was * Clear(level, spot.avg) / Clear(st.lt / st.time, spot.avg) }
+                xph = st.xp / st.time * 3600 * xp / was * clear / then_ }
             bonus = 1 + (bonus - 1) * (1 - share)
             cave = 1 + (cave - 1) * (1 - share)
             perHour = share * own.xph + (1 - share) * perHour
         end
     end
     local quests = opt and opt.plain and 0 or ns.Quests.Count(spot, level)
-    return perHour * bonus,
-        { xp = xp * pace.xp, ease = ease, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, clear = Clear(level, spot.avg), supply = supply, full = supply >= MOST, layered = layered,
+    return perHour * bonus * ease,
+        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
--- The first level a spot is good at: its mobs at most one level above you
+-- The first level a spot is good at: nearly nobody there is 3 levels above you
 function E.StartLevel(spot)
-    return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, math.ceil(spot.avg - Strength().start)))
+    for level = math.max(ns.MIN_LEVEL, spot.lo - 2), spot.hi do
+        local xp, _, ease, high = Look(spot, level)
+        if xp > 0 and high <= 0.1 and ease >= 0.9 then return math.min(ns.MaxLevel() - 1, level) end
+    end
+    return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, spot.hi))
 end
 
--- Too low, fitting or too high for this level?
+-- How much effort a spot is at this level: key, text, colour
 function E.Fit(spot, level)
-    local d = spot.avg - level
-    if d > Strength().hard then return "hard", "Hard for you" end
-    if d < -4 then return "low", "Low XP soon" end
-    return "good", "Good level"
+    local xp, _, ease, high, above = Look(spot, level)
+    if high > 0.2 or xp <= 0 and spot.avg > level then return "hard", "Hard: many mobs 3+ levels above you", "ff7040" end
+    if spot.avg - level < -4 then return "low", "Easy, but low XP soon", "aaaaaa" end
+    if ease < 0.9 then return "breaks", "Some breaks: mobs 2-3 levels above you", "ffc040" end
+    return "good", "Relaxed", "60d080"
 end
 
 function E.Allowed(spot, side, f)

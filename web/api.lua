@@ -106,11 +106,10 @@ end
 -------------------------------------------------------------------------------
 -- The character and the settings
 -------------------------------------------------------------------------------
--- { level, class, side = "A"/"H", strength, bonus = { key = false }, layers, vendor, aoe }
+-- { level, class, side = "A"/"H", bonus = { key = false }, layers, vendor, aoe }
 function A.setup(o)
     WEB.level, WEB.class, WEB.faction = o.level, o.class, o.side == "A" and "Alliance" or "Horde"
     ns.levelNow, ns.viewSide = o.level, nil
-    ns.cdb.strength = o.strength
     ns.cdb.aoe = o.aoe
     ns.db.bonus = o.bonus or {}
     ns.db.layers = { on = (o.layers or 0) > 0, perHour = o.layers and o.layers > 0 and o.layers or 10 }
@@ -188,7 +187,7 @@ function A.detail(o)
     local out = { points = math.min(100, math.floor(sc / math.max(Top(level, opt), 1) * 100 + 0.5)), fit = E.Fit(s, level), lines = {}, kinds = {} }
     if p then
         local f = p.fight or {}
-        out.parts = { xp = p.xp, ease = p.ease, kills = p.kills, pace = p.pace, aoe = p.aoe and true or false, clear = p.clear, supply = p.supply, full = p.full and true or false,
+        out.parts = { xp = p.xp, ease = p.ease, high = p.high, above = p.above, kills = p.kills, pace = p.pace, aoe = p.aoe and true or false, clear = p.clear, supply = p.supply, full = p.full and true or false,
             layered = p.layered, xph = p.xph, cave = p.cave, bonus = p.bonus, measured = p.measured and true or false, melee = f.melee and true or false, ranged = f.ranged,
             rangedF = f.rangedF, healF = f.healF, callF = f.callF, toughF = f.toughF, tip = s.tags.tip and true or false,
             own = p.own and { time = p.own.time, kills = p.own.kills, share = p.own.share } or nil }
@@ -326,7 +325,7 @@ function A.measure(o)
     local c = box.Destroza_GrindingCharDB
     if type(c) ~= "table" then return { error = box.Destroza_GrindingDB and "account" or "other" } end
     ns.cdb.stats = {}
-    local out = { spots = {}, strength = c.strength, aoe = c.aoe, route = nil }
+    local out = { spots = {}, aoe = c.aoe, route = nil }
     for id, st in pairs(type(c.stats) == "table" and c.stats or {}) do
         local s = E.Find(ns.MERGED[id] or id)
         if s and type(st) == "table" and (st.time or 0) > 0 and (st.kills or 0) > 0 and st.lt then

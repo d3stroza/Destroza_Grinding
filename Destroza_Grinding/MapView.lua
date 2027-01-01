@@ -73,6 +73,8 @@ local function DrawArt(view, map)
     return true
 end
 
+M.Pool, M.DrawArt = Pool, DrawArt
+
 function M.Create(parent, width)
     local W = ns.W
     local v = CreateFrame("Frame", nil, parent)

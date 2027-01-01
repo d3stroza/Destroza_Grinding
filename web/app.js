@@ -5,10 +5,10 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '11';
+const V = '12';
 
 // ------------------------------------------------------------------ settings
-const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
+const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
   route: '', stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
 let S = structuredClone(DEFAULT);
 try { const o = JSON.parse(localStorage.getItem('dgrind') || '{}'); S = { ...S, ...o, prep: { ...S.prep, ...(o.prep || {}) } }; } catch { /* first visit or storage off */ }
@@ -43,7 +43,7 @@ const BONUS = { melee: ['Melee', 'Full melee: +25% Kills pro Stunde'], calls: ['
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
-const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'AreaData'];
+const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'AreaData', 'Atlas', 'SpotsUI'];
 let PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
@@ -71,7 +71,7 @@ async function start() {
   return ver;
 }
 const setup = () => {
-  const r = call('setup', { level: S.lo, class: S.class, side: S.side, strength: S.strength, bonus: S.bonus, layers: S.layers, aoe: S.aoe ?? undefined });
+  const r = call('setup', { level: S.lo, class: S.class, side: S.side, bonus: S.bonus, layers: S.layers, aoe: S.aoe ?? undefined });
   PACE = r; SPOTS = call('spots');
   BY = Object.fromEntries(SPOTS.map(s => [s.id, s]));
   BY_ZONE = Object.fromEntries(SPOTS.map(s => [s.map, s.zone]));
@@ -304,7 +304,6 @@ function detail(s, level) {
   let calc = '';
   if (p) {
     calc = line('XP pro Kill auf deinem Level', Math.round(p.xp));
-    if (p.ease < 1) calc += line(`Risiko durch höhere Mobs (${S.strength})`, pct(p.ease), 1);
     if (p.own) calc += line(`Von dir gemessen (${dur(p.own.time)})`, `${Math.round(p.own.kills)} Kills/h`);
     if (!p.own || p.own.share < 1) {
       calc += line('Kills pro Stunde', Math.round(p.kills)) + line(p.aoe ? 'dein Tempo an AoE-Spots' : 'dein Tempo', Math.round(p.pace), 1);
@@ -318,6 +317,7 @@ function detail(s, level) {
     }
     calc += line(p.own ? 'XP pro Stunde' : 'XP pro Stunde (geschätzt)', num(p.xph));
     if (p.own?.share < 1) calc += line('deine Messung zählt bisher zu', `${Math.round(p.own.share * 100)}%`, 1);
+    if (p.ease < 0.975) calc += line(p.high > 0 ? `Anstrengung: ${Math.round(p.high * 100)}% der Mobs sind 3+ Level über dir` : p.above > 0 ? `Anstrengung: ${Math.round(p.above * 100)}% der Mobs sind 2 Level über dir` : 'Anstrengung durch höhere Mobs', pct(p.ease), 1);
     if (p.cave > 1.005) calc += line('Cave', pct(p.cave), 1);
     if (Math.abs(p.bonus / p.cave - 1) >= 0.005) calc += line(p.measured ? 'im Video gemessen' : p.tip ? 'Tipp von Spielern' : 'im Video genannt', pct(p.bonus / p.cave), 1);
   }
@@ -327,7 +327,7 @@ function detail(s, level) {
     <div class="dh"><div class="big ${tier(r.points)}">${p ? r.points : '–'}<small>Punkte</small></div><div><h2>${esc(s.name)}</h2><p>${esc(s.zone)} · ${s.x.toFixed(1)}, ${s.y.toFixed(1)} · Mobs ${range(s.lo, s.hi)}</p></div></div>
     <div class="tags">${tags.map(t => `<span class="${t[1]}">${t[0]}</span>`).join('')}</div>
     <div class="facts"><div><b>${p ? `${p.own?.share >= 1 ? '' : '~'}${k(p.xph)}` : '–'}</b>XP/h</div><div><b>${r.gold ? gold(r.gold.gold) : '–'}</b>pro Stunde</div><div><b>${s.n || '–'}</b>Mobs</div><div><b>${s.resp ? `${num(s.resp / 60, 1)} Min.` : '–'}</b>Respawn</div></div>
-    ${!p ? '<p class="warn">Auf diesem Level geben die Mobs keine XP oder sind zu hoch.</p>' : r.fit === 'hard' ? '<p class="warn">Auf diesem Level noch schwer für dich.</p>' : ''}
+    ${!p ? '<p class="warn">Auf diesem Level geben die Mobs keine XP oder sind zu hoch.</p>' : r.fit === 'hard' ? '<p class="warn">Schwer: viele Mobs sind 3 oder mehr Level über dir.</p>' : r.fit === 'breaks' ? '<p class="warn">Mit Pausen: Mobs 2 bis 3 Level über dir.</p>' : ''}
     ${pts && pts.all.length > 1 ? `<div class="bars" title="Punkte pro Level">${pts.all.map((v, i) => `<button class="${tier(v)}${S.lo + i === level ? ' on' : ''}" data-l="${S.lo + i}"><i style="height:${Math.max(4, v * 0.44)}px"></i><span>${pts.all.length <= 16 || i % 5 === 0 ? S.lo + i : ''}</span></button>`).join('')}</div>` : ''}
     <div class="acts"><button class="pri" id="addroute">Zur Route ab ${level}</button><button id="fav">${fav ? '★ Favorit' : '☆ Favorit'}</button><button id="share">Link</button></div>
     ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
@@ -444,7 +444,6 @@ function measureDialog(msg) {
     const text = await f.text(), o = call('measure', { text });
     if (o.error) { call('measure', { text: S.stats || undefined }); return measureDialog(o.error === 'account' ? 'Das ist die Datei für den ganzen Account. Nimm die aus dem Ordner deines Charakters.' : 'Das ist keine gespeicherte Datei von Destroza Grinding.'); }
     S.stats = text;
-    if (o.strength) S.strength = o.strength;
     S.aoe = o.aoe ?? null;
     if (o.level) { S.lo = Math.min(59, o.level); S.hi = S.range ? Math.min(59, S.lo + 2) : S.lo; }
     if (!S.route && o.route) { S.route = o.route; ROUTE = null; }
@@ -483,7 +482,7 @@ function form() {
   $('#lvhint').hidden = !S.range;
   $('#lvm').disabled = S.lo <= 5; $('#lvp').disabled = S.lo >= 59;
   document.querySelectorAll('#faction button').forEach(b => b.classList.toggle('on', b.dataset.v === S.side));
-  $('#class').value = S.class; $('#strength').value = S.strength; $('#sort').value = S.sort; $('#min').value = S.min; $('#minout').textContent = S.min;
+  $('#class').value = S.class; $('#sort').value = S.sort; $('#min').value = S.min; $('#minout').textContent = S.min;
   document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', !!S.filters[b.dataset.k]));
   document.querySelectorAll('#bonus button').forEach(b => b.classList.toggle('on', b.dataset.k === 'layers' ? S.layers > 0 : b.dataset.k === 'aoe' ? PACE.aoe : S.bonus[b.dataset.k] !== false));
   $('#measure').classList.toggle('has', !!S.stats);
@@ -509,7 +508,6 @@ function wire() {
   $('#hi').oninput = e => { S.hi = +e.target.value; if (S.lo > S.hi) S.lo = S.hi; form(); later(); };
   document.querySelectorAll('#faction button').forEach(b => { b.onclick = () => { S.side = b.dataset.v; ROUTE = null; all(); }; });
   $('#class').onchange = e => { S.class = e.target.value; S.prep.role = null; all(); };
-  $('#strength').onchange = e => { S.strength = e.target.value; all(); };
   $('#sort').onchange = e => { S.sort = e.target.value; save(); refresh(); };
   $('#min').oninput = e => { S.min = +e.target.value; $('#minout').textContent = S.min; save(); drawPins($('#q').value.trim() !== ''); };
   $('#q').oninput = refresh;
