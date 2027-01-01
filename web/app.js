@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '5';
+const V = '6';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
@@ -228,15 +228,22 @@ function drawPins(all) {
 const COLORS = ['#ffb454', '#59c2ff', '#d2a6ff', '#7fd962', '#f07178', '#95e6cb', '#ffd173', '#e6b9c6'];
 // The dense middle of a spot: from the most crowded place near the spot outwards,
 // as long as the next mob is close and still has company. pts: [x yd, y yd, mob]
-function dense(pts, x, y) {
+function dense(pts, x, y, want) {
   const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), here = [x, y];
   const around = pts.filter(p => far(p, here) < 420);
   if (!around.length) return [];
   const company = new Map(around.map(p => [p, around.reduce((n, q) => n + (far(p, q) < 60), 0)]));
   const close = around.filter(p => far(p, here) < 110);
   const seed = close.length ? close.reduce((a, b) => company.get(b) - far(b, here) / 40 > company.get(a) - far(a, here) / 40 ? b : a) : around.reduce((a, b) => far(b, here) < far(a, here) ? b : a);
-  const min = company.get(seed) * 0.5, core = new Set([seed]);
+  const min = company.get(seed) * 0.5, core = new Set([seed, ...around.filter(p => far(p, here) < 62 || far(p, seed) < 62)]);   // the spot counts the mobs within 60 yd
   for (const p of core) for (const q of around) if (!core.has(q) && far(p, q) < 50 && far(q, seed) < 150 && company.get(q) >= min) core.add(q);
+  // fewer than the spot counts: take in the next ones while they are close
+  while (core.size < want) {
+    let best, d = 100;
+    for (const q of around) if (!core.has(q) && far(q, seed) < 150) for (const p of core) if (far(p, q) < d) { d = far(p, q); best = q; }
+    if (!best) break;
+    core.add(best);
+  }
   return [...core];
 }
 async function drawArea(s, fly) {
@@ -247,7 +254,7 @@ async function drawArea(s, fly) {
   if (selected !== s.id) return;
   const z = zone(s.map), pts = [];
   s.mobs.forEach((m, i) => { const a = all[m.id] || []; for (let j = 0; j < a.length; j += 2) pts.push([a[j] / 1000 * z.w, a[j + 1] / 1000 * z.h, i]); });
-  const core = dense(pts, s.x / 100 * z.w, s.y / 100 * z.h), inside = new Set(core);
+  const core = dense(pts, s.x / 100 * z.w, s.y / 100 * z.h, s.parts ? 0 : s.n), inside = new Set(core);
   if (pts.length) {
     const r = 46, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${z.w} ${z.h}`);
