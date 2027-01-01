@@ -7,6 +7,7 @@
 --                   Where you measured yourself, your XP an hour counts instead
 --                 x small bonus for caves and spots named by others
 --                 x effort: less if many mobs are 2 or more levels above you
+-- Camps with mobs 3 or more levels above you are left out (filter "+ 3 levels").
 -- Points = score in % of the best spot in the list (best = 100).
 -- Quests you can do there on the side are only shown, they do not count.
 -- The XP an hour next to them is an estimate until you have measured a spot.
@@ -67,6 +68,7 @@ E.GreyDiff = GreyDiff
 local CLEAR = { [0] = 1, 0.93, 0.82, 0.68, 0.54, 0.42 }
 local EASE = { [0] = 1, 0.97, 0.85, 0.55, 0.3, 0.15 }
 local HIGH = 3                          -- levels above you that are too many
+local FEW = 0.05                        -- part of the mobs that may be that high: single ones you can walk around
 local function At(t, d)
     d = math.max(0, math.min(4.99, d))
     local n = math.floor(d)
@@ -237,9 +239,9 @@ end
 -- opt.pace: result of E.Pace (for many spots in a row), opt.plain: without quests
 function E.Score(spot, level, opt)
     local t = spot.tags or {}
-    local pace = opt and opt.pace or E.Pace()
     local xp, clear, ease, high, above = Look(spot, level)
-    if xp <= 0 then return 0 end
+    if xp <= 0 or high > FEW and not ns.db.filters.high and not spot.custom then return 0 end
+    local pace = opt and opt.pace or E.Pace()
     local fight, speed = Fight(spot), t.aoe and pace.fast or pace.slow
     local kills, supply, layered = Kills(spot, speed * fight.factor, clear)
     local perHour = xp * pace.xp * kills
@@ -278,11 +280,11 @@ function E.Score(spot, level, opt)
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
--- The first level a spot is good at: nearly nobody there is 3 levels above you
+-- The first level a spot is good at: nobody there is 3 levels above you
 function E.StartLevel(spot)
     for level = math.max(ns.MIN_LEVEL, spot.lo - 2), spot.hi do
         local xp, _, ease, high = Look(spot, level)
-        if xp > 0 and high <= 0.1 and ease >= 0.9 then return math.min(ns.MaxLevel() - 1, level) end
+        if xp > 0 and high <= FEW and ease >= 0.9 then return math.min(ns.MaxLevel() - 1, level) end
     end
     return math.max(ns.MIN_LEVEL, math.min(ns.MaxLevel() - 1, spot.hi))
 end
@@ -290,9 +292,9 @@ end
 -- How much effort a spot is at this level: key, text, colour
 function E.Fit(spot, level)
     local xp, _, ease, high, above = Look(spot, level)
-    if high > 0.2 or xp <= 0 and spot.avg > level then return "hard", "Hard: many mobs 3+ levels above you", "ff7040" end
+    if high > FEW or xp <= 0 and spot.avg > level then return "hard", "Hard: mobs 3+ levels above you", "ff7040" end
     if spot.avg - level < -4 then return "low", "Easy, but low XP soon", "aaaaaa" end
-    if ease < 0.9 then return "breaks", "Some breaks: mobs 2-3 levels above you", "ffc040" end
+    if ease < 0.9 then return "breaks", "Some breaks: mobs 2 levels above you", "ffc040" end
     return "good", "Relaxed", "60d080"
 end
 

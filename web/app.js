@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '13';
+const V = '14';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -37,6 +37,7 @@ const FILTERS = {
   gold: ['Gold', 'Loot ist für das Level viel wert', s => s.rich || has(s, 'gold')],
   video: ['Im Video', 'In Videos genannt oder gemessen', s => has(s, 'video')],
   fav: ['Favoriten', 'Nur deine Favoriten', s => S.favs.includes(s.id)],
+  high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.', () => true],
 };
 const BONUS = { melee: ['Melee', 'Full melee: +25% Kills pro Stunde'], calls: ['Calls', 'Mobs rufen Hilfe: bis +25%'], ranged: ['Ranged', 'Ranged Mobs: minus die Hälfte ihres Anteils'], heals: ['Heals', 'Mobs mit Heals: bis -25%'],
   tough: ['Tanky', 'Health und Armor: squishy bis +25%, tanky bis -25%'], cave: ['Cave', 'Höhlen: +25%'], video: ['Video', 'Im Video genannt: +10%, gemessen: -20% bis +40%'] };
@@ -71,7 +72,7 @@ async function start() {
   return ver;
 }
 const setup = () => {
-  const r = call('setup', { level: S.lo, class: S.class, side: S.side, bonus: S.bonus, layers: S.layers, aoe: S.aoe ?? undefined });
+  const r = call('setup', { level: S.lo, class: S.class, side: S.side, bonus: S.bonus, layers: S.layers, high: !!S.filters.high, aoe: S.aoe ?? undefined });
   PACE = r; SPOTS = call('spots');
   BY = Object.fromEntries(SPOTS.map(s => [s.id, s]));
   BY_ZONE = Object.fromEntries(SPOTS.map(s => [s.map, s.zone]));
@@ -327,7 +328,7 @@ function detail(s, level) {
     <div class="dh"><div class="big ${tier(r.points)}">${p ? r.points : '–'}<small>Punkte</small></div><div><h2>${esc(s.name)}</h2><p>${esc(s.zone)} · ${s.x.toFixed(1)}, ${s.y.toFixed(1)} · Mobs ${range(s.lo, s.hi)}</p></div></div>
     <div class="tags">${tags.map(t => `<span class="${t[1]}">${t[0]}</span>`).join('')}</div>
     <div class="facts"><div><b>${p ? `${p.own?.share >= 1 ? '' : '~'}${k(p.xph)}` : '–'}</b>XP/h</div><div><b>${r.gold ? gold(r.gold.gold) : '–'}</b>pro Stunde</div><div><b>${s.n || '–'}</b>Mobs</div><div><b>${s.resp ? `${num(s.resp / 60, 1)} Min.` : '–'}</b>Respawn</div></div>
-    ${!p ? '<p class="warn">Auf diesem Level geben die Mobs keine XP oder sind zu hoch.</p>' : r.fit === 'hard' ? '<p class="warn">Schwer: viele Mobs sind 3 oder mehr Level über dir.</p>' : r.fit === 'breaks' ? '<p class="warn">Mit Pausen: Mobs 2 bis 3 Level über dir.</p>' : ''}
+    ${!p ? '<p class="warn">Auf diesem Level geben die Mobs keine XP oder sind zu hoch.</p>' : r.fit === 'hard' ? '<p class="warn">Schwer: hier stehen Mobs, die 3 oder mehr Level über dir sind.</p>' : r.fit === 'breaks' ? '<p class="warn">Mit Pausen: Mobs 2 Level über dir.</p>' : ''}
     ${pts && pts.all.length > 1 ? `<div class="bars" title="Punkte pro Level">${pts.all.map((v, i) => `<button class="${tier(v)}${S.lo + i === level ? ' on' : ''}" data-l="${S.lo + i}"><i style="height:${Math.max(4, v * 0.44)}px"></i><span>${pts.all.length <= 16 || i % 5 === 0 ? S.lo + i : ''}</span></button>`).join('')}</div>` : ''}
     <div class="acts"><button class="pri" id="addroute">Zur Route ab ${level}</button><button id="fav">${fav ? '★ Favorit' : '☆ Favorit'}</button><button id="share">Link</button></div>
     ${s.note ? `<p class="note">${esc(s.note)}</p>` : ''}
@@ -494,7 +495,7 @@ function all() {
 }
 function wire() {
   $('#class').innerHTML = Object.entries(CLASSES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
-  $('#filters').append(...Object.entries(FILTERS).map(([key, f]) => { const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1]; b.onclick = () => { S.filters[key] = !S.filters[key]; save(); form(); refresh(); }; return b; }));
+  $('#filters').append(...Object.entries(FILTERS).map(([key, f]) => { const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1]; b.onclick = () => { S.filters[key] = !S.filters[key]; save(); form(); key === 'high' ? all() : refresh(); }; return b; }));
   $('#bonus').append(...Object.entries({ ...BONUS, layers: ['Layers', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf'], aoe: ['Ich pulle AoE', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] }).map(([key, f]) => {
     const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1];
     b.onclick = () => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else if (key === 'aoe') S.aoe = !PACE.aoe; else if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); }; return b; }));

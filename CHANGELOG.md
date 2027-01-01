@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.3
+- **Camps with mobs 3 or more levels above you are gone** from the list, the map and suggested routes. Single ones (up to 5% of the mobs) do not matter. The search still finds these camps and says from which level on they are good.
+- New switch "+ 3 levels above" under "Filters and bonus" brings them back.
+
 ## v1.35.2
 - Crushridge ogres: the whole Ruins of Alterac are marked now (79 ogres instead of the 21 around the middle), and your time and kills count in all of it.
 

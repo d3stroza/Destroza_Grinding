@@ -192,6 +192,7 @@ local FILTERS = {
     { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured." },
     { "Favorites", "fav", "Only your favorites, also those for other levels. Mark a spot with the star or a right-click." },
     { "+ Elites", "group", "Also show camps of elites. These are for groups." },
+    { "+ 3 levels above", "high", "Also show camps with mobs 3 or more levels above you. Normally they are left out of the list and of suggested routes: slow fights, many breaks." },
 }
 
 local function MakeRow(parent, i)

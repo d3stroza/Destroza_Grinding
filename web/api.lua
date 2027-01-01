@@ -112,6 +112,7 @@ function A.setup(o)
     ns.levelNow, ns.viewSide = o.level, nil
     ns.cdb.aoe = o.aoe
     ns.db.bonus = o.bonus or {}
+    ns.db.filters.high = o.high == true
     ns.db.layers = { on = (o.layers or 0) > 0, perHour = o.layers and o.layers > 0 and o.layers or 10 }
     ns.db.gold.source = o.vendor and ns.Gold.VENDOR or ns.Gold.AUCTION
     T.Reset()
