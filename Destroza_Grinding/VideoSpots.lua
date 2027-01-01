@@ -78,25 +78,3 @@ for _, s in ipairs(NEW) do
     s.tags.video = true
     ns.SPOTS[#ns.SPOTS + 1] = s
 end
-
--- What a good farm gave him per level (K XP an hour): the yardstick for how
--- much better or worse a spot is
-local TYPICAL = { { 7, 11 }, { 12, 13 }, { 16, 20 }, { 20, 23 }, { 26, 26 }, { 30, 30 }, { 35, 36 }, { 40, 46 }, { 46, 48 }, { 50, 55 }, { 60, 54 } }
-local function Typical(level)
-    local a = TYPICAL[1]
-    for _, b in ipairs(TYPICAL) do
-        if level <= b[1] then
-            if b == a then return b[2] end
-            return a[2] + (b[2] - a[2]) * (level - a[1]) / (b[1] - a[1])
-        end
-        a = b
-    end
-    return a[2]
-end
-
--- 1 = as good as a usual farm at that level; nil = not measured
-function ns.VideoFactor(spot)
-    if not spot.xph then return nil end
-    local f = spot.xph / 1000 / Typical((spot.at[1] + spot.at[2]) / 2)
-    return math.max(0.8, math.min(1.4, f))
-end

@@ -5,7 +5,7 @@
 --                   how the mobs fight, but no more than the camp has. More
 --                   than 250 an hour is no gain, nobody kills that fast.
 --                   Where you measured yourself, your XP an hour counts instead
---                 x small bonus for caves and spots named by others
+--                 x bonus for caves
 --                 x effort: less if many mobs are 2 or more levels above you
 -- Camps with mobs 3 or more levels above you are left out (filter "+ 3 levels").
 -- Points = score in % of the best spot in the list (best = 100).
@@ -157,15 +157,15 @@ function E.Settings()
     return table.concat(out, ",")
 end
 
--- key, tip and width of the buttons
+-- The buttons: text, key, tip, true = bonus / false = penalty
 E.BONUS = {
-    { "Melee", "melee", "Full melee camps: 25% more kills an hour.", 42 },
-    { "Calls", "calls", "Mobs that call others for help: 25% more kills an hour.", 38 },
-    { "Ranged", "ranged", "Ranged attackers: fewer kills an hour, half their part of the camp. 50% ranged mobs mean 25% less.", 48 },
-    { "Heals", "heals", "Mobs that heal: 25% fewer kills an hour.", 40 },
-    { "Tanky", "tough", "Health and armor: up to 25% more kills an hour for squishy mobs, up to 25% less for tanky ones.", 40 },
-    { "Cave", "cave", "Caves, mines and dens: 25% more.", 38 },
-    { "Video", "video", "Spots named in videos or by players: 10% more. Where the video shows XP per hour: 20% less to 40% more, depending on how good that was for the level.", 40 },
+    { "Melee +25%", "melee", "Nobody attacks from range: 25% more kills an hour. With a few ranged attackers it fades out.", true },
+    { "Calls +25%", "calls", "Mobs that call others for help: up to 25% more kills an hour.", true },
+    { "Cave +25%", "cave", "Caves, mines and dens: 25% more.", true },
+    { "Squishy +25%", "squishy", "Mobs with little health and armor: up to 25% more kills an hour.", true },
+    { "Ranged -50%", "ranged", "Ranged attackers: fewer kills an hour, half their part of the camp. 50% ranged mobs mean 25% less, only ranged ones 50%.", false },
+    { "Heals -25%", "heals", "Mobs that heal: up to 25% fewer kills an hour.", false },
+    { "Tanky -25%", "tough", "Mobs with much health and armor: up to 25% fewer kills an hour.", false },
 }
 
 -- How the mobs fight: full melee and calls for help are faster, casters and
@@ -176,7 +176,7 @@ local function Fight(spot)
         rangedF = (E.Counts("melee") and t.meleeF or 1) * (E.Counts("ranged") and t.shootF or 1),
         healF = E.Counts("heals") and t.healF or 1,
         callF = E.Counts("calls") and t.callF or 1,
-        toughF = E.Counts("tough") and t.toughF or 1 }
+        toughF = E.Counts(t.toughF > 1 and "squishy" or "tough") and t.toughF or 1 }
     f.factor = f.rangedF * f.healF * f.callF * f.toughF
     return f
 end
@@ -253,19 +253,10 @@ function E.Score(spot, level, opt)
     local kills, supply, layered = Kills(spot, speed * fight.factor, clear)
     local perHour = xp * pace.xp * kills
 
-    local video = E.Counts("video")
-    local bonus = video and (t.video or t.tip) and 1.1 or 1
-    if spot.custom then bonus = 1.25 end
-    -- XP an hour measured in a video: better farms get more than weaker ones
-    local measured = video and ns.VideoFactor(spot) or nil
-    -- what the respawn allowed him says little about a camp you refill
-    if measured and measured < 1 and layered > 0 then measured, bonus = nil, 1.1 end
-    if measured then bonus = measured end
-    -- a cave: short ways between many mobs, corners to pull casters around. A
-    -- measured value has that in it already.
-    local cave = not measured and E.Counts("cave") and E.IsCave(spot) and CAVE_BONUS or 1
-    bonus = bonus * cave
-    -- a good name does not help a camp you have outgrown
+    -- a cave: short ways between many mobs, corners to pull casters around
+    local cave = E.Counts("cave") and E.IsCave(spot) and CAVE_BONUS or 1
+    local bonus = (spot.custom and 1.25 or 1) * cave
+    -- a cave does not help a camp you have outgrown
     if bonus > 1 and spot.avg < level - 5 then bonus, cave = 1, 1 end
 
     -- your own value beats all of that, more and more up to an hour
@@ -284,7 +275,7 @@ function E.Score(spot, level, opt)
     local quests, open = 0, 0
     if not (opt and opt.plain) then quests, open = ns.Quests.Count(spot, level) end
     return perHour * bonus * ease,
-        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, measured = measured, quests = quests, questsOpen = open, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
+        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, quests = quests, questsOpen = open, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
@@ -312,14 +303,8 @@ function E.Allowed(spot, side, f)
     if side and spot.side ~= "B" and spot.side ~= side then return false end
     local t = spot.tags or {}
     if t.group and not f.group then return false end
-    if f.aoe and not t.aoe then return false end
-    if f.hyper and not (t.hyper or t.fast) then return false end
-    if f.melee and not ns.Traits.Fight(spot).melee then return false end
-    if f.easy and ns.Traits.Annoying(spot) then return false end
-    if f.cave and not E.IsCave(spot) then return false end
-    if f.video and not (t.video or t.tip) then return false end
-    if f.cloth and not t.cloth then return false end
-    if f.skin and not t.skin then return false end
+    -- Skinning and Mining together: one of the two is enough
+    if (f.skin or f.mine) and not (f.skin and t.skin or f.mine and E.IsCave(spot)) then return false end
     return true
 end
 

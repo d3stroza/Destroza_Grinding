@@ -1,5 +1,15 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.0
+- **Filters tidied up:** "Show only" has Skinning and Mining. Mining means camps in caves, mines and dens, where ore often grows. With both on, a camp needs only one of them.
+- Favorites moved to the sort menu ("Best, Gold, Nearest, Favorites"). "+ 3 levels above" and "+ Elites" have their own line, "Also show".
+- **Bonuses and penalties are two lists:** green adds to the points, red takes away, grey does not count. The buttons show how much it is at most. Squishy and Tanky are separate now.
+- The bonus for spots named in videos is gone. The Video tag and the note stay.
+- Layer changes moved to the Options (off by default), AoE pulls were already there.
+- **Consumables: campfire and camp buff.** The list has your campfire kit and the best camp buff your own professions can place, with its value for your level and the materials. Click the row for the others you can place. The Legacy talent Permanence is read from your character.
+- **Consumables: Target Dummies** for engineers, unchecked at first: how many you need when you place one every 2 minutes, and what their loot brings an hour after the cost. Your own count from Destroza Crafts is used if it has 50 or more.
+- The small mob models show the head like a unit frame, the big one is closer.
+
 ## v1.35.6
 - **Mobs below your level die faster:** 8% more kills an hour for each level, up to 3 levels (24%). That makes up for most of the XP they give less. The maximum of 250 kills an hour now means mobs of your level, lower ones can go beyond it.
 

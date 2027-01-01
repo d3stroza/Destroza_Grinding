@@ -100,7 +100,7 @@ local function Reasons(s, p)
     end
     if p.cave > 1.005 then Line("Cave", Percent(p.cave)) end
     if math.abs(p.bonus / p.cave - 1) >= 0.005 then
-        Line(s.custom and "Own spot" or p.measured and "Measured in a video" or s.tags.tip and "Player tip" or "Named in a video", Percent(p.bonus / p.cave))
+        Line("Own spot", Percent(p.bonus / p.cave))
     end
     if p.quests > 0 then Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), "not counted") end
     return out
@@ -161,7 +161,8 @@ local function Flow(list, parent, x, y, width, gap, rowH)
 end
 
 -- An on/off button as wide as its text
-local function Chip(parent, label, get, set, tip)
+-- color: when it is on, else the accent color
+local function Chip(parent, label, get, set, tip, color)
     local b = W.Button(parent, label, 40, 20, function()
         set(not get())
         selected = nil
@@ -171,9 +172,11 @@ local function Chip(parent, label, get, set, tip)
     function b:Paint()
         local on = get()
         local r, g, bl = W.Accent()
+        if color then r, g, bl = color[1], color[2], color[3] end
         W.SetBorder(self, on and r or 1, on and g or 1, on and bl or 1, on and 0.8 or 0.13)
         if on then self._bg:SetColorTexture(r * 0.2, g * 0.2, bl * 0.2, 0.9) else self._bg:SetColorTexture(0.03, 0.025, 0.02, 0.6) end
-        self.text:SetTextColor(1, 1, 1, on and 1 or 0.6)
+        if on and color then self.text:SetTextColor(r * 0.6 + 0.4, g * 0.6 + 0.4, bl * 0.6 + 0.4, 1)
+        else self.text:SetTextColor(1, 1, 1, on and 1 or color and 0.35 or 0.6) end
     end
     b:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
     return b
@@ -182,19 +185,16 @@ end
 -------------------------------------------------------------------------------
 -- The list on the left
 -------------------------------------------------------------------------------
-local FILTERS = {
-    { "AoE", "aoe", "Only dense camps with few or no casters - good for pulling several mobs at once." },
-    { "Full melee", "melee", "Only camps where nobody attacks from range. They come to you by themselves." },
-    { "Easy", "easy", "Hides camps where at least every fifth mob attacks from range, heals, or uses crowd control, or curses, diseases and poisons that matter for your class. Webs and nets do not count where all mobs are melee and nobody runs away." },
-    { "Hyper", "hyper", "Only camps with reported hyperspawns or a faster respawn." },
-    { "Cave", "cave", "Only camps inside caves, mines and dens. A right-click on a spot adds or removes the mark." },
-    { "Cloth", "cloth", "Only camps of humanoids." },
-    { "Skinning", "skin", "Only camps of beasts for skinning." },
-    { "Video", "video", "Only spots named in WoW Forever videos or by players in the comments. With XP/h where it was measured." },
-    { "Favorites", "fav", "Only your favorites, also those for other levels. Mark a spot with the star or a right-click." },
-    { "+ Elites", "group", "Also show camps of elites. These are for groups." },
-    { "+ 3 levels above", "high", "Also show camps with mobs 3 or more levels above you. Normally they are left out of the list and of suggested routes: slow fights, many breaks." },
+-- key, text, tip
+local ONLY = {
+    { "Skinning", "skin", "Only camps of beasts you can skin. Together with Mining: camps that fit one of the two." },
+    { "Mining", "mine", "Only camps in caves, mines and dens, where ore often grows. A right-click on a spot adds or removes the cave mark." },
 }
+local ALSO = {
+    { "+ 3 levels above", "high", "Also show camps with mobs 3 or more levels above you. Normally they are left out of the list and of suggested routes: slow fights, many breaks." },
+    { "+ Elites", "group", "Also show camps of elites. These are for groups." },
+}
+local GREEN, RED = { 0.3, 0.85, 0.45 }, { 0.95, 0.35, 0.3 }
 
 local function MakeRow(parent, i)
     local row = CreateFrame("Button", nil, parent)
@@ -315,39 +315,45 @@ local function BuildList(page, height)
     local box = CreateFrame("Frame", nil, side)
     box:SetPoint("TOPLEFT", 14, -94)
     box:SetWidth(inner)
-    local only, counts = {}, {}
-    for _, f in ipairs(FILTERS) do
-        only[#only + 1] = Chip(box, f[1], function() return ns.db.filters[f[2]] end, function(v) ns.db.filters[f[2]] = v end, f[3])
+    local chips, y = {}, 0
+    local function Group(title, list, get, set, color)
+        local head, row = W.Text(box, 10, 0.5), {}
+        head:SetPoint("TOPLEFT", 0, y)
+        head:SetText(title)
+        for _, f in ipairs(list) do
+            row[#row + 1] = Chip(box, f[1], function() return get(f[2]) end, function(v) set(f[2], v) end, f[3], color)
+            chips[#chips + 1] = row[#row]
+        end
+        y = y - 16 - Flow(row, box, 0, y - 16, inner, 4, 24) - 4
     end
+    local function Filter(key) return ns.db.filters[key] end
+    local function SetFilter(key, v) ns.db.filters[key] = v end
+    local function SetBonus(key, v)
+        ns.db.bonus = ns.db.bonus or {}
+        ns.db.bonus[key] = v
+    end
+    local plus, minus_ = {}, {}
     for _, f in ipairs(ns.Engine.BONUS) do
-        counts[#counts + 1] = Chip(box, f[1], function() return ns.Engine.Counts(f[2]) end, function(v)
-            ns.db.bonus = ns.db.bonus or {}
-            ns.db.bonus[f[2]] = v
-        end, f[3] .. "\n\nLit: counts for the points. Where you measured yourself, your own value counts instead.")
+        local t = f[4] and plus or minus_
+        t[#t + 1] = { f[1], f[2], f[3] .. "\n\nGrey: does not count. Where you measured yourself, your own value counts instead." }
     end
-    counts[#counts + 1] = Chip(box, "Layers", function() return ns.Engine.Layers() > 0 end, function(v)
-        ns.db.layers = ns.db.layers or { perHour = 10 }
-        ns.db.layers.on = v
-    end, "Plan with layer changes: each one gives you the full camp again at once. Helps camps with few mobs or a slow respawn. "
-        .. "How many an hour: Options, Points of the spots.")
-    counts[#counts + 1] = Chip(box, "I pull AoE", function() return ns.Engine.Pace().aoe end, function(v) ns.cdb.aoe = v end,
-        "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.")
-    local h1 = W.Text(box, 10, 0.5)
-    h1:SetPoint("TOPLEFT")
-    h1:SetText("Show only")
-    local y = -16 - Flow(only, box, 0, -16, inner, 4, 24)
-    local h2 = W.Text(box, 10, 0.5)
-    h2:SetPoint("TOPLEFT", 0, y - 4)
-    h2:SetText("Counts for the points")
-    y = y - 20 - Flow(counts, box, 0, y - 20, inner, 4, 24)
+    Group("Show only", ONLY, Filter, SetFilter)
+    Group("Also show", ALSO, Filter, SetFilter)
+    Group("Bonus for the points", plus, ns.Engine.Counts, SetBonus, GREEN)
+    Group("Penalty for the points", minus_, ns.Engine.Counts, SetBonus, RED)
     box:SetHeight(-y)
 
     -- number of spots and order
     L.count = W.Text(side, 11, 0.55)
-    L.sort = W.Dropdown(side, 110, function() return { "Best", "Gold", "Nearest" } end,
-        function() return ns.db.sort end,
-        function(v) ns.db.sort = v; selected = nil; ns.Refresh() end)
-    W.Tip(L.sort, "Sort the list", "Best: XP for your level (points).\nGold: estimated gold an hour from the mobs' loot, among spots that still give decent XP.\nNearest: distance to you.")
+    L.sort = W.Dropdown(side, 110, function() return { "Best", "Gold", "Nearest", "Favorites" } end,
+        function() return ns.db.filters.fav and "Favorites" or ns.db.sort end,
+        function(v)
+            ns.db.filters.fav = v == "Favorites"
+            if v ~= "Favorites" then ns.db.sort = v end
+            selected = nil
+            ns.Refresh()
+        end)
+    W.Tip(L.sort, "Sort the list", "Best: XP for your level (points).\nGold: estimated gold an hour from the mobs' loot, among spots that still give decent XP.\nNearest: distance to you.\nFavorites: only the spots you marked with the star, also those for other levels.")
 
     local holder = CreateFrame("Frame", nil, side)
     holder:SetPoint("BOTTOMLEFT", 10, 10)
@@ -364,11 +370,9 @@ local function BuildList(page, height)
         self.mine:SetAlpha((viewLevel or ns.viewSide) and 1 or 0.4)
         self.sort:Update()
         local on, off = 0, 0
-        for _, b in ipairs(only) do b:Paint() end
-        for _, b in ipairs(counts) do b:Paint() end
-        for _, f in ipairs(FILTERS) do if ns.db.filters[f[2]] then on = on + 1 end end
+        for _, b in ipairs(chips) do b:Paint() end
+        for _, t in ipairs({ ONLY, ALSO }) do for _, f in ipairs(t) do if ns.db.filters[f[2]] then on = on + 1 end end end
         for _, f in ipairs(ns.Engine.BONUS) do if not ns.Engine.Counts(f[2]) then off = off + 1 end end
-        if ns.Engine.Layers() > 0 then off = off + 1 end
         local open = ns.db.showFilters
         fold.text:SetText((open and "-" or "+") .. "  Filters and bonus" .. (on + off > 0 and ("   %s%d changed|r"):format(Hex(), on + off) or ""))
         box:SetShown(open)
@@ -566,15 +570,15 @@ local function BuildDetail(page, height, map)
         model:EnableMouse(false)
         return model
     end
-    local function ShowMob(model, id)
+    local function ShowMob(model, id, portrait)
         local info, done = id and ns.MOB_INFO[id], false
         model:ClearModel()
         if info and info[3] and model.SetDisplayInfo then done = pcall(model.SetDisplayInfo, model, info[3])
         elseif id and model.SetCreature then done = pcall(model.SetCreature, model, id) end
         model:SetShown(done)
         if done then
-            if model.SetPortraitZoom then model:SetPortraitZoom(0) end
-            if model.SetCamDistanceScale then model:SetCamDistanceScale(1.1) end
+            if model.SetPortraitZoom then model:SetPortraitZoom(portrait and 0.9 or 0) end
+            if model.SetCamDistanceScale then model:SetCamDistanceScale(portrait and 1 or 0.8) end
             model:SetFacing(-0.45)
         end
         return done
@@ -779,7 +783,7 @@ local function BuildDetail(page, height, map)
                 f.share:SetText(part and #s.mobs > 1 and ("%d%%"):format(part * 100 + 0.5) or "")
                 if f.model and f.shownMob ~= (id or 0) then
                     f.shownMob = id or 0
-                    ShowMob(f.model, id)
+                    ShowMob(f.model, id, true)
                 end
                 Put(f, FACE + 4)
             end

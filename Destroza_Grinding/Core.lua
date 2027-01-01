@@ -5,7 +5,7 @@ ns.PREFIX = "|cff0cd29fDestroza Grinding:|r "
 ns.MIN_LEVEL = 5
 
 local DEFAULTS = {
-    filters = { aoe = false, hyper = false, cloth = false, skin = false, video = false, group = false, high = false, fav = false, cave = false, easy = false, melee = false }, -- group, high: also show elite spots, spots with mobs 3+ levels above you
+    filters = { skin = false, mine = false, fav = false, group = false, high = false },      -- group, high: also show elite spots, spots with mobs 3+ levels above you
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     levelUp = true,             -- chat hint when a level-up makes another spot better
     -- small frame while a spot is active (pos = where moved to); mini = one line,
@@ -170,6 +170,8 @@ f:SetScript("OnEvent", function(self, event, arg1)
             if db.fightBonus == false then for _, k in ipairs({ "melee", "calls", "ranged", "heals", "tough" }) do db.bonus[k] = false end end
         end
         db.caveBonus, db.fightBonus = nil, nil
+        -- squishy and tanky mobs were one switch before 1.36.0
+        if db.bonus.tough == false and db.bonus.squishy == nil then db.bonus.squishy = false end
         Fill(Destroza_GrindingDB, DEFAULTS)
         ns.db = Destroza_GrindingDB
         Destroza_GrindingCharDB = Destroza_GrindingCharDB or {}

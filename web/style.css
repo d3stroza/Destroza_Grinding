@@ -46,7 +46,7 @@ main { flex: 1; display: flex; min-height: 0; position: relative; }
 #p-spots { display: flex; flex-direction: column; min-height: 0; flex: 1; }
 #q { margin: 12px 14px 0; }
 #fbox { margin: 8px 14px 0; } summary { cursor: pointer; color: var(--dim); font-size: 13px; padding: 3px 0; } summary:hover { color: var(--text); } #fcount { color: var(--acc); margin-left: 6px; }
-.chips { display: flex; flex-wrap: wrap; gap: 5px; } .chips button { padding: 3px 9px; border-radius: 20px; font-size: 12.5px; color: var(--dim); } .chips button.on { color: #c9fff0; border-color: var(--acc); background: #0d2f28; }
+.chips { display: flex; flex-wrap: wrap; gap: 5px; } .chips button { padding: 3px 9px; border-radius: 20px; font-size: 12.5px; color: var(--dim); } #malus button.on { color: #ffc4bd; border-color: #e0574c; background: #371512; } #bonus button:not(.on), #malus button:not(.on) { opacity: .5; } .chips button.on { color: #c9fff0; border-color: var(--acc); background: #0d2f28; }
 .line { display: block; margin: 12px 0 2px; font-size: 13px; color: var(--dim); } .line input { width: 100%; accent-color: var(--acc); }
 .lhead { display: flex; justify-content: space-between; align-items: center; padding: 10px 14px 6px; color: var(--dim); font-size: 13px; } .lhead select { padding: 3px 6px; font-size: 12.5px; }
 ol { list-style: none; margin: 0; padding: 0; }

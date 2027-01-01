@@ -7,7 +7,7 @@
 <title>Destroza Grinding · WoW Forever</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='13' fill='%230d1215' stroke='%230cd29f' stroke-width='4'/%3E%3Ccircle cx='16' cy='16' r='4' fill='%230cd29f'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="web/vendor/leaflet.css">
-<link rel="stylesheet" href="web/style.css?v=16">
+<link rel="stylesheet" href="web/style.css?v=17">
 <script>const whTooltips = { colorLinks: false, iconizeLinks: false, renameLinks: false };</script>
 </head>
 <body>
@@ -40,7 +40,10 @@
       <input type="search" id="q" placeholder="Spot, Mob oder Zone suchen" autocomplete="off">
       <details id="fbox"><summary>Filter und Bonus <span id="fcount"></span></summary>
         <h4>Nur anzeigen</h4><div class="chips" id="filters"></div>
-        <h4>Zählt für die Punkte</h4><div class="chips" id="bonus"></div>
+        <h4>Auch anzeigen</h4><div class="chips" id="also"></div>
+        <h4>Bonus für die Punkte</h4><div class="chips" id="bonus"></div>
+        <h4>Malus für die Punkte</h4><div class="chips" id="malus"></div>
+        <h4>So spielst du</h4><div class="chips" id="style"></div>
         <label class="line">Ab <output id="minout"></output> Punkten auf der Karte<input type="range" id="min" min="0" max="95" step="5"></label>
       </details>
       <div class="lhead"><span id="count"></span><select id="sort" aria-label="Sortierung"><option value="p">Beste Punkte</option><option value="g">Gold pro Stunde</option><option value="l">Mob-Level</option></select></div>
@@ -61,7 +64,7 @@
 </main>
 <dialog id="dlg"></dialog>
 <script src="web/vendor/leaflet.js"></script>
-<script type="module" src="web/app.js?v=16"></script>
+<script type="module" src="web/app.js?v=17"></script>
 <script src="https://wow.zamimg.com/js/tooltips.js" async></script>
 </body>
 </html>

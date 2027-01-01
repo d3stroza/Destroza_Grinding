@@ -227,6 +227,32 @@ local function ReadGourmand()
     return math.max(0, math.min(GOURMAND_MAX, rank))
 end
 
+-- Rank of a Legacy talent by its English name, nil = not readable
+local legacyNode = {}
+local function ReadLegacy(name, most)
+    local tree = Constants and Constants.LegacyConsts and Constants.LegacyConsts.LEGACY_TREE_PROGRESSION_ID or 1189
+    local config = C_Traits.GetConfigIDByTreeID(tree)
+    if not config then return nil end
+    if not legacyNode[name] then
+        for _, node in ipairs(C_Traits.GetTreeNodes(tree) or {}) do
+            local info = C_Traits.GetNodeInfo(config, node)
+            for _, entry in ipairs(info and info.entryIDs or {}) do
+                local e = C_Traits.GetEntryInfo(config, entry)
+                local def = e and e.definitionID and C_Traits.GetDefinitionInfo(e.definitionID)
+                if def and def.spellID and C_Spell.GetSpellName(def.spellID) == name then legacyNode[name] = node end
+            end
+        end
+    end
+    local info = legacyNode[name] and C_Traits.GetNodeInfo(config, legacyNode[name])
+    local rank = info and (info.activeRank or info.currentRank)
+    if type(rank) ~= "number" or issecretvalue and issecretvalue(rank) then return nil end
+    return math.max(0, math.min(most, rank))
+end
+function P.LegacyRank(name, most)
+    local ok, rank = pcall(ReadLegacy, name, most)
+    return ok and rank or nil
+end
+
 -- rank that counts, and the one read from this character (nil = not readable)
 function P.Gourmand()
     local ok, read = pcall(ReadGourmand)
@@ -352,6 +378,18 @@ function P.Consumables(level)
                     rows[#rows + 1] = row
                 end
             end
+        end
+    end
+    -- what your professions add: campfire, camp buff, Target Dummies
+    for _, r in ipairs(P.ProfessionRows(level)) do
+        local line, options = r[1], r[3]
+        if #options > 0 then
+            local key = role.key .. ":" .. line
+            local row = { key = key, line = line, name = r[2], options = options, on = char.on[key], e = options[1] }
+            if row.on == nil then row.on = r[4] end
+            for _, e in ipairs(options) do if char.pick[key] == e.c.id then row.e, row.picked = e, true end end
+            row.active = row.on
+            rows[#rows + 1] = row
         end
     end
     -- the same item twice (two weapons): what you have is shared
@@ -501,10 +539,17 @@ end
 function P.ShopConsumables(rows)
     local want, names = {}, {}
     for _, r in ipairs(rows) do
-        if r.active and r.missing > 0 then
+        local mats = r.e.c.mats
+        if r.active and r.missing > 0 and mats and not r.e.bought then
+            -- you make it yourself: the materials
+            for i = 1, #mats, 2 do want[mats[i]] = (want[mats[i]] or 0) + r.missing * mats[i + 1]; names[mats[i]] = ns.CAMP_MATS[mats[i]] end
+        elseif r.active and r.missing > 0 then
             want[r.e.c.id] = (want[r.e.c.id] or 0) + r.missing
             names[r.e.c.id] = r.e.c.n
         end
+    end
+    for id, n in pairs(want) do
+        if ns.CAMP_MATS[id] then want[id] = n > P.Have(id) and n - P.Have(id) or nil end
     end
     P.Shop(want, names)
 end

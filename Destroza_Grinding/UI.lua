@@ -128,13 +128,12 @@ local function BuildOptions(page)
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,
         "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
-    c.Dropdown("Layer changes an hour", 60, function() return { "4", "6", "8", "10", "12", "15", "20" } end,
-        function() return tostring(ns.db.layers and ns.db.layers.perHour or 10) end,
+    c.Dropdown("Layer changes an hour", 60, function() return { "Off", "4", "6", "8", "10", "12", "15", "20" } end,
+        function() return ns.Engine.Layers() > 0 and tostring(ns.Engine.Layers()) or "Off" end,
         function(v)
-            ns.db.layers = ns.db.layers or { on = false }
-            ns.db.layers.perHour = tonumber(v)
+            ns.db.layers = { on = v ~= "Off", perHour = tonumber(v) or 10 }
             ns.Refresh()
-        end, function() return "For the button Layers above the list of spots. Each change counts as one full camp." end)
+        end, function() return "Only if you change the layer on purpose: each change counts as one full camp more. Helps camps with few mobs or a slow respawn." end)
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

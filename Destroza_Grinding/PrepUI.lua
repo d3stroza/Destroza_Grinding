@@ -243,14 +243,29 @@ end
 -------------------------------------------------------------------------------
 -- Consumables
 -------------------------------------------------------------------------------
-local KIND = { food = "Food", elixir = "Elixir", scroll = "Scroll", weapon = "Weapon buff", flask = "Flask", potion = "Potion" }
+local KIND = { food = "Food", elixir = "Elixir", scroll = "Scroll", weapon = "Weapon buff", flask = "Flask", potion = "Potion",
+    fire = "Camping", camp = "Camping", dummy = "Engineering" }
+
+-- what Target Dummies bring after their cost
+local function Hourly(e) return (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour" end
 
 local function BuffTip(owner, e, row)
     local c = e.c
     GameTooltip:SetOwner(owner, "ANCHOR_RIGHT")
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(c.id) else GameTooltip:AddLine(c.n, 1, 1, 1) end
     GameTooltip:AddLine(" ")
-    if c.k == "potion" then
+    if c.k == "fire" or c.k == "camp" then
+        GameTooltip:AddLine(("%d for %s hours: resting at the camp lasts %d min"):format(e.need, ns.db.prep.hours, c.m), 0.8, 0.8, 0.8)
+        if c.k == "camp" then
+            GameTooltip:AddLine("Only what your professions let you place, best for your role first. You can place one camp item an hour. Sit at the fire for a minute to get the buff.", 0.8, 0.8, 0.8, true)
+            if c.no then GameTooltip:AddLine("Does not stack with " .. c.no .. ".", 1, 0.6, 0.2, true) end
+        end
+    elseif c.k == "dummy" then
+        GameTooltip:AddLine(("%d for %s hours: one every 2 minutes"):format(e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("Loot of one: %s on average (%s)"):format(ns.Gold.Format(e.worth), e.own and "your own " .. e.own .. " dummies" or "estimate"), 0.8, 0.8, 0.8, true)
+        if e.hour then GameTooltip:AddLine("After its cost: " .. (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour on the side", 0.4, 0.88, 0.44) end
+        GameTooltip:AddLine("This loot is not part of the gold per hour of a spot.", 0.7, 0.7, 0.7, true)
+    elseif c.k == "potion" then
         GameTooltip:AddLine(("%d for %s hours: about 3 an hour keep the breaks short"):format(e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
     else
         GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, P.Minutes(c),
@@ -260,6 +275,9 @@ local function BuffTip(owner, e, row)
         GameTooltip:AddLine(("Legacy talent Gourmand %d/3: %d instead of %d min"):format(P.Gourmand(), P.Minutes(c), c.m), 0.4, 0.88, 0.44)
     end
     if c.k == "food" then GameTooltip:AddLine("Being well fed also gives 5% more XP from kills.", 0.8, 0.8, 0.8, true) end
+    if c.mats then
+        for i = 1, #c.mats, 2 do GameTooltip:AddLine(("%dx %s"):format(c.mats[i + 1], ns.CAMP_MATS[c.mats[i]] or c.mats[i]), 0.6, 0.6, 0.6) end
+    end
     if e.each then GameTooltip:AddLine("Price: " .. ns.Gold.Format(e.each) .. " each", 0.8, 0.8, 0.8) end
     if row and row.covered then GameTooltip:AddLine(row.covered .. " already gives this. Two of them don't stack.", 1, 0.6, 0.2, true) end
     if row then GameTooltip:AddLine("Click: other items for this buff", 0.6, 0.8, 1) end
@@ -323,8 +341,8 @@ function U.BuildConsumables(page)
             local pick = P.Char().pick
             local items = { { text = "Best one automatically", on = not d.picked, click = function() pick[d.key] = nil; Refresh() end } }
             for _, e in ipairs(d.options) do
-                local effect = P.Effect(e.st)
-                items[#items + 1] = { text = ("%s |cff999999[%d]%s|r"):format(e.c.n, e.c.l, effect ~= "" and "  " .. effect or ""),
+                local effect = e.text or e.hour and Hourly(e) or P.Effect(e.st)
+                items[#items + 1] = { text = ("%s |cff999999%s%s|r"):format(e.c.n, KIND[e.c.k] ~= "Camping" and e.c.k ~= "dummy" and "[" .. e.c.l .. "]" or "", effect ~= "" and "  " .. effect or ""),
                     right = ("%dx  %s"):format(e.need, Cost(e.cost)), on = d.picked and d.e == e,
                     tip = function(r) BuffTip(r, e) end,
                     click = function() pick[d.key] = e.c.id; P.Char().on[d.key] = true; Refresh() end }
@@ -349,8 +367,8 @@ function U.BuildConsumables(page)
             row.icon:SetTexture(ItemIcon(e.c.id))
             row.kind:SetText(d.name)
             row.name:SetText(e.c.n .. (d.picked and "  " .. hex .. "your choice|r" or ""))
-            local effect = P.Effect(e.st)
-            row.sub:SetText(KIND[e.c.k] .. ", level " .. e.c.l .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
+            local effect = e.text or e.hour and Hourly(e) or P.Effect(e.st)
+            row.sub:SetText(KIND[e.c.k] .. (KIND[e.c.k] ~= "Camping" and e.c.k ~= "dummy" and ", level " .. e.c.l or "") .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
                 .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %sGourmand: %d min|r"):format(hex, P.Minutes(e.c)) or ""))
             row.cost:SetText(Cost(e.cost))
             row.note:SetText(d.covered and "|cffff9040covered by " .. d.covered .. "|r"

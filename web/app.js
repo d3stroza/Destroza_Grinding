@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '16';
+const V = '17';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -27,20 +27,13 @@ const KIND = { Ranged: ['Ranged', 'spell_fire_flamebolt', 'Mobs greifen aus der 
   Curse: ['Curses', 'spell_shadow_curseoftounges', 'Curses, die deine Klasse spürt'], Disease: ['Diseases', 'spell_nature_nullifydisease', 'Diseases, die deine Klasse spürt'], Poison: ['Poisons', 'spell_nature_corrosivebreath', 'Poisons, die deine Klasse spürt'] };
 const has = (s, t) => s.tags.includes(t);
 const FILTERS = {
-  aoe: ['AoE', 'Dichte Camps, gut für mehrere Mobs auf einmal', s => has(s, 'aoe')],
-  melee: ['Full melee', 'Keine Caster oder Schützen', s => s.melee],
-  easy: ['Easy', 'Keine nervigen Mobs (Ranged, Heals, Crowd control, Curses …)', s => !s.annoying],
-  fast: ['Schneller Respawn', 'Hyperspawn oder schneller Respawn', s => has(s, 'hyper') || has(s, 'fast')],
-  cave: ['Cave', 'Höhlen, Minen und Bauten', s => s.cave],
-  cloth: ['Cloth', 'Mobs lassen Cloth fallen', s => has(s, 'cloth')],
-  skin: ['Skinning', 'Mobs lassen sich skinnen', s => has(s, 'skin')],
-  gold: ['Gold', 'Loot ist für das Level viel wert', s => s.rich || has(s, 'gold')],
-  video: ['Im Video', 'In Videos genannt oder gemessen', s => has(s, 'video')],
+  skin: ['Skinning', 'Nur Mobs, die man skinnen kann. Mit Mining zusammen reicht eins von beiden.', s => has(s, 'skin')],
+  mine: ['Mining', 'Nur Höhlen, Minen und Bauten, dort gibt es oft Erze', s => s.cave],
   fav: ['Favoriten', 'Nur deine Favoriten', s => S.favs.includes(s.id)],
-  high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.', () => true],
 };
-const BONUS = { melee: ['Melee', 'Full melee: +25% Kills pro Stunde'], calls: ['Calls', 'Mobs rufen Hilfe: bis +25%'], ranged: ['Ranged', 'Ranged Mobs: minus die Hälfte ihres Anteils'], heals: ['Heals', 'Mobs mit Heals: bis -25%'],
-  tough: ['Tanky', 'Health und Armor: squishy bis +25%, tanky bis -25%'], cave: ['Cave', 'Höhlen: +25%'], video: ['Video', 'Im Video genannt: +10%, gemessen: -20% bis +40%'] };
+const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
+const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
+const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
@@ -183,11 +176,11 @@ function compute() {
 }
 const words = s => s.toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(Boolean);
 function refresh() {
-  const q = words($('#q').value), on = Object.keys(S.filters).filter(f => S.filters[f]);
+  const q = words($('#q').value), on = Object.keys({ ...FILTERS, ...ALSO }).filter(f => S.filters[f]);
   SHOWN = SPOTS.filter(s => {
     if (s.side !== 'B' && s.side !== S.side) return false;
     if (q.length) { const h = words(`${s.name} ${s.zone} ${s.mobs.map(m => m.name).join(' ')}`); return q.every(w => h.some(x => x.startsWith(w))); }
-    return POINTS.has(s.id) && !has(s, 'group') && on.every(f => FILTERS[f][2](s));
+    return POINTS.has(s.id) && !has(s, 'group') && (S.filters.fav ? S.favs.includes(s.id) : true) && (!(S.filters.skin || S.filters.mine) || S.filters.skin && has(s, 'skin') || S.filters.mine && s.cave);
   }).map(s => ({ s, ...(POINTS.get(s.id) || { p: 0, xp: 0, lv: null }) }));
   if (S.sort === 'g') SHOWN.forEach(e => { e.g ??= (e.s.gold ??= call('detail', { id: e.s.id, level: S.lo }).gold?.gold ?? 0); });
   const by = { p: (a, b) => b.p - a.p || b.xp - a.xp, g: (a, b) => b.g - a.g, l: (a, b) => a.s.avg - b.s.avg }[S.sort];
@@ -196,7 +189,7 @@ function refresh() {
   $('#count').textContent = inList.length === 1 ? '1 Spot' : `${inList.length} Spots`;
   $('#list').replaceChildren(...inList.slice(0, 80).map(row));
   if (!inList.length) $('#list').innerHTML = `<li class="none">${q.length ? 'Kein Spot, Mob und keine Zone mit diesem Namen.' : 'Kein Spot passt zu diesen Filtern.'}</li>`;
-  const n = on.length + Object.values(S.bonus).filter(v => v === false).length + (S.layers ? 1 : 0);
+  const n = on.length + Object.keys({ ...BONUS, ...MALUS }).filter(k => S.bonus[k] === false).length + (S.layers ? 1 : 0);
   $('#fcount').textContent = n ? `${n} geändert` : '';
   drawPins(q.length > 0);
 }
@@ -321,7 +314,7 @@ function detail(s, level) {
     if (p.own?.share < 1) calc += line('deine Messung zählt bisher zu', `${Math.round(p.own.share * 100)}%`, 1);
     if (p.ease < 0.975) calc += line(p.high > 0 ? `Anstrengung: ${Math.round(p.high * 100)}% der Mobs sind 3+ Level über dir` : p.above > 0 ? `Anstrengung: ${Math.round(p.above * 100)}% der Mobs sind 2 Level über dir` : 'Anstrengung durch höhere Mobs', pct(p.ease), 1);
     if (p.cave > 1.005) calc += line('Cave', pct(p.cave), 1);
-    if (Math.abs(p.bonus / p.cave - 1) >= 0.005) calc += line(p.measured ? 'im Video gemessen' : p.tip ? 'Tipp von Spielern' : 'im Video genannt', pct(p.bonus / p.cave), 1);
+    if (Math.abs(p.bonus / p.cave - 1) >= 0.005) calc += line('eigener Spot', pct(p.bonus / p.cave), 1);
   }
   const bad = r.kinds.map(x => `<li><img src="${icon(KIND[x.kind][1], 'small')}" alt=""><div><b>${KIND[x.kind][0]}</b> <em>${Math.max(1, Math.round(x.share * 100))}% der Mobs</em><small>${esc(x.text)}</small></div></li>`).join('')
     + [r.minor && ['Für deine Klasse kaum wichtig', r.minor], r.root && ['Hier harmlos, alle sind melee', r.root]].filter(Boolean).map(x => `<li class="dim"><div><b>${x[0]}</b><small>${esc(x[1])}</small></div></li>`).join('');
@@ -485,8 +478,8 @@ function form() {
   $('#lvm').disabled = S.lo <= 5; $('#lvp').disabled = S.lo >= 59;
   document.querySelectorAll('#faction button').forEach(b => b.classList.toggle('on', b.dataset.v === S.side));
   $('#class').value = S.class; $('#sort').value = S.sort; $('#min').value = S.min; $('#minout').textContent = S.min;
-  document.querySelectorAll('#filters button').forEach(b => b.classList.toggle('on', !!S.filters[b.dataset.k]));
-  document.querySelectorAll('#bonus button').forEach(b => b.classList.toggle('on', b.dataset.k === 'layers' ? S.layers > 0 : b.dataset.k === 'aoe' ? PACE.aoe : S.bonus[b.dataset.k] !== false));
+  document.querySelectorAll('#filters button, #also button').forEach(b => b.classList.toggle('on', !!S.filters[b.dataset.k]));
+  document.querySelectorAll('#bonus button, #malus button, #style button').forEach(b => b.classList.toggle('on', b.dataset.k === 'layers' ? S.layers > 0 : b.dataset.k === 'aoe' ? PACE.aoe : S.bonus[b.dataset.k] !== false));
   $('#measure').classList.toggle('has', !!S.stats);
 }
 function all() {
@@ -496,10 +489,12 @@ function all() {
 }
 function wire() {
   $('#class').innerHTML = Object.entries(CLASSES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');
-  $('#filters').append(...Object.entries(FILTERS).map(([key, f]) => { const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1]; b.onclick = () => { S.filters[key] = !S.filters[key]; save(); form(); key === 'high' ? all() : refresh(); }; return b; }));
-  $('#bonus').append(...Object.entries({ ...BONUS, layers: ['Layers', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf'], aoe: ['Ich pulle AoE', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] }).map(([key, f]) => {
-    const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1];
-    b.onclick = () => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else if (key === 'aoe') S.aoe = !PACE.aoe; else if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); }; return b; }));
+  const chips = (id, list, click) => $(id).append(...Object.entries(list).map(([key, f]) => { const b = el('button', '', f[0]); b.dataset.k = key; b.title = f[1]; b.onclick = () => click(key); return b; }));
+  const filter = key => { S.filters[key] = !S.filters[key]; save(); form(); key === 'high' ? all() : refresh(); };
+  const count = key => { if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); };
+  chips('#filters', FILTERS, filter); chips('#also', ALSO, filter); chips('#bonus', BONUS, count); chips('#malus', MALUS, count);
+  chips('#style', { layers: ['Layer-Wechsel', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf. Hilft nur kleinen Camps.'], aoe: ['AoE-Pulls', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] },
+    key => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else S.aoe = !PACE.aoe; all(); });
   let t; const later = () => { clearTimeout(t); t = setTimeout(all, 90); };
   const level = v => { S.lo = Math.min(59, Math.max(5, v)); if (!S.range || S.hi < S.lo) S.hi = S.lo; form(); later(); };
   $('#lo').oninput = e => level(+e.target.value);
