@@ -90,6 +90,7 @@ local function Reasons(s, p)
             if f.healF < 0.995 then Line("mobs that heal", Percent(f.healF), true) end
             if math.abs(f.toughF - 1) >= 0.005 then Line(f.toughF > 1 and "little health and armor" or "much health and armor", Percent(f.toughF), true) end
             if f.callF > 1.005 then Line("mobs call others for help", Percent(f.callF), true) end
+            if f.way and math.abs(f.wayF - 1) >= 0.005 then Line((f.wayF > 1 and "dense: %d yards to the next mob" or "scattered: %d yards to the next mob"):format(f.way), Percent(f.wayF), true) end
         end
         Line("the camp has at most", p.full and "enough (250+)" or ("%d"):format(p.supply + 0.5), true)
         if p.layered >= 1 then Line(("of these by %d layer changes"):format(ns.Engine.Layers()), ("+%d"):format(p.layered + 0.5), true) end

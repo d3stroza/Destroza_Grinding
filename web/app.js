@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '21';
+const V = '22';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -33,8 +33,8 @@ const FILTERS = {
   fav: ['Favoriten', 'Nur deine Favoriten', s => S.favs.includes(s.id)],
 };
 const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
-const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
-const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
+const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25%'], dense: ['Dense +15%', 'Viele Mobs auf kleinem Raum, kurze Wege: bis +15%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
+const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], wide: ['Scattered −15%', 'Mobs weit verstreut, lange Wege: bis −15%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
@@ -304,6 +304,7 @@ function detail(s, level) {
       if (p.healF < 0.995) calc += line('Mobs mit Heals', pct(p.healF), 1);
       if (Math.abs(p.toughF - 1) >= 0.005) calc += line(p.toughF > 1 ? 'wenig Health und Armor' : 'viel Health und Armor', pct(p.toughF), 1);
       if (p.callF > 1.005) calc += line('Mobs rufen Hilfe', pct(p.callF), 1);
+      if (p.way && Math.abs(p.wayF - 1) >= 0.005) calc += line(`${p.wayF > 1 ? 'dicht' : 'verstreut'}: ${p.way} yd bis zum nächsten Mob`, pct(p.wayF), 1);
       calc += line('so viele gibt das Camp höchstens her', p.full ? '250+' : Math.round(p.supply), 1);
       if (p.layered >= 1) calc += line('davon durch Layer-Wechsel', `+${Math.round(p.layered)}`, 1);
     }
@@ -490,7 +491,7 @@ function wire() {
   const filter = key => { S.filters[key] = !S.filters[key]; save(); form(); key === 'high' ? all() : refresh(); };
   const count = key => { if (S.bonus[key] === false) delete S.bonus[key]; else S.bonus[key] = false; all(); };
   chips('#filters', FILTERS, filter); chips('#also', ALSO, filter); chips('#bonus', BONUS, count); chips('#malus', MALUS, count);
-  chips('#style', { layers: ['Layer-Wechsel', '10 Layer-Wechsel pro Stunde einplanen: jeder füllt das Camp sofort wieder auf. Hilft nur kleinen Camps.'], aoe: ['AoE-Pulls', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] },
+  chips('#style', { layers: ['Layer-Wechsel', '10 Layer-Wechsel pro Stunde einplanen: jeder ist ein volles Camp. Dann zählt vor allem, wie viele Mobs dort stehen, und der Respawn kaum noch.'], aoe: ['AoE-Pulls', 'An: dichte Camps rechnen mit deinem AoE-Tempo, alle anderen mit deinem Einzel-Tempo. Aus: überall dasselbe Tempo.'] },
     key => { if (key === 'layers') S.layers = S.layers ? 0 : 10; else S.aoe = !PACE.aoe; all(); });
   let t; const later = () => { clearTimeout(t); t = setTimeout(all, 90); };
   const level = v => { S.lo = Math.min(59, Math.max(5, v)); if (!S.range || S.hi < S.lo) S.hi = S.lo; form(); later(); };

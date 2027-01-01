@@ -67,6 +67,16 @@ def group(pts, taken):
     return []
 
 
+def walk(pts):
+    """Yards from one mob to the next on the way through all of them, always to the nearest one left"""
+    left, at, way = set(pts[1:]), pts[0], 0
+    while left:
+        to = min(left, key=lambda p: far(at, p))
+        way, at = way + far(at, to), to
+        left.discard(to)
+    return way / (len(pts) - 1)
+
+
 # whole=true in the lists: a place where you walk through everything, so all its mobs and not only the dense part
 whole = {m[1] for name in ("Data", "VideoSpots", "GoldSpots") for m in re.finditer(r'id="([\w-]+)"[^\n]*\bwhole=true', open("%s/%s.lua" % (addon, name)).read())}
 spawns = {}
@@ -74,7 +84,7 @@ for line in open(W + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
     spawns.setdefault((m, i), set()).add((round(float(x), 1), round(float(y), 1)))
 parts = {m[1] for m in re.finditer(r'^\["([\w-]+)"\]=\{with=', open(addon + "/MergedSpots.lua").read(), re.M)}
-out, none, corners, cores, counts, spots = [], [], 0, {}, [], []
+out, none, corners, cores, counts, ways, spots = [], [], 0, {}, [], [], []
 for line in open(W + "/fields.tsv"):
     f = line.rstrip("\n").split("\t")
     sid, m, x, y, w, h, n = f[0], f[1], float(f[2]), float(f[3]), f[4], f[5], int(float(f[10]))
@@ -104,6 +114,8 @@ for sid, m, x, y, w, h, n, f, pts, core in spots:
         continue
     if len(core) > n > 0:
         counts.append('["%s"]=%d,' % (sid, len(core)))
+    if len(core) >= 5:
+        ways.append('["%s"]=%d,' % (sid, round(walk(core))))
     core_ids = f[13].split(",")
     at = {((a - x) / 100 * w, (b - y) / 100 * h): k + 1 for k, i in reversed(list(enumerate(core_ids))) for a, b in spawns.get((m, i), ())}
     cores[sid] = [(a, b, at[a, b]) for a, b in core]
@@ -126,5 +138,7 @@ with open(addon + "/AreaData.lua", "w") as o:
             "for _, s in ipairs(ns.SPOTS) do\n"
             "    local n = MOBS[s.id]\n"
             "    if n and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
-            "end\n")
+            "end\n\n"
+            "-- Yards from one mob to the next\n"
+            "ns.WAYS = {\n" + "\n".join(ways) + "\n}\n")
 print(len(out), "areas,", corners / len(out), "corners each, none:", none)

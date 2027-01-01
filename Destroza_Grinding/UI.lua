@@ -131,7 +131,7 @@ local function BuildOptions(page)
         function(v)
             ns.db.layers = { on = v ~= "Off", perHour = tonumber(v) or 10 }
             ns.Refresh()
-        end, function() return "Only if you change the layer on purpose: each change counts as one full camp more. Helps camps with few mobs or a slow respawn." end)
+        end, function() return "Only if you change the layer on purpose. Each change is a full camp, so camps with many mobs count more, and the respawn hardly matters." end)
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")

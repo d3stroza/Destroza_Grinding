@@ -190,7 +190,7 @@ function A.detail(o)
         local f = p.fight or {}
         out.parts = { xp = p.xp, ease = p.ease, high = p.high, above = p.above, kills = p.kills, pace = p.pace, aoe = p.aoe and true or false, clear = p.clear, supply = p.supply, full = p.full and true or false,
             layered = p.layered, xph = p.xph, cave = p.cave, bonus = p.bonus, measured = p.measured and true or false, melee = f.melee and true or false, ranged = f.ranged,
-            rangedF = f.rangedF, healF = f.healF, callF = f.callF, toughF = f.toughF, tip = s.tags.tip and true or false,
+            rangedF = f.rangedF, healF = f.healF, callF = f.callF, toughF = f.toughF, wayF = f.wayF, way = f.way, tip = s.tags.tip and true or false,
             own = p.own and { time = p.own.time, kills = p.own.kills, share = p.own.share } or nil }
     end
     local of = T.Of(s)

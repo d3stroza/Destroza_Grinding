@@ -169,11 +169,24 @@ E.BONUS = {
     { "Melee +25%", "melee", "Nobody attacks from range: 25% more kills an hour. With a few ranged attackers it fades out.", true },
     { "Calls +25%", "calls", "Mobs that call others for help: up to 25% more kills an hour.", true },
     { "Cave +25%", "cave", "Caves, mines and dens: 25% more.", true },
+    { "Dense +15%", "dense", "Many mobs in a small place: up to 15% more kills an hour, because the way to the next one is short.", true },
     { "Squishy +25%", "squishy", "Mobs with little health and armor: up to 25% more kills an hour.", true },
     { "Ranged -50%", "ranged", "Ranged attackers: fewer kills an hour, half their part of the camp. 50% ranged mobs mean 25% less, only ranged ones 50%.", false },
     { "Heals -25%", "heals", "Mobs that heal: up to 25% fewer kills an hour.", false },
+    { "Scattered -15%", "wide", "Mobs far apart: up to 15% fewer kills an hour, because of the way to the next one.", false },
     { "Tanky -25%", "tough", "Mobs with much health and armor: up to 25% fewer kills an hour.", false },
 }
+
+-- The way to the next mob: seconds of a usual kill, yards between the mobs of
+-- a usual camp, yards you run in a second, and the most it can change
+local CYCLE, USUAL_WAY, RUN, WAY_MOST = 15, 27, 7, 0.15
+local function Way(spot)
+    local d = ns.WAYS and ns.WAYS[spot.id]
+    if not d then return 1 end
+    local f = CYCLE / (CYCLE + (d - USUAL_WAY) / RUN)
+    f = math.max(1 - WAY_MOST, math.min(1 + WAY_MOST, f))
+    return E.Counts(f > 1 and "dense" or "wide") and f or 1, d
+end
 
 -- How the mobs fight: full melee and calls for help are faster, casters and
 -- heals slower, squishy mobs faster than tanky ones (Traits.lua)
@@ -184,22 +197,25 @@ local function Fight(spot)
         healF = E.Counts("heals") and t.healF or 1,
         callF = E.Counts("calls") and t.callF or 1,
         toughF = E.Counts(t.toughF > 1 and "squishy" or "tough") and t.toughF or 1 }
-    f.factor = f.rangedF * f.healF * f.callF * f.toughF
+    f.wayF, f.way = Way(spot)
+    f.factor = f.rangedF * f.healF * f.callF * f.toughF * f.wayF
     return f
 end
 
--- Kills an hour at this speed. With layer changes: each one is a full camp at
--- once. When they are used up, the rest of the hour lives on the respawn.
+-- Kills an hour at this speed. With layer changes each visit starts with a full
+-- camp, so the number of mobs counts. The respawn hardly does: you are gone
+-- before most of them are back.
 -- clear: slower against higher mobs and faster against lower ones, so the most
 -- you can kill changes with it too
 local function Kills(spot, speed, clear)
     speed = math.min(MOST, speed) * clear
     local supply = Supply(spot)
     if supply < MOST then supply = supply * 0.95 end    -- some are always missed: on the way, or taken by others
-    local fresh = math.min(speed, E.Layers() * (spot.n or 0))
-    local gain = 0
-    if supply < speed and fresh > 0 then
-        gain = fresh * (1 - supply / speed)
+    local gain, n, visits, resp = 0, spot.n or 0, E.Layers() + 1, spot.resp or 0
+    if supply < speed and visits > 1 and n > 0 then
+        local stay, back = 3600 / visits, 0
+        if resp > 0 and stay > resp then back = n * (stay - resp) / resp end
+        gain = math.max(0, visits * (n + back) * 0.95 - supply)
         supply = supply + gain
     end
     return math.min(speed, supply), supply, gain
