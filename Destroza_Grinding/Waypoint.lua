@@ -160,6 +160,8 @@ local function Outside(spot)
     return inside and 0 or best <= EDGE and best or nil, math.sqrt(e * e + s * s)
 end
 
+function ns.InArea(spot) return Outside(spot) == 0 end
+
 -- The spot whose mob you just killed
 local function SpotOfKill(name)
     local active, best, bestOut, bestD = ns.ActiveSpot(), nil, nil, nil

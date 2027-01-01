@@ -3,6 +3,7 @@
 -- kill; a gap of more than 3 minutes (trip to town, break) is left out.
 -- "Real time" instead divides by everything since the first kill. Both are
 -- counted all the time, so the option can be switched at any moment.
+-- With an active spot only what you kill there: on the way nothing starts.
 -- Only while the tracker is on screen: hidden, no event is listened to.
 local _, ns = ...
 
@@ -74,14 +75,28 @@ local function Bonus(msg, xp)
     return bonus < xp and bonus or 0
 end
 
+local function Near(spot)
+    local d = ns.Distance(spot)
+    -- some areas reach further than that
+    return d ~= nil and d <= math.max(spot.reach or NEAR, ns.Area and ns.Area.Shape(spot).far or 0)
+end
+
+-- Does this kill belong to your active spot? One of its mobs around there, or
+-- any mob inside its area. What you kill on the way does not. Without an
+-- active spot everything counts.
+local function Belongs(name)
+    local spot = ns.ActiveSpot()
+    if not spot then return true end
+    if not Near(spot) then return false end
+    if spot.custom then return true end
+    for _, mob in ipairs(spot.mobs or {}) do if mob == name then return true end end
+    return ns.InArea(spot)
+end
+
 -- The spot you are standing at: the active one first, else the closest
 local function SpotHere()
     local active = ns.ActiveSpot()
-    if active then
-        local d = ns.Distance(active)
-        -- some areas reach further than that
-        if d and d <= math.max(active.reach or NEAR, ns.Area and ns.Area.Shape(active).far or 0) then return active end
-    end
+    if active and Near(active) then return active end
     local map = C_Map.GetBestMapForUnit("player")
     local best, bestD
     for _, list in ipairs({ ns.db.custom, ns.SPOTS }) do
@@ -341,8 +356,9 @@ function S.Init()
     ev:SetScript("OnEvent", function(_, event, msg)
         if event == "PLAYER_TARGET_CHANGED" then return ns.Traits.Look() end
         -- the client may hide chat text in some fights: then this kill is skipped
-        local ok, xp = pcall(KillXP, msg)
+        local ok, xp, name = pcall(KillXP, msg)
         if not (ok and xp) then return end
+        if not Belongs(name) then lootTo = {} return end
         if held then
             if not reminded then ns.Print("Measuring is paused, kills do not count. The button on the tracker goes on.") end
             reminded = true

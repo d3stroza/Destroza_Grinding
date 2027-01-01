@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '22';
+const V = '23';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -23,7 +23,7 @@ if (/^[AH]$/.test(hash.get('f') || '')) S.side = hash.get('f');
 
 const CLASSES = { WARRIOR: 'Warrior', PALADIN: 'Paladin', HUNTER: 'Hunter', ROGUE: 'Rogue', PRIEST: 'Priest', SHAMAN: 'Shaman', MAGE: 'Mage', WARLOCK: 'Warlock', DRUID: 'Druid' };
 const ROLE = { WARRIOR: 'str', PALADIN: 'str', SHAMAN: 'str', DRUID: 'agi', ROGUE: 'agi', HUNTER: 'ranged', MAGE: 'caster', WARLOCK: 'caster', PRIEST: 'caster' };
-const KIND = { Ranged: ['Ranged', 'spell_fire_flamebolt', 'Mobs greifen aus der Ferne an'], Heal: ['Heals', 'spell_holy_heal', 'Mobs heilen sich'], cc: ['Crowd control', 'spell_frost_stun', 'Stuns, Roots, Disarm und Ähnliches'],
+const KIND = { Stealth: ['Stealth', 'ability_stealth', 'Mobs sind unsichtbar, bis du nah dran bist'], Ranged: ['Ranged', 'spell_fire_flamebolt', 'Mobs greifen aus der Ferne an'], Heal: ['Heals', 'spell_holy_heal', 'Mobs heilen sich'], cc: ['Crowd control', 'spell_frost_stun', 'Stuns, Roots, Disarm und Ähnliches'],
   Curse: ['Curses', 'spell_shadow_curseoftounges', 'Curses, die deine Klasse spürt'], Disease: ['Diseases', 'spell_nature_nullifydisease', 'Diseases, die deine Klasse spürt'], Poison: ['Poisons', 'spell_nature_corrosivebreath', 'Poisons, die deine Klasse spürt'] };
 const has = (s, t) => s.tags.includes(t);
 const FILTERS = {

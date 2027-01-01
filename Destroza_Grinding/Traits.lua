@@ -1,5 +1,5 @@
 -- Destroza Grinding - Traits: how the mobs of a camp fight, from MobTraits.lua.
--- Annoying: ranged attacks, heals, crowd control, and curses, diseases and
+-- Annoying: ranged attacks, heals, crowd control, stealth, and curses, diseases and
 -- poisons that your class feels.
 -- Good: only melee, and mobs that call others for help (they gather for you).
 -- Tough: how much damage they take before they die, from health and armor.
@@ -16,11 +16,12 @@ T.KINDS = {
     { "Ranged", "Ranged attacks", "ff9a50", Icon("Interface\\Icons\\Spell_Fire_FlameBolt") },
     { "Heal", "Heals", "fff080", Icon("Interface\\Icons\\Spell_Holy_Heal") },
     { "cc", "Crowd control", "ff7040", Icon("Interface\\Icons\\Spell_Frost_Stun") },
+    { "Stealth", "Stealth", "9fb4d8", Icon("Interface\\Icons\\Ability_Stealth") },
     { "Curse", "Curses", "b060ff", Icon("Interface\\Icons\\Spell_Shadow_CurseOfTounges") },
     { "Disease", "Diseases", "c08040", Icon("Interface\\Icons\\Spell_Nature_NullifyDisease") },
     { "Poison", "Poisons", "50d050", Icon("Interface\\Icons\\Spell_Nature_CorrosiveBreath") },
 }
-local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Call = true, Flee = true, Root = true }
+local PLAIN = { Curse = true, Disease = true, Poison = true, Ranged = true, Heal = true, Stealth = true, Call = true, Flee = true, Root = true }
 
 -- "Disease" in the data: everybody feels it. "Disease-P": only who fights with
 -- weapons, "Disease-M": only who uses mana, "Disease-": nobody.

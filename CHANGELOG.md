@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.38.1
+- **Kills on the way do not start the run any more.** With an active spot only its mobs count, and everything else you kill inside its area. Mobs on the way there, on the way to town or in a dungeon are left out, and so is their loot. Without an active spot all kills count as before.
+- **Stealth:** the details and the list show when mobs of a spot sneak or are invisible, and which ones. It does not change the points.
+
 ## v1.38.0
 - **Layer changes are counted right.** Each change is a full camp, and you are gone before most mobs are back. So with layer changes the number of mobs counts and the respawn hardly does. Small camps were far too good before. Set how often you change under Options, "Layer changes an hour".
 - **Dense and Scattered:** many mobs in a small place give up to 15% more kills an hour, mobs far apart up to 15% less. Two new buttons under "Filters and bonus", and the details name the yards to the next mob.

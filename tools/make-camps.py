@@ -4,7 +4,7 @@
   make-camps.py <ClassicDB .sql.gz> <folder from export-world.lua> <Destroza_Grinding folder>
 
 CampSpots: dense camps in the spawn data that the hand-picked lists (Data, VideoSpots, GoldSpots) lack.
-MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal, run away or call for help,
+MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal, sneak, run away or call for help,
 and how much damage they take compared with the usual mob of their level.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
 Order: delete MergedSpots.lua, export-world.lua, check-spots.py ... write, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
@@ -83,10 +83,26 @@ for i, c in C.items():
 for r in rows("creature_template_addon"):
     spells[int(r["entry"])] |= {int(a) for a in re.findall(r"\d+", r["auras"] or "")}
 
+# mobs that sneak or are invisible: from their spells, or because most of their spawns have the aura
+HIDDEN = {16, 18}
+FRIENDLY = {1, 5, 20, 21, 27, 30, 31, 33, 35, 37, 38, 45, 57}     # spells on itself, its pet or friends
+per_spawn, spawns_of = collections.Counter(), collections.Counter()
+guid_auras = {r["guid"]: {int(a) for a in re.findall(r"\d+", r["auras"] or "")} for r in rows("creature_addon")}
+
+
+def hides(spell):
+    r = S.get(spell)
+    return r is not None and any(int(r["Effect%d" % k]) in (6, 27, 35) and int(r["EffectApplyAuraName%d" % k]) in HIDDEN
+                                 and int(r["EffectImplicitTargetA%d" % k]) in FRIENDLY | {0} for k in (1, 2, 3))
+
+
+for r in rows("creature"):
+    spawns_of[int(r["id"])] += 1
+    per_spawn[int(r["id"])] += any(hides(a) for a in guid_auras.get(r["guid"], ()))
+
 AURA = {12: "Stun", 7: "Fear", 5: "Confuse", 6: "Charm", 27: "Silence", 26: "Root", 67: "Disarm", 25: "Pacify", 60: "Silence"}
 MECHANIC = {1: "Charm", 3: "Disarm", 5: "Fear", 7: "Root", 9: "Silence", 10: "Sleep", 12: "Stun", 13: "Stun", 14: "Stun",
             17: "Polymorph", 18: "Banish", 24: "Fear"}
-FRIENDLY = {1, 5, 20, 21, 27, 30, 31, 33, 35, 37, 38, 45, 57}     # spells on itself, its pet or friends
 DISPEL = {2: "Curse", 3: "Disease", 4: "Poison"}
 
 
@@ -450,6 +466,11 @@ with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
         for s in sorted(spells.get(m, ())):
             scan(s, out, C[m])
         fights(m, out)
+        out["Stealth"] |= {S[s]["SpellName"] for s in spells.get(m, ()) if hides(s)}
+        if not out["Stealth"] and per_spawn[m] * 2 >= max(1, spawns_of[m]):
+            out["Stealth"].add("Stealth")
+        if not out["Stealth"]:
+            del out["Stealth"]
         if out:
             known_ += 1
             f.write("[%d]={%s},\n" % (i, ",".join('"%s",%s' % (k, quote("/".join(sorted(out[k])))) for k in sorted(out))))
