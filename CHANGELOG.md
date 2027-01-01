@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.39.3
+- Target Dummies: the card says what one dummy brings after its cost and what that is an hour, and down to which price of Fused Wiring it still pays off. The price at the bottom right is what all of them cost together.
+
 ## v1.39.2
 - Target Dummies are bought finished as long as they cost no more than 25% above their materials, because crafting that many takes long. The tooltip shows both prices.
 

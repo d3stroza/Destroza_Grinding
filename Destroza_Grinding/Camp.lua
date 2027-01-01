@@ -151,6 +151,7 @@ local function Brings(id)
     return math.max(ven, each and math.floor(each * 0.95) or 0)
 end
 
+local WIRING = 7191              -- Fused Wiring: most of what a dummy is worth
 local WORTH_BUYING = 1.25        -- finished ones may cost this much more than the materials: crafting takes long
 function P.DummyOptions()
     local skill, out = P.Skills()[ENGINEERING] or 0, {}
@@ -161,14 +162,24 @@ function P.DummyOptions()
         local own = st and (st.n or 0) >= OWN_FROM and st.items
         if skill >= d.skill and (own or d.loot) then
             local e = { c = { id = d.id, n = d.n, k = "dummy", l = 1, m = 2, mats = d.mats, t = {} }, need = PER_HOUR * ns.db.prep.hours, own = own and st.n or nil }
-            local worth = 0
-            for id, n in pairs(own or d.loot) do worth = worth + Brings(id) * (own and n / st.n or n) end
+            local worth, rate = 0, 0
+            for id, n in pairs(own or d.loot) do
+                n = own and n / st.n or n
+                worth = worth + Brings(id) * n
+                if id == WIRING then rate = n end
+            end
             -- bought, unless making them is clearly cheaper
             local buy, make = P.BuyPrice(d.id), d.mats and MatCost(d.mats)
             e.bought = buy ~= nil and (not make or buy <= make * WORTH_BUYING)
             e.each = e.bought and buy or make
             e.buy, e.make = buy, make
             e.worth = worth
+            -- the price of Fused Wiring at which a dummy only brings its cost back
+            local price = P.BuyPrice(WIRING)
+            if e.each and price and rate > 0 and ns.db.gold.source ~= ns.Gold.VENDOR then
+                e.wiring, e.rate = price, rate
+                e.even = math.max(0, (e.each - (worth - Brings(WIRING) * rate)) / (rate * 0.95))
+            end
             Done(e)
             e.hour = e.each and (worth - e.each) * PER_HOUR
             e.pts = e.hour or -math.huge

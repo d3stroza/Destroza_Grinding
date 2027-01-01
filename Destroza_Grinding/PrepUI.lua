@@ -285,6 +285,7 @@ local function GroupOf(line)
 end
 
 -- what Target Dummies bring after their cost
+local function Signed(n) return (n < 0 and "|cffff6a5a-" or "|cff5fd97a+") .. ns.Gold.Format(math.abs(n)) .. "|r" end
 local function Hourly(e) return (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour" end
 
 local function BuffTip(owner, e, row)
@@ -301,6 +302,9 @@ local function BuffTip(owner, e, row)
     elseif c.k == "dummy" then
         GameTooltip:AddLine(("%d for %s hours: one every 2 minutes"):format(e.plain or e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
         GameTooltip:AddLine(("Loot of one: %s on average (%s)"):format(ns.Gold.Format(e.worth), e.own and "your own " .. e.own .. " dummies" or "estimate"), 0.8, 0.8, 0.8, true)
+        if e.wiring then
+            GameTooltip:AddLine(("Fused Wiring is in %.1f%% of them, at %s each. Below %s a dummy no longer brings its cost back."):format(e.rate * 100, ns.Gold.Format(e.wiring), ns.Gold.Format(e.even)), 0.8, 0.8, 0.8, true)
+        end
         if e.hour then GameTooltip:AddLine("After its cost: " .. (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour on the side", 0.4, 0.88, 0.44) end
         if e.buy and e.make then
             GameTooltip:AddLine(("Finished %s, materials %s each. Finished ones are bought up to 25%% above the materials."):format(ns.Gold.Format(e.buy), ns.Gold.Format(e.make)), 0.8, 0.8, 0.8, true)
@@ -625,14 +629,16 @@ function U.BuildConsumables(page)
             card.fill:SetColorTexture(c[1], c[2], c[3], 1)
             card.note:SetTextColor(c[1], c[2], c[3], 1)
             card.note:SetText(d.tooDear and "|cffff9040over your limit|r" or ("%d / %d"):format(d.have, e.need))
-            card.cost:SetText(Cost(e.cost))
+            card.cost:SetText((e.hour and "|cff999999all cost|r " or "") .. Cost(e.cost))
+            if e.hour then card.sub:SetText(("Profit %s each, %s an hour"):format(Signed(e.worth - e.each), Signed(e.hour))) end
             local n = d.next
             if n then
                 local left = n.level - state.Level()
                 card.more:SetText(("%sin %d level%s|r  %s"):format(left <= 2 and "|cffff9040" or left <= 5 and "|cffffd24a" or "|cffaaaaaa", left, left == 1 and "" or "s",
                     n.same and "gets stronger" or n.e.c.n))
             else
-                card.more:SetText((d.line == "fire" or d.line == "dummy" or state.Level() >= ns.MaxLevel()) and "" or "|cff888888" .. (d.nextDear and "Better ones are over your limit" or "Best up to level " .. ns.MaxLevel()) .. "|r")
+                card.more:SetText(e.wiring and ("|cffaaaaaaFused Wiring|r %s|cffaaaaaa, pays off above|r %s"):format(ns.Gold.Format(e.wiring), ns.Gold.Format(e.even))
+                    or (d.line == "fire" or d.line == "dummy" or state.Level() >= ns.MaxLevel()) and "" or "|cff888888" .. (d.nextDear and "Better ones are over your limit" or "Best up to level " .. ns.MaxLevel()) .. "|r")
             end
         end)
         total:SetText(("%s: %s   |cff999999still to buy:|r %s"):format(ns.db.prep.stacks and "Full stacks" or ns.db.prep.hours .. " hours", Cost(sum, unknown),
