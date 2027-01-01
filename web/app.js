@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '15';
+const V = '16';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -309,6 +309,7 @@ function detail(s, level) {
     if (!p.own || p.own.share < 1) {
       calc += line('Kills pro Stunde', Math.round(p.kills)) + line(p.aoe ? 'dein Tempo an AoE-Spots' : 'dein Tempo', Math.round(p.pace), 1);
       if (p.clear < 0.995) calc += line('langsamer, weil Mobs über dir sind', pct(p.clear), 1);
+      if (p.clear > 1.005) calc += line('schneller, weil Mobs unter dir sind', pct(p.clear), 1);
       if (Math.abs(p.rangedF - 1) >= 0.005) calc += line(p.melee ? 'full melee' : `${p.rangedF > 1 ? 'fast nur Melee, Ranged' : 'Ranged Mobs'} (${Math.round(p.ranged * 100)}%)`, pct(p.rangedF), 1);
       if (p.healF < 0.995) calc += line('Mobs mit Heals', pct(p.healF), 1);
       if (Math.abs(p.toughF - 1) >= 0.005) calc += line(p.toughF > 1 ? 'wenig Health und Armor' : 'viel Health und Armor', pct(p.toughF), 1);

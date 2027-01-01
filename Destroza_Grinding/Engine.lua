@@ -61,18 +61,24 @@ E.GreyDiff = GreyDiff
 
 -- Mobs above your level, the same rule for everybody, for 0, 1, 2, ... levels.
 -- CLEAR: what is left of your kills an hour - more health and armor, more
--- misses, parries and glancing blows.
+-- misses, parries and glancing blows. Lower mobs die faster: FASTER for every
+-- level below you, up to LOWEST levels (measured: 6 to 19% a level).
 -- EASE: what a mob is worth for the points because of the effort: they hit
 -- harder, you sit down more often. The XP an hour can still be good there, so
 -- this changes only the points. 3 levels above is never a good idea.
 local CLEAR = { [0] = 1, 0.93, 0.82, 0.68, 0.54, 0.42 }
 local EASE = { [0] = 1, 0.97, 0.85, 0.55, 0.3, 0.15 }
+local FASTER, LOWEST = 0.08, 3
 local HIGH = 3                          -- levels above you that are too many
 local FEW = 0.05                        -- part of the mobs that may be that high: single ones you can walk around
 local function At(t, d)
     d = math.max(0, math.min(4.99, d))
     local n = math.floor(d)
     return t[n] + (t[n + 1] - t[n]) * (d - n)
+end
+
+local function Speed(d)
+    return d < 0 and 1 + FASTER * math.min(LOWEST, -d) or At(CLEAR, d)
 end
 
 -- XP of a mob for somebody of this level
@@ -110,7 +116,7 @@ local function Look(spot, level)
     for i = 1, #l, 2 do
         local d, part = l[i] - level, l[i + 1]
         xp = xp + part * MobXP(level, l[i])
-        time = time + part / At(CLEAR, d)       -- every mob is killed once
+        time = time + part / Speed(d)           -- every mob is killed once
         ease = ease + part * At(EASE, d)
         if d >= HIGH then high = high + part elseif d >= HIGH - 1 then above = above + part end
     end
@@ -121,7 +127,7 @@ E.Look = Look
 -------------------------------------------------------------------------------
 -- Kills an hour: your pace, as long as the camp has enough mobs
 -------------------------------------------------------------------------------
-local MOST = 250                        -- kills an hour, faster is not possible
+local MOST = 250                        -- kills an hour of mobs of your level, faster is not possible
 local USUAL, USUAL_AOE = 150, 180       -- your pace as long as you have not measured any
 local ENOUGH = 1800                     -- seconds of a usual pace mixed into yours
 local AOE_CLASS = { MAGE = true, PALADIN = true, WARLOCK = true }
@@ -131,7 +137,7 @@ local function Supply(spot)
     local n = spot.kph and spot.kph > 0 and spot.kph or 150
     local t = spot.tags or {}
     if t.hyper or t.fast then n = n * 1.5 elseif t.slowed then n = n * 0.7 end
-    return math.min(MOST, n)
+    return math.min(MOST * (1 + FASTER * LOWEST), n)
 end
 
 -- Which bonuses and penalties count: the buttons above the list. A profile from
@@ -177,7 +183,8 @@ end
 
 -- Kills an hour at this speed. With layer changes: each one is a full camp at
 -- once. When they are used up, the rest of the hour lives on the respawn.
--- clear: slower against higher mobs, so the most you can kill is less there too
+-- clear: slower against higher mobs and faster against lower ones, so the most
+-- you can kill changes with it too
 local function Kills(spot, speed, clear)
     speed = math.min(MOST, speed) * clear
     local supply = Supply(spot)

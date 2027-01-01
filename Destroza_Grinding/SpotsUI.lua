@@ -78,7 +78,8 @@ local function Reasons(s, p)
         local f = p.fight
         Line("Kills per hour", ("%d"):format(p.kills + 0.5))
         Line(p.aoe and "your pace at AoE spots" or "your pace", ("%d"):format(p.pace + 0.5), true)
-        if p.clear < 0.995 then Line("slower against mobs above your level", Percent(p.clear), true) end
+        if p.clear < 0.995 then Line("slower against mobs above your level", Percent(p.clear), true)
+        elseif p.clear > 1.005 then Line("faster against mobs below your level", Percent(p.clear), true) end
         if f.rangedF then
             if f.melee then Line("full melee", Percent(f.rangedF), true)
             elseif math.abs(f.rangedF - 1) >= 0.005 then
