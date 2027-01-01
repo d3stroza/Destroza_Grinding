@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '24';
+const V = '25';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -35,7 +35,7 @@ const FILTERS = {
 const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
 const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25%'], dense: ['Dense +15%', 'Viele Mobs auf kleinem Raum, kurze Wege: bis +15%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
 const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], wide: ['Scattered −15%', 'Mobs weit verstreut, lange Wege: bis −15%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
-const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
+const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
 const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'Atlas', 'SpotsUI'];

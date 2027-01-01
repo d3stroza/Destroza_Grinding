@@ -28,7 +28,7 @@ end
 local TAGS = {
     { "melee", "Full melee", "7be59a" }, { "call", "Calls help", "7be59a" }, { "hyper", "Hyperspawn", "ffb070" }, { "fast", "Fast respawn", "ffdc55" },
     { "video", "Video", "ff8d86" }, { "tip", "Player tip", "ff8d86" }, { "cave", "Cave", "e0b080" }, { "gold", "Gold", "ffdc55" }, { "quiet", "Quiet", "7be59a" },
-    { "group", "Elites - group", "ff8d86" }, { "slowed", "Slowed", "a9b5bb" }, { "aoe", "AoE", "7ccdf0" },
+    { "group", "Elites - group", "ff8d86" }, { "slowed", "Slowed", "a9b5bb" },
     { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "d0a880" }, { "ore", "Ore", "c9b0ff" }, { "approx", "Position approx.", "a9b5bb" },
 }
 local function Tags(spot)

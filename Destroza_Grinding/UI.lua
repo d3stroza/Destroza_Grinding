@@ -125,7 +125,7 @@ local function BuildOptions(page)
     c.Head("Points of the spots")
     c.Check("I pull several mobs at once (AoE)", function() return ns.Engine.Pace().aoe end,
         function(v) ns.cdb.aoe = v; ns.Refresh() end,
-        "On: spots marked AoE count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
+        "On: dense spots with few casters count with your AoE pace, all others with your single-target pace. Off: one pace everywhere.\nThe pace comes from what you measured at your spots. Saved for each character; until you choose, the addon goes by your class and your measured kills.")
     c.Dropdown("Layer changes an hour", 60, function() return { "Off", "4", "6", "8", "10", "12", "15", "20" } end,
         function() return ns.Engine.Layers() > 0 and tostring(ns.Engine.Layers()) or "Off" end,
         function(v)

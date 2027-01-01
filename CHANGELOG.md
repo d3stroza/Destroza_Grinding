@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.39.4
+- The AoE tag on spots is gone. It said little, since nearly every camp can be pulled that way. The option "I pull several mobs at once (AoE)" stays and works as before.
+
 ## v1.39.3
 - Target Dummies: the card says what one dummy brings after its cost and what that is an hour, and down to which price of Fused Wiring it still pays off. The price at the bottom right is what all of them cost together.
 
