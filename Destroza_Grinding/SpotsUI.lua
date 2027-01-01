@@ -714,7 +714,8 @@ local function BuildDetail(page, height, map)
         name:SetText(s.name)
         self:Place()
         local _, text, hex = ns.Engine.Fit(s, level)
-        fit:SetText("|cff" .. hex .. text .. "|r" .. (p and "" or "  |cffaaaaaagood from " .. ns.Engine.StartLevel(s) .. "|r"))
+        if not p then text = s.avg < level and "No XP any more" or "Too high - good from level " .. ns.Engine.StartLevel(s) end
+        fit:SetText("|cff" .. hex .. text .. "|r")
 
         local tags = Tags(s)
         local list = {}
