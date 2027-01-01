@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '23';
+const V = '24';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -431,7 +431,7 @@ function measureDialog(msg) {
     <p class="path">_forever_ \\ WTF \\ Account \\ <i>Account</i> \\ <i>Realm</i> \\ <i>Charakter</i> \\ SavedVariables \\ <b>Destroza_Grinding.lua</b></p>
     <label class="drop"><input type="file" accept=".lua" hidden><b>Datei auswählen</b> oder hierher ziehen</label>${msg ? `<p class="warn">${msg}</p>` : ''}
     ${r ? `<h3>${r.spots.length} gemessene Spots</h3><table class="ms">${r.spots.sort((a, b) => b.time - a.time).map(x => `<tr><td>${esc(BY[x.id].name)}<small>auf Level ${x.level || '?'}${x.counts ? '' : ', zählt noch nicht'}</small></td><td>${dur(x.time)}</td><td>${Math.round(x.kills / x.time * 3600)} Kills/h</td><td>${k(x.xp / x.time * 3600)} XP/h</td></tr>`).join('')}</table><button id="mdel">Messwerte entfernen</button>` : ''}
-    <p class="dimtext">Ein Spot zählt ab 30 Minuten Messung zur Hälfte, ab 1 Stunde voll. Das Spiel schreibt die Datei beim Ausloggen und bei /reload.</p>`;
+    <p class="dimtext">Ein Spot zählt ab 30 Minuten Messung zur Hälfte, ab 1 Stunde voll. Mit gleichmäßigem Tempo zählt er schon nach 10 Minuten zu einem Drittel und nach 30 Minuten voll. Das Spiel schreibt die Datei beim Ausloggen und bei /reload.</p>`;
   const take = async f => {
     if (!f) return;
     const text = await f.text(), o = call('measure', { text });

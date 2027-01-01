@@ -825,7 +825,9 @@ local function BuildDetail(page, height, map)
                     ns.Session.FormatXP(m.xp / m.time * 3600), m.kills / m.time * 3600 + 0.5, ns.Session.FormatTime(m.time))
             end
         end
-        if left then own[#own + 1] = ("|cffaaaaaaCounts for the points from 30 minutes on: %d more to go.|r"):format(left) end
+        if left then own[#own + 1] = ("|cffaaaaaaCounts for the points after 10 minutes at a steady pace, else after 30: %d more to go at most.|r"):format(left) end
+        local per, layers = ns.Session.PerLayer(s)
+        if per then own[#own + 1] = ("You found |cffffffff%d mobs|r per layer |cffaaaaaa(average of %d layer%s)|r"):format(per + 0.5, layers, layers == 1 and "" or "s") end
         local got = ns.Session.SpotGold(s)
         if got then
             own[#own + 1] = ("Your loot: |cffffffff%s|r an hour (%s)"):format(ns.Gold.Format(got),

@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.39.0
+- **Your measurement counts earlier when it is steady.** The pace at a spot is kept in pieces of 2.5 minutes. When they hardly differ, the spot counts after 10 minutes (a third) and in full after 30. Otherwise as before: half after 30 minutes, in full after an hour.
+- **Mobs per layer:** at each layer change the addon notes how many mobs you killed there. The details show the average, so you see how many mobs really are at a spot.
+
 ## v1.38.1
 - **Kills on the way do not start the run any more.** With an active spot only its mobs count, and everything else you kill inside its area. Mobs on the way there, on the way to town or in a dungeon are left out, and so is their loot. Without an active spot all kills count as before.
 - **Stealth:** the details and the list show when mobs of a spot sneak or are invisible, and which ones. It does not change the points.

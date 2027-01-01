@@ -14,6 +14,11 @@ local GAP = 180                 -- seconds without a kill = a break
 local MIN_TIME = 300            -- a spot's value is shown after 5 minutes ...
 local ENOUGH = 1800             -- ... counts for points and pace after 30 ...
 local FULL = 3600               -- ... and counts in full after an hour
+local BLOCK, BLOCKS = 150, 24   -- a spot's pace in pieces of 2.5 minutes, the last hour of it
+local EARLY = 600               -- a pace that hardly changes counts after 10 minutes ...
+local EARLY_FULL = 1800         -- ... and in full after 30
+local STEADY = 0.08             -- that is: the average is known this well (standard error)
+local LAYERS = 20               -- so many layers are kept for the mobs per layer
 local NEAR = 250                -- yards around a spot that count as "at the spot"
 
 local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
@@ -24,6 +29,7 @@ local started                   -- first kill since the last restart
 local ev, watching              -- watching: the tracker is on screen
 local held                      -- the player's pause
 local paused                    -- since when the clocks stand still, for one or the other
+local visit = { kills = 0 }     -- what you killed at a spot since the last layer change
 local lootTo = {}               -- the sums that get the loot of the last kill
 local recent, RECENT = {}, 100  -- the last kills, fewer at the start: { XP, XP without the rested bonus }
 
@@ -141,6 +147,14 @@ function S.OnKill(xp, base, now)
             local b = st.by[st.level] or { xp = 0, time = 0, kills = 0 }
             st.by[st.level] = b
             b.xp, b.time, b.kills = b.xp + base, b.time + dt, b.kills + 1
+            -- and in pieces, to see how steady it is
+            st.bt, st.bk = (st.bt or 0) + dt, (st.bk or 0) + 1
+            if st.bt >= BLOCK then
+                st.blocks = st.blocks or {}
+                table.insert(st.blocks, math.floor(st.bk / st.bt * 3600 + 0.5))
+                if #st.blocks > BLOCKS then table.remove(st.blocks, 1) end
+                st.bt, st.bk = nil, nil
+            end
             -- loot has its own clock: older values were measured without it
             st.loot = st.loot or { time = 0 }
             st.loot.time = st.loot.time + dt
@@ -148,6 +162,28 @@ function S.OnKill(xp, base, now)
         end
     end
     lastKill, lastSpot = now, spot and spot.id
+    if visit.id ~= lastSpot then visit.id, visit.kills = lastSpot, 0 end
+    visit.kills = visit.kills + 1
+end
+
+-- The game moved you to another layer: that many mobs were there for you
+function S.LayerChanged(now)
+    local id, kills = visit.id, visit.kills
+    visit.kills = 0
+    local st = id and ns.cdb.stats[id]
+    if not st or paused or not lastKill or (now or GetTime()) - lastKill > GAP or kills < 3 then return end
+    st.layers = st.layers or {}
+    table.insert(st.layers, kills)
+    if #st.layers > LAYERS then table.remove(st.layers, 1) end
+end
+
+-- Mobs per layer at a spot on average, and of how many layers
+function S.PerLayer(spot)
+    local l = ns.cdb.stats[spot.id] and ns.cdb.stats[spot.id].layers
+    if not l or #l == 0 then return nil end
+    local sum = 0
+    for _, n in ipairs(l) do sum = sum + n end
+    return sum / #l, #l
 end
 
 -- Stops or starts the clocks. The time in between counts nowhere.
@@ -182,6 +218,7 @@ function S.Reset()
     all.xp, all.base, all.kills = 0, 0, 0
     cur.loot, all.loot, lootTo = {}, {}, {}
     lastKill, lastSpot, started = nil, nil, nil
+    visit.id, visit.kills = nil, 0
     wipe(recent)
     ns.Refresh()
 end
@@ -257,11 +294,25 @@ function S.ToLevel()
     return BaseLeft() / (c.base / time)
 end
 
+-- Is the pace at a spot much the same all the time?
+local function Steady(st)
+    local b = st.blocks
+    if not b or #b < 4 then return false end
+    local sum, dev = 0, 0
+    for _, v in ipairs(b) do sum = sum + v end
+    local mean = sum / #b
+    for _, v in ipairs(b) do dev = dev + (v - mean) ^ 2 end
+    return mean > 0 and math.sqrt(dev / (#b - 1) / #b) / mean <= STEADY
+end
+
 -- What was measured at a spot, once it is enough to count, and how much it
--- counts: half after 30 minutes, in full after an hour
+-- counts: half after 30 minutes, in full after an hour. A steady pace: a third
+-- after 10 minutes, in full after 30.
 function S.Measured(id)
     local st = ns.cdb.stats[id]
-    if st and st.time >= ENOUGH and st.kills > 0 then return st, math.min(1, st.time / FULL) end
+    if not st or st.kills == 0 then return nil end
+    if st.time >= EARLY and Steady(st) then return st, math.min(1, st.time / EARLY_FULL) end
+    if st.time >= ENOUGH then return st, math.min(1, st.time / FULL) end
 end
 
 -- A measurement level by level: { { level, xp, time, kills }, ... }. What was
@@ -281,7 +332,7 @@ end
 function S.SpotRate(spot)
     local st = ns.cdb.stats[spot.id]
     if not st or st.time < MIN_TIME then return nil end
-    return st.xp / st.time * 3600, st.kills / st.time * 3600, st.level, st.time < ENOUGH and math.ceil((ENOUGH - st.time) / 60) or nil
+    return st.xp / st.time * 3600, st.kills / st.time * 3600, st.level, not S.Measured(spot.id) and math.max(1, math.ceil((ENOUGH - st.time) / 60)) or nil
 end
 
 -- Measured gold an hour at a spot in copper
@@ -328,9 +379,12 @@ function S.Watch(on)
     if on then
         ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:RegisterEvent("PLAYER_TARGET_CHANGED")
+        pcall(ev.RegisterEvent, ev, "SHARD_TRANSFER")       -- only WoW Forever has it
     else
         ev:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:UnregisterEvent("PLAYER_TARGET_CHANGED")
+        pcall(ev.UnregisterEvent, ev, "SHARD_TRANSFER")
+        visit.id, visit.kills = nil, 0
         lastKill, lastSpot, lootTo = nil, nil, {}
     end
     Clock()
@@ -355,6 +409,7 @@ function S.Init()
     ev = CreateFrame("Frame")
     ev:SetScript("OnEvent", function(_, event, msg)
         if event == "PLAYER_TARGET_CHANGED" then return ns.Traits.Look() end
+        if event == "SHARD_TRANSFER" then return S.LayerChanged() end
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp, name = pcall(KillXP, msg)
         if not (ok and xp) then return end
