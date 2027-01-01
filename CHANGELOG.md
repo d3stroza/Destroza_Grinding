@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.31.1
+- The spot "Bloodfen raptors (south)" in Dustwallow Marsh is the cave Bloodfen Burrow: it has that name now and counts as a cave.
+
 ## v1.31.0
 - What you measured at a spot counts for the points and for your pace only from 30 minutes on: half at first, more with every minute, in full after an hour. Before, a few minutes counted in part. The details show how many minutes are left.
 

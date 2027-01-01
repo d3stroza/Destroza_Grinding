@@ -29,6 +29,7 @@ local CAVES = {
     ["1424-440-302"] = true, ["1441-274-510"] = true,       -- Yeti cave, Roguefeather Den
     ["1431-657-682"] = true, ["1434-474-66"] = true,        -- Roland's Doom, Kurzen's Stockpile
     ["1445-311-217"] = true, ["1434-434-481"] = true,       -- Darkmist Cavern, Ironjaw Basilisk cave
+    ["1445-326-653"] = true,                                -- Bloodfen Burrow
     ["2548-296-740"] = true, ["1425-575-428"] = true,       -- Cinder Scale Cave, Skulk Rock
 }
 E.CAVES = CAVES
