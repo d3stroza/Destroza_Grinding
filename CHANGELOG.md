@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.33.0
+- New: pause button on the tracker, left of the restart arrow. While it is paused, time, kills and loot do not count, neither for the session nor for the spot. The values turn orange, and the first kill reminds you in the chat. Also as /dgrind pause for a macro.
+
 ## v1.32.0
 - New: the active spot is shown as a golden area on the minimap and on the world map, so you see where to stay while grinding. Works on the game's map and on Forever World Map. Both can be switched off in the Options.
 - The button "World map" shows the area of any spot until you close the map.

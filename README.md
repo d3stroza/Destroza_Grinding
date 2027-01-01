@@ -7,7 +7,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Spots:** 234 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.
 - **Go there:** map waypoint and a small tracker with your values. **>** on the tracker takes the next alternative when a camp is taken.
 - **Gold estimate:** for nearly every spot, from the mobs' loot tables and your auction house prices (Naowh Forever or a built-in price list). It names the drops behind it and keeps rare luck apart. Sort the list by **Gold** to see the best paying spots for your level. Not in it: ore, herbs, chests, skinning, and green gear above its vendor price.
-- **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
+- **Tracker values:** choose what you want to see: time running, XP per hour, gold per hour, time to level, kills to level, XP per kill, kills per hour, XP to level, level progress. The pause button stops the time, nothing counts until you click again. The round arrow restarts the measuring, **-** shrinks the tracker to one line; it can also stay on without an active spot.
 - **Map:** zone map in the window with every spot that fits (also the parts you have not explored, if Naowh Forever: Quality of Life is installed), your position, and the nearest flight master of your side.
 - **One spot, not five:** camps side by side are joined to one spot with all their mobs.
 - **How the mobs fight:** "Melee" marks camps without casters and shooters, "Calls help" camps whose mobs call others to you; both give points. Icons mark ranged attackers, heals, crowd control, and curses, diseases and poisons that matter for your class; the details name mob and spell. Ranged attackers and heals cost points. The spells come from Classic data, so WoW Forever may differ.
@@ -28,7 +28,7 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).
 - **Level-up:** a chat line tells you when another spot has become better.
 
-Commands: `/dgrind` (or `/grinding`), `/dgrind go`, `/dgrind next`, `/dgrind stop`.
+Commands: `/dgrind` (or `/grinding`), `/dgrind go`, `/dgrind next`, `/dgrind stop`, `/dgrind pause`.
 Minimap button: left-click opens the window, right-click shows or hides the tracker. While the tracker is hidden nothing is measured.
 
 ## Installation

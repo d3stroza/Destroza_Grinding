@@ -62,9 +62,10 @@ function T.SetBig(label) for _, v in ipairs(T.VALUES) do if v[2] == label then D
 local function Hover()
     local on = frame:IsMouseOver()
     local a = on and 1 or DB().mini and 0.35 or 0
-    for _, b in ipairs(frame.buttons) do b:SetAlpha(a) end
+    local held = ns.Session.Paused()
+    for _, b in ipairs(frame.buttons) do b:SetAlpha(held and b == frame.pause and 1 or a) end
     -- a long name makes room for them
-    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", on and -84 or -10, 0) end
+    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -102 or -10, 0) end
 end
 
 local function Place()
@@ -132,8 +133,27 @@ local function Build()
     icon:SetAlpha(0.6)
     reset:HookScript("OnEnter", function() icon:SetAlpha(1) end)
     reset:HookScript("OnLeave", function() icon:SetAlpha(0.6) end)
-    frame.close, frame.nxt, frame.size = close, nxt, size
-    frame.buttons = { close, nxt, size, reset }
+    local pause = Mini("", { "Pause", "Stops the time: nothing counts until you click again. In a macro: /dgrind pause" },
+        function() ns.Session.Pause() end)
+    pause:SetPoint("RIGHT", reset, "LEFT", 0, 0)
+    -- two bars, or a triangle while it is paused
+    local function Bar(x, w, h)
+        local t = pause:CreateTexture(nil, "ARTWORK")
+        t:SetSize(w, h)
+        t:SetPoint("LEFT", pause, "CENTER", x, 0)
+        return t
+    end
+    local bars, arrow = { Bar(-4, 3, 10), Bar(1, 3, 10) }, {}
+    for i = 0, 4 do arrow[i + 1] = Bar(-4 + i * 2, 2, 10 - i * 2) end
+    function pause:Draw()
+        local held, bright = ns.Session.Paused(), self:IsMouseOver()
+        for _, t in ipairs(bars) do t:SetColorTexture(1, 1, 1, bright and 1 or 0.6); t:SetShown(not held) end
+        for _, t in ipairs(arrow) do t:SetColorTexture(1, 0.69, 0.25, bright and 1 or 0.85); t:SetShown(held) end
+    end
+    pause:HookScript("OnEnter", pause.Draw)
+    pause:HookScript("OnLeave", pause.Draw)
+    frame.close, frame.nxt, frame.size, frame.pause = close, nxt, size, pause
+    frame.buttons = { close, nxt, size, reset, pause }
 
     frame.name = W.Text(frame, 11, 0.75)
     frame.name:SetPoint("TOPLEFT", 12, -8)
@@ -152,27 +172,30 @@ local function Build()
     Place()
 end
 
+local PAUSED = "|cffffb040Paused|r"
+
 -- One line: only the values
 local function DrawMini(hex, keys)
     local parts = {}
     for _, v in ipairs(keys) do
         parts[#parts + 1] = ("%s%s|r %s"):format(hex, Value(v[1]) or "--", v[3])
     end
-    frame.line:SetText(#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
-        or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r")
+    frame.line:SetText((ns.Session.Paused() and PAUSED .. "  " or "") .. (#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
+        or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r"))
     -- in steps, so that the frame does not twitch with every digit
-    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 56) / 10) * 10, 24)
+    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 74) / 10) * 10, 24)
     frame.size:SetPoint("RIGHT", -4, 0)
 end
 
 -- One big value on the left, the others small on the right
 local TOP, ROW, LEFT, SIDE = 28, 16, 104, 138
 local function DrawFull(hex, keys, spot)
+    local held = ns.Session.Paused() and PAUSED .. "  " or ""
     if spot then
-        frame.name:SetText(spot.name)
+        frame.name:SetText(held .. spot.name)
         frame.size:SetPoint("RIGHT", frame.nxt, "LEFT", 0, 0)
     else
-        frame.name:SetText("No active spot")
+        frame.name:SetText(held .. "No active spot")
         frame.size:SetPoint("TOPRIGHT", -4, -4)
     end
     local top = ns.Level() >= ns.MaxLevel()
@@ -226,7 +249,7 @@ function T.Update()
     ns.Session.Watch(true)
     if not frame then Build() end
     local r, g, b = W.Accent()
-    local hex = ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
+    local hex = ns.Session.Paused() and "|cffffb040" or ("|cff%02x%02x%02x"):format(r * 255, g * 255, b * 255)
     local keys = {}
     if ns.Level() < ns.MaxLevel() then
         for _, v in ipairs(T.VALUES) do
@@ -246,6 +269,7 @@ function T.Update()
     if mini then for _, row in ipairs(frame.rows) do row.l:Hide(); row.r:Hide() end end
     if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
     frame:Show()
+    frame.pause:Draw()
     Hover()
     if not ticker then ticker = C_Timer.NewTicker(1, T.Update) end
 end

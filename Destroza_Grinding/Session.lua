@@ -20,6 +20,9 @@ local all = { xp = 0, base = 0, kills = 0, loot = {} }    -- breaks included
 S.TIME_MODES = { "Without long breaks", "Real time" }
 local lastKill, lastSpot
 local started                   -- first kill since the last restart
+local ev, watching              -- watching: the tracker is on screen
+local held                      -- the player's pause
+local paused                    -- since when the clocks stand still, for one or the other
 local lootTo = {}               -- the sums that get the loot of the last kill
 local recent, RECENT = {}, 100  -- the last kills, fewer at the start: { XP, XP without the rested bonus }
 
@@ -125,7 +128,34 @@ function S.OnKill(xp, base, now)
     lastKill, lastSpot = now, spot and spot.id
 end
 
+-- Stops or starts the clocks. The time in between counts nowhere.
+local function Clock()
+    local stop = not watching or held or false
+    if stop == (paused ~= nil) then return end
+    if stop then
+        paused = GetTime()
+    else
+        local gap = GetTime() - paused
+        started = started and started + gap
+        lastKill = lastKill and lastKill + gap
+        paused = nil
+    end
+end
+
+function S.Paused() return held == true end
+
+-- The pause button: kills, loot and time do not count until the next click
+local reminded
+function S.Pause()
+    held = not held
+    reminded = nil
+    Clock()
+    ns.Refresh()
+end
+
 function S.Reset()
+    held = nil
+    Clock()
     cur.xp, cur.base, cur.time, cur.kills = 0, 0, 0, 0
     all.xp, all.base, all.kills = 0, 0, 0
     cur.loot, all.loot, lootTo = {}, {}, {}
@@ -142,7 +172,7 @@ end
 
 -- Seconds since the first kill after a restart, breaks included
 function S.Running()
-    return started and GetTime() - started
+    return started and (paused or GetTime()) - started
 end
 
 -- The sums and the seconds the values per hour are made of, nil in the first minute
@@ -243,7 +273,7 @@ end
 
 -- Loot counts while you are grinding: up to 3 minutes after a kill
 local function LootTargets()
-    if not lastKill or GetTime() - lastKill > GAP then return {} end
+    if paused or not lastKill or GetTime() - lastKill > GAP then return {} end
     return lootTo
 end
 
@@ -254,8 +284,7 @@ function S.FormatClock(s)
     return ("%d:%02d"):format(math.floor(s / 60), s % 60)
 end
 
--- Measuring on / off, follows the tracker. The time in between counts nowhere.
-local ev, watching, paused
+-- Measuring on / off, follows the tracker
 function S.Watch(on)
     on = on and true or false
     if not ev or on == watching then return end
@@ -264,14 +293,12 @@ function S.Watch(on)
     if on then
         ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:RegisterEvent("PLAYER_TARGET_CHANGED")
-        if started and paused then started = started + GetTime() - paused end
-        paused = nil
     else
         ev:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:UnregisterEvent("PLAYER_TARGET_CHANGED")
-        paused = GetTime()
         lastKill, lastSpot, lootTo = nil, nil, {}
     end
+    Clock()
 end
 
 -- Values from before 1.14.0 only know the level at the end. The XP gained
@@ -296,6 +323,11 @@ function S.Init()
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp = pcall(KillXP, msg)
         if not (ok and xp) then return end
+        if held then
+            if not reminded then ns.Print("Measuring is paused, kills do not count. The button on the tracker goes on.") end
+            reminded = true
+            return
+        end
         local read, bonus = pcall(Bonus, msg, xp)
         S.OnKill(xp, xp - (read and bonus or 0))
     end)

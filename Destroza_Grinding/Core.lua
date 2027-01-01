@@ -200,7 +200,8 @@ SlashCmdList.DESTROZAGRINDING = function(msg)
     if msg == "go" then ns.GoBest()
     elseif msg == "next" then ns.GoNext()
     elseif msg == "stop" then ns.Stop()
+    elseif msg == "pause" then ns.Session.Pause()
     elseif msg == "help" then
-        ns.Print("/dgrind - window, /dgrind go - best spot, /dgrind next - next alternative, /dgrind stop - end the current spot")
+        ns.Print("/dgrind - window, /dgrind go - best spot, /dgrind next - next alternative, /dgrind stop - end the current spot, /dgrind pause - pause measuring")
     else ns.Toggle() end
 end
