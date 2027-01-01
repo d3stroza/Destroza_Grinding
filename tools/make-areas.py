@@ -128,17 +128,18 @@ for sid, m, x, y, w, h, n, f, pts, core in spots:
     ring = list(shape.simplify(3).exterior.coords)[:-1]
     corners += len(ring)
     out.append('["%s"]="%s",' % (sid, ",".join("%d,%d" % (round(a), round(b)) for a, b in ring)))
-with open(addon + "/AreaData.lua", "w") as o:
-    o.write("-- Destroza Grinding - AreaData: the outline of the connected mobs of every spot,\n"
-            "-- in yards from the spot: east, south, east, south, ... Made by tools/make-areas.py\n"
-            "local _, ns = ...\n\nns.AREAS = {\n" + "\n".join(out) + "\n}\n\n"
-            "-- How many mobs stand in there, where that is more than the lists say. The camp\n"
-            "-- then has that many more kills in an hour too.\n"
-            "local MOBS = {\n" + "\n".join(counts) + "\n}\n"
-            "for _, s in ipairs(ns.SPOTS) do\n"
-            "    local n = MOBS[s.id]\n"
-            "    if n and not s.real and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
-            "end\n\n"
-            "-- Yards from one mob to the next\n"
-            "ns.WAYS = {\n" + "\n".join(ways) + "\n}\n")
-print(len(out), "areas,", corners / len(out), "corners each, none:", none)
+if __name__ == "__main__":          # make-mobs.py only wants the mobs of each spot
+    with open(addon + "/AreaData.lua", "w") as o:
+        o.write("-- Destroza Grinding - AreaData: the outline of the connected mobs of every spot,\n"
+                "-- in yards from the spot: east, south, east, south, ... Made by tools/make-areas.py\n"
+                "local _, ns = ...\n\nns.AREAS = {\n" + "\n".join(out) + "\n}\n\n"
+                "-- How many mobs stand in there, where that is more than the lists say. The camp\n"
+                "-- then has that many more kills in an hour too.\n"
+                "local MOBS = {\n" + "\n".join(counts) + "\n}\n"
+                "for _, s in ipairs(ns.SPOTS) do\n"
+                "    local n = MOBS[s.id]\n"
+                "    if n and not s.real and (s.n or 0) > 0 and n > s.n then s.kph, s.n = s.kph and math.floor(s.kph * n / s.n + 0.5), n end\n"
+                "end\n\n"
+                "-- Yards from one mob to the next\n"
+                "ns.WAYS = {\n" + "\n".join(ways) + "\n}\n")
+    print(len(out), "areas,", corners / len(out), "corners each, none:", none)

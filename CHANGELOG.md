@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.40.0
+- Two new spots in the Badlands: **Elder Crag Coyotes** (38-40) and **Feral Crag Coyotes** (37-38), 39 mobs each, all melee and skinnable. They stand far apart, and the points take that into account.
+
 ## v1.39.5
 - **Spots count with the mobs you really found.** After 3 layers the addon uses your average of mobs per layer when it is lower than the lists say, for XP and gold an hour and for the number in the details. Lost Point has 15 mobs now instead of 32, counted in game.
 - **A short run with many layer changes no longer looks better than it is.** The game allows about 10 changes an hour. When you changed faster than that, the rest of the hour counts with the respawn only. "Why these points" shows it.
