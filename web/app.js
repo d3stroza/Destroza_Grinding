@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '4';
+const V = '5';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, min: 70, sort: 'p', favs: [],
@@ -209,14 +209,14 @@ function row(e) {
   li.onmouseleave = () => pinOf[s.id]?.getElement()?.classList.remove('hot');
   return li;
 }
-let pinOf = {};
+let pinOf = {}, tops = {};        // tops: where the pin stands while its area is shown, above the mobs
 function drawPins(all) {
   pins.clearLayers(); pinOf = {};
   const list = TAB === 'route' ? [] : SHOWN.filter(e => all || e.p >= S.min || e.s.id === selected);
   if (selected && !list.some(e => e.s.id === selected) && BY[selected]) list.push({ s: BY[selected], p: POINTS.get(selected)?.p ?? 0 });
   for (const e of list.reverse()) {
     if (!zone(e.s.map)) continue;
-    const m = L.marker(at(e.s.map, e.s.x, e.s.y), { icon: L.divIcon({ className: `pin ${tier(e.p)}${e.s.id === selected ? ' sel' : ''}`, html: `<span>${e.p || ''}</span>`, iconSize: [26, 26] }), zIndexOffset: e.p * 10 + (e.s.id === selected ? 5000 : 0), riseOnHover: true });
+    const m = L.marker(e.s.id === selected && tops[e.s.id] || at(e.s.map, e.s.x, e.s.y), { icon: L.divIcon({ className: `pin ${tier(e.p)}${e.s.id === selected ? ' sel' : ''}`, html: `<span>${e.p || ''}</span>`, iconSize: [26, 26] }), zIndexOffset: e.p * 10 + (e.s.id === selected ? 5000 : 0), riseOnHover: true });
     m.bindTooltip(`<b>${esc(e.s.name)}</b><br>Mobs ${range(e.s.lo, e.s.hi)} · ${e.p ? `${e.p} Punkte${e.lv && S.lo !== S.hi ? ` auf ${e.lv}` : ''}` : 'zu hoch oder zu niedrig'}${e.xp ? `<br>~${k(e.xp)} XP/h` : ''}`, { direction: 'top', offset: [0, -12], className: 'tip' });
     m.on('click', () => select(e.s.id));
     m.addTo(pins); pinOf[e.s.id] = m;
@@ -226,6 +226,19 @@ function drawPins(all) {
 
 // ------------------------------------------------------------------ one spot
 const COLORS = ['#ffb454', '#59c2ff', '#d2a6ff', '#7fd962', '#f07178', '#95e6cb', '#ffd173', '#e6b9c6'];
+// The dense middle of a spot: from the most crowded place near the spot outwards,
+// as long as the next mob is close and still has company. pts: [x yd, y yd, mob]
+function dense(pts, x, y) {
+  const far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]), here = [x, y];
+  const around = pts.filter(p => far(p, here) < 420);
+  if (!around.length) return [];
+  const company = new Map(around.map(p => [p, around.reduce((n, q) => n + (far(p, q) < 60), 0)]));
+  const close = around.filter(p => far(p, here) < 110);
+  const seed = close.length ? close.reduce((a, b) => company.get(b) - far(b, here) / 40 > company.get(a) - far(a, here) / 40 ? b : a) : around.reduce((a, b) => far(b, here) < far(a, here) ? b : a);
+  const min = company.get(seed) * 0.5, core = new Set([seed]);
+  for (const p of core) for (const q of around) if (!core.has(q) && far(p, q) < 50 && far(q, seed) < 150 && company.get(q) >= min) core.add(q);
+  return [...core];
+}
 async function drawArea(s, fly) {
   areaLayer.clearLayers();
   if (!zone(s.map)) return;
@@ -234,22 +247,27 @@ async function drawArea(s, fly) {
   if (selected !== s.id) return;
   const z = zone(s.map), pts = [];
   s.mobs.forEach((m, i) => { const a = all[m.id] || []; for (let j = 0; j < a.length; j += 2) pts.push([a[j] / 1000 * z.w, a[j + 1] / 1000 * z.h, i]); });
-  const core = pts.filter(p => Math.hypot(p[0] - s.x / 100 * z.w, p[1] - s.y / 100 * z.h) < 450);
+  const core = dense(pts, s.x / 100 * z.w, s.y / 100 * z.h), inside = new Set(core);
   if (pts.length) {
-    const r = 75, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    const r = 46, svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('viewBox', `0 0 ${z.w} ${z.h}`);
     const c = (p, rad, fill) => `<circle cx="${p[0].toFixed(0)}" cy="${p[1].toFixed(0)}" r="${rad}" fill="${fill}"/>`;
-    svg.innerHTML = `<defs><filter id="goo" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="34"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 26 -9" result="b"/>
-      <feMorphology in="b" operator="erode" radius="9" result="i"/><feComposite in="b" in2="i" operator="out" result="ring"/><feComponentTransfer in="i" result="f"><feFuncA type="linear" slope=".3"/></feComponentTransfer><feMerge><feMergeNode in="f"/><feMergeNode in="ring"/></feMerge></filter></defs>
-      <g filter="url(#goo)">${pts.map(p => c(p, r, '#ffcf5c')).join('')}</g><g class="dots">${pts.map(p => c(p, 13, COLORS[p[2] % 8])).join('')}</g>`;
+    svg.innerHTML = `<defs><filter id="goo" x="-5%" y="-5%" width="110%" height="110%"><feGaussianBlur stdDeviation="20"/><feColorMatrix values="1 0 0 0 0 0 1 0 0 0 0 0 1 0 0 0 0 0 26 -9" result="b"/>
+      <feMorphology in="b" operator="erode" radius="6" result="i"/><feComposite in="b" in2="i" operator="out" result="ring"/><feComponentTransfer in="i" result="f"><feFuncA type="linear" slope=".3"/></feComponentTransfer><feMerge><feMergeNode in="f"/><feMergeNode in="ring"/></feMerge></filter></defs>
+      <g filter="url(#goo)">${core.map(p => c(p, r, '#ffcf5c')).join('')}</g><g class="dots rest">${pts.filter(p => !inside.has(p)).map(p => c(p, 9, COLORS[p[2] % 8])).join('')}</g><g class="dots">${core.map(p => c(p, 11, COLORS[p[2] % 8])).join('')}</g>`;
     L.svgOverlay(svg, box(s.map), { pane: 'area', className: 'area' }).addTo(areaLayer);
   }
-  $('#spawncount')?.replaceChildren(`${pts.length} Spawnpunkte in ${s.zone}, farbig auf der Karte`);
+  if (core.length) {
+    tops[s.id] = at(s.map, core.reduce((n, p) => n + p[0], 0) / core.length / z.w * 100, Math.min(...core.map(p => p[1])) / z.h * 100);
+    pinOf[s.id]?.setLatLng(tops[s.id]);
+  }
+  const span = i => Math.max(20, Math.round((Math.max(...core.map(p => p[i])) - Math.min(...core.map(p => p[i]))) / 10) * 10);
+  $('#spawncount')?.replaceChildren(core.length ? `Markiert ist die dichteste Stelle: ${core.length} Spawnpunkte auf etwa ${span(0)} × ${span(1)} yd.${s.parts ? ` Der Spot besteht aus ${s.parts} Camps nebeneinander.` : ''}${pts.length > core.length ? ` Blasse Punkte: ${pts.length - core.length} weitere in ${s.zone}.` : ''}` : `${pts.length} Spawnpunkte in ${s.zone}`);
   if (fly) {
     const src = core.length ? core : [[s.x / 100 * z.w, s.y / 100 * z.h]];
-    const b = L.latLngBounds(src.map(p => at(s.map, p[0] / z.w * 100, p[1] / z.h * 100))).extend(at(s.map, s.x, s.y)).pad(0.6);
+    const b = L.latLngBounds(src.map(p => at(s.map, p[0] / z.w * 100, p[1] / z.h * 100))).extend(at(s.map, s.x, s.y)).pad(0.9);
     const wide = innerWidth > 900;
-    map.flyToBounds(b, { maxZoom: 4.75, duration: 0.9, paddingTopLeft: [20, 20], paddingBottomRight: wide ? [420, 20] : [20, innerHeight * 0.5] });
+    map.flyToBounds(b, { maxZoom: 5.5, duration: 0.9, paddingTopLeft: [20, 20], paddingBottomRight: wide ? [420, 20] : [20, innerHeight * 0.5] });
   }
 }
 function select(id, fly) {

@@ -66,10 +66,10 @@ ol { list-style: none; margin: 0; padding: 0; }
 .zart { opacity: 0; transition: opacity .4s; -webkit-mask-size: 100% 100%; mask-size: 100% 100%; } .near .zart { opacity: 1 !important; } .near .cont { opacity: .8 !important; }
 .zname { text-align: center; color: #ffe9b8; text-shadow: 0 0 4px #000, 0 1px 3px #000, 0 0 10px #000; font-size: 12px; line-height: 1.15; opacity: 0; transition: opacity .25s; } .zname small { display: block; color: #e9dcc0; } .mid .zname { opacity: .95; } .near .zname { font-size: 15px; } .closeup .zname { opacity: 0; }
 .pin { display: grid; place-items: center; } .pin span { display: grid; place-items: center; min-width: 24px; height: 24px; border-radius: 12px; background: #0d1215ee; border: 2px solid var(--c); color: var(--c); font: 700 11px/1 system-ui, sans-serif; box-shadow: 0 1px 6px #000a; transition: transform .12s; }
-.pin:hover span, .pin.hot span { transform: scale(1.3); background: var(--c); color: #0d1215; } .pin.sel span { transform: scale(1.35); background: var(--c); color: #0d1215; box-shadow: 0 0 0 4px #ffffff55, 0 2px 10px #000; }
+.pin:hover span, .pin.hot span { transform: scale(1.3); background: var(--c); color: #0d1215; } .near .pin.sel span { transform: translateY(-32px) scale(1.35); } .pin.sel span { transform: scale(1.35); background: var(--c); color: #0d1215; box-shadow: 0 0 0 4px #ffffff55, 0 2px 10px #000; }
 #map:not(.mid) .pin:not(.sel):not(:hover):not(.hot) span { min-width: 17px; height: 17px; font-size: 9px; border-width: 1.5px; }
 .tip { background: #0d1215f2; color: var(--text); border: 1px solid var(--line); border-radius: 7px; box-shadow: 0 4px 16px #0008; } .tip::before { border-top-color: var(--line) !important; }
-.area { pointer-events: none; } .area .dots { opacity: 0; transition: opacity .3s; } .near .area .dots { opacity: 1; } .area .dots circle { stroke: #0009; stroke-width: 4; }
+.area { pointer-events: none; } .area .dots { opacity: 0; transition: opacity .3s; } .near .area .dots { opacity: 1; } .near .area .rest { opacity: .38; } .area .dots circle { stroke: #0009; stroke-width: 4; }
 .zname.hide { opacity: 0 !important; }
 .stop { display: grid; place-items: center; }
 .stop span { display: grid; place-items: center; height: 24px; border-radius: 12px; padding: 0 8px; background: var(--rc); color: #0a1013; font: 700 12px/1 system-ui, sans-serif; border: 2px solid #0a1013; box-shadow: 0 2px 8px #000a; white-space: nowrap; }
