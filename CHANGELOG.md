@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.37.4
+- Bloodfen Burrow (Bloodfen Lashtail) is no hyperspawn. The mark came from a report that did not name the place; the spot now counts with its normal respawn.
+
 ## v1.37.3
 - New filter **Cave** under "Show only": camps in caves, mines and dens.
 - **Mining now means real ore:** camps with at least 4 places for ore veins inside their area, also outdoors. Before, it showed all caves. The details name the ore, for example "Ore: Iron, Gold".
