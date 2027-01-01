@@ -255,20 +255,20 @@ local function BuffTip(owner, e, row)
     if GameTooltip.SetItemByID then GameTooltip:SetItemByID(c.id) else GameTooltip:AddLine(c.n, 1, 1, 1) end
     GameTooltip:AddLine(" ")
     if c.k == "fire" or c.k == "camp" then
-        GameTooltip:AddLine(("%d for %s hours: resting at the camp lasts %d min"):format(e.need, ns.db.prep.hours, c.m), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%d for %s hours: resting at the camp lasts %d min"):format(e.plain or e.need, ns.db.prep.hours, c.m), 0.8, 0.8, 0.8)
         if c.k == "camp" then
             GameTooltip:AddLine("Only what your professions let you place, best for your role first. You can place one camp item an hour. Sit at the fire for a minute to get the buff.", 0.8, 0.8, 0.8, true)
             if c.no then GameTooltip:AddLine("Does not stack with " .. c.no .. ".", 1, 0.6, 0.2, true) end
         end
     elseif c.k == "dummy" then
-        GameTooltip:AddLine(("%d for %s hours: one every 2 minutes"):format(e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%d for %s hours: one every 2 minutes"):format(e.plain or e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
         GameTooltip:AddLine(("Loot of one: %s on average (%s)"):format(ns.Gold.Format(e.worth), e.own and "your own " .. e.own .. " dummies" or "estimate"), 0.8, 0.8, 0.8, true)
         if e.hour then GameTooltip:AddLine("After its cost: " .. (e.hour < 0 and "-" or "+") .. ns.Gold.Format(math.abs(e.hour)) .. " an hour on the side", 0.4, 0.88, 0.44) end
         GameTooltip:AddLine("This loot is not part of the gold per hour of a spot.", 0.7, 0.7, 0.7, true)
     elseif c.k == "potion" then
-        GameTooltip:AddLine(("%d for %s hours: about 3 an hour keep the breaks short"):format(e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
+        GameTooltip:AddLine(("%d for %s hours: about 3 an hour keep the breaks short"):format(e.plain or e.need, ns.db.prep.hours), 0.8, 0.8, 0.8)
     else
-        GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.need, ns.db.prep.hours, P.Minutes(c),
+        GameTooltip:AddLine(("%d for %s hours (lasts %d min%s)"):format(e.plain or e.need, ns.db.prep.hours, P.Minutes(c),
             c.u and (", %d uses"):format(c.u) or ""), 0.8, 0.8, 0.8)
     end
     if c.k == "food" and P.Gourmand() > 0 then
@@ -278,6 +278,7 @@ local function BuffTip(owner, e, row)
     if c.mats then
         for i = 1, #c.mats, 2 do GameTooltip:AddLine(("%dx %s"):format(c.mats[i + 1], ns.CAMP_MATS[c.mats[i]] or c.mats[i]), 0.6, 0.6, 0.6) end
     end
+    if e.plain and e.need > e.plain then GameTooltip:AddLine(("Raised to full stacks: %d"):format(e.need), 0.8, 0.8, 0.8) end
     if e.each then GameTooltip:AddLine("Price: " .. ns.Gold.Format(e.each) .. " each", 0.8, 0.8, 0.8) end
     if row and row.covered then GameTooltip:AddLine(row.covered .. " already gives this. Two of them don't stack.", 1, 0.6, 0.2, true) end
     if row then GameTooltip:AddLine("Click: other items for this buff", 0.6, 0.8, 1) end
@@ -297,25 +298,25 @@ function U.BuildConsumables(page)
     LevelStep(page, 14, state, Refresh)
     local drops = {
         RoleDrop(page, 166, Refresh),
-        Drop(page, 308, 90, "Play time", "How long the buffs should last. 2 hours is as long as your world buffs.",
+        Drop(page, 308, 84, "Play time", "How long the buffs should last. 2 hours is as long as your world buffs.",
             function() local t = {} for i, h in ipairs(P.HOURS) do t[i] = h .. (h == 1 and " hour" or " hours") end return t end,
             function() local h = ns.db.prep.hours return h .. (h == 1 and " hour" or " hours") end,
             function(v) ns.db.prep.hours = tonumber(v:match("%d+")); Refresh() end),
-        Drop(page, 410, 90, "Deaths", "Food, elixirs and scrolls are gone when you die. This adds one more of each per death.",
+        Drop(page, 400, 50, "Deaths", "Food, elixirs and scrolls are gone when you die. This adds one more of each per death.",
             function() local t = {} for i, d in ipairs(P.DEATHS) do t[i] = tostring(d) end return t end,
             function() return tostring(ns.db.prep.deaths) end,
             function(v) ns.db.prep.deaths = tonumber(v); Refresh() end),
-        Drop(page, 512, 100, "Limit per buff", "The best item that costs no more than this for the whole play time is picked.",
+        Drop(page, 458, 90, "Limit per buff", "The best item that costs no more than this for the whole play time is picked. Full stacks may cost more.",
             function() local t = {} for i, l in ipairs(P.LIMITS) do t[i] = l[1] end return t end,
             function() return ns.db.prep.buffLimit end,
             function(v) ns.db.prep.buffLimit = v; Refresh() end),
-        Drop(page, 624, 110, "Gourmand", "The Legacy talent makes food buffs last longer. Automatic reads it from this character. "
+        Drop(page, 556, 94, "Gourmand", "The Legacy talent makes food buffs last longer. Automatic reads it from this character. "
             .. "Choose a rank to shop for another character.",
             function() return { Auto(), "Rank 0", "Rank 1", "Rank 2", "Rank 3" } end,
             function() local r = P.Char().gourmand return r and "Rank " .. r or Auto() end,
             function(v) P.Char().gourmand = tonumber(v:match("^Rank (%d)")); Refresh() end),
     }
-    local reset = W.Button(page, "Reset choices", 100, 22, function()
+    local reset = W.Button(page, "Reset", 60, 22, function()
         local c = P.Char()
         wipe(c.on); wipe(c.pick)
         Refresh()
@@ -325,7 +326,7 @@ function U.BuildConsumables(page)
         ns.db.prep.scrolls = ns.db.prep.scrolls == false
         Refresh()
     end, "Off: scrolls are left out everywhere here, and the next best elixir is picked instead. A buff that only scrolls give disappears from the list.")
-    scrolls:SetPoint("TOPLEFT", 738, -24)
+    scrolls:SetPoint("TOPLEFT", 658, -24)
     function scrolls:Paint()
         local on = ns.db.prep.scrolls ~= false      -- profiles from before 1.21.0 don't have it
         local r, g, b = W.Accent()
@@ -334,6 +335,20 @@ function U.BuildConsumables(page)
         self.text:SetTextColor(on and r or 1, on and g or 1, on and b or 1, on and 1 or 0.6)
     end
     scrolls:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
+
+    local stacks = W.Button(page, "", 112, 22, function()
+        ns.db.prep.stacks = not ns.db.prep.stacks
+        Refresh()
+    end, "On: every amount is raised to full stacks, as big as the item allows. So 4 food for 2 hours become 20.")
+    stacks:SetPoint("LEFT", scrolls, "RIGHT", 8, 0)
+    function stacks:Paint()
+        local on = ns.db.prep.stacks
+        local r, g, b = W.Accent()
+        self.text:SetText(on and "Full stacks: on" or "Full stacks: off")
+        if on then W.SetBorder(self, r, g, b, 0.9) else W.SetBorder(self, 1, 1, 1, 0.15) end
+        self.text:SetTextColor(on and r or 1, on and g or 1, on and b or 1, on and 1 or 0.6)
+    end
+    stacks:SetScript("OnLeave", function(self) GameTooltip_Hide(); self:Paint() end)
 
     local Draw = Body(page,
         function(d) P.Char().on[d.key] = not d.on; Refresh() end,
@@ -359,6 +374,7 @@ function U.BuildConsumables(page)
         state.Paint()
         for _, d in ipairs(drops) do d:Update() end
         scrolls:Paint()
+        stacks:Paint()
         list = P.Consumables(state.Level())
         local hex, sum, open, unknown = Hex(), 0, 0, false
         Draw(list, function(row, d)
@@ -371,14 +387,15 @@ function U.BuildConsumables(page)
             row.sub:SetText(KIND[e.c.k] .. (KIND[e.c.k] ~= "Camping" and e.c.k ~= "dummy" and ", level " .. e.c.l or "") .. (effect ~= "" and "  |cffffffff" .. effect .. "|r" or "")
                 .. (e.c.k == "food" and P.Gourmand() > 0 and ("  %sGourmand: %d min|r"):format(hex, P.Minutes(e.c)) or ""))
             row.cost:SetText(Cost(e.cost))
+            row.note:SetTextColor(1, 1, 1, 1)
             row.note:SetText(d.covered and "|cffff9040covered by " .. d.covered .. "|r"
                 or d.tooDear and "|cffff9040nothing within your limit|r"
-                or ("%s%d / %d|r in your bags"):format(d.have >= e.need and hex or "|cffffffff", d.have, e.need))
+                or ("%s%d / %d|r |cff999999in your bags|r"):format(not d.active and "|cffaaaaaa" or d.have >= e.need and "|cff5fd97a" or d.have > 0 and "|cffffd24a" or "|cffff6a5a", d.have, e.need))
             if d.active then
                 if e.cost then sum = sum + e.each * e.need; open = open + e.each * d.missing else unknown = true end
             end
         end)
-        total:SetText(("%s hours: %s   |cff999999still to buy:|r %s"):format(ns.db.prep.hours, Cost(sum, unknown),
+        total:SetText(("%s: %s   |cff999999still to buy:|r %s"):format(ns.db.prep.stacks and "Full stacks" or ns.db.prep.hours .. " hours", Cost(sum, unknown),
             open > 0 and ns.Gold.Format(open) or unknown and "?" or hex .. "nothing|r"))
     end
 end

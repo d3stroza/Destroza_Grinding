@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.4
+- Consumables: new button "Full stacks". It raises every amount to full stacks, as big as the item allows, also for the Shopping List.
+- Consumables: the amounts in your bags are coloured: green = enough, yellow = some, red = none yet.
+
 ## v1.36.3
 - The one-line version of the tracker is gone, and with it the - button and its option. Who used it gets the normal tracker.
 

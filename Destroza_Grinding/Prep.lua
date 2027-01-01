@@ -330,6 +330,39 @@ function P.Options(line, level, hand)
     return out
 end
 
+-- Biggest stack of an item, nil while the client is still loading it
+function P.Stack(id)
+    local info = C_Item and C_Item.GetItemInfo or GetItemInfo
+    local n = info and select(8, info(id))
+    if type(n) == "number" and n > 0 then return n end
+    if not asked[-id] then
+        asked[-id] = true
+        pcall(function() Item:CreateFromItemID(id):ContinueOnItemLoad(function() if onLoaded then onLoaded() end end) end)
+    end
+end
+
+local function RoundUp(n, stack) return stack and math.ceil(n / stack) * stack or n end
+
+-- Every amount up to full stacks. Two weapons with the same stone share them.
+local function FullStacks(rows)
+    local first = {}
+    for _, row in ipairs(rows) do
+        for _, e in ipairs(row.options) do
+            e.plain = e.need
+            e.need = RoundUp(e.need, P.Stack(e.c.id))
+        end
+        local other = row.active and first[row.e.c.id]
+        if other then
+            local sum = RoundUp(other.e.plain + row.e.plain, P.Stack(row.e.c.id))
+            other.e.need = math.ceil(sum / 2)
+            row.e.need = sum - other.e.need
+        elseif row.active then first[row.e.c.id] = row end
+    end
+    for _, row in ipairs(rows) do
+        for _, e in ipairs(row.options) do e.cost = e.each and e.each * e.need end
+    end
+end
+
 -- The whole list for a level: one row per buff line
 --   { line, name, hand, on, e (chosen), options, picked, covered, tooDear }
 function P.Consumables(level)
@@ -392,6 +425,7 @@ function P.Consumables(level)
             rows[#rows + 1] = row
         end
     end
+    if ns.db.prep.stacks then FullStacks(rows) end
     -- the same item twice (two weapons): what you have is shared
     local left = {}
     for _, row in ipairs(rows) do
