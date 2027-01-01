@@ -123,7 +123,7 @@ STAT = {0: "Str", 1: "Agi", 2: "Sta", 3: "Int", 4: "Spi", -1: "all stats"}
 def ailment(r, c):
     """What a curse, disease or poison does: (who feels it, text).
     Weaker hits (attack power, weapon damage, strength, agility), less healing
-    and thorns do not count for "P": Gerrit's choice as a warrior.
+    and thorns do not count for "P": the author's choice as a warrior.
     Who: "P" fights with weapons, "M" uses mana, "PM" everybody, "" nobody.
     Felt = at least 10% of what somebody of the mob's level usually has, damage
     over time at least 15% of what the mob's own hits do."""
