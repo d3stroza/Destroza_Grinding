@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.35.4
+- Details: "Too high - good from level ..." is no longer cut off.
+
 ## v1.35.3
 - **Camps with mobs 3 or more levels above you are gone** from the list, the map and suggested routes. Single ones (up to 5% of the mobs) do not matter. The search still finds these camps and says from which level on they are good.
 - New switch "+ 3 levels above" under "Filters and bonus" brings them back.
