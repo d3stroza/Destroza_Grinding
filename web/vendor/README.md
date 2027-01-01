@@ -1,0 +1,2 @@
+- lua.js, liblua5.1.wasm: wasmoon-lua5.1 (MIT, https://github.com/JX3BOX/wasmoon-lua5.1) with lodash (MIT)
+- leaflet.js, leaflet.css: Leaflet (BSD-2-Clause, https://leafletjs.com)

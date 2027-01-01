@@ -1,5 +1,7 @@
 # Destroza Grinding
 
+**Website:** https://d3stroza.github.io/Destroza_Grinding/ shows all spots on a world map, with pictures of the mobs, loot, routes to import into the addon, consumables and enchants. It runs the addon's own files in the browser, so the points are the same (`index.html`, `web/`).
+
 Level by grinding in **WoW Forever**: the addon knows your level and faction, shows the best mob camps for you, sets a waypoint to the exact place and always has alternatives ready.
 
 - **Spots:** 234 camps from level 5 to 60, for Alliance, Horde or both. The list follows your level; **-** / **+** looks ahead to other levels.

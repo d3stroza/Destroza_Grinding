@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.30.2
+- New website with all spots on a world map: https://d3stroza.github.io/Destroza_Grinding/ Plan a route there and import it in the Route tab.
+- No changes in the game.
+
 ## v1.30.1
 - For classes that fight with weapons, slower movement counts as annoying now. Less attack power, weapon damage, strength, agility or healing taken and damage from your own hits no longer do.
 

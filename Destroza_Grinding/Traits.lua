@@ -110,6 +110,9 @@ function T.Of(spot)
     return out
 end
 
+-- Another class feels other things (the website changes it)
+function T.Reset() cache = {} end
+
 -- What the way they fight does to your pace.
 --   melee: nobody stays at range; factor: 1 = an average camp
 function T.Fight(spot)
