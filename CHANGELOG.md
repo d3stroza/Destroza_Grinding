@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.2
+- **The spot is found by itself:** kill 3 mobs of a spot inside its area while the window or the tracker is open, and it becomes your active spot, with a line in the chat. While you are on the way to a spot you chose it takes 8, so a fight on the road does not change it. A spot you ended by hand does not start again by itself. Can be switched off in the Options.
+
 ## v1.36.1
 - **Your measurements are kept for each level.** The closer a measurement is to your level, the more it counts, so a slow start at a lower level no longer drags a spot down. The details show the levels side by side once there are 10 minutes each. Older measurements count as one with their average level.
 - Mobs above your level slow you down a bit more than before (1/2/3 levels: -9/-22/-37%), measured at the same spot before and after level-ups.

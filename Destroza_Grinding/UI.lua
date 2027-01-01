@@ -137,6 +137,8 @@ local function BuildOptions(page)
     c.Button("Bring back hidden spots", 160, function() wipe(ns.db.ignored); ns.Refresh() end,
         "Shows the spots again that you hid with a right-click.")
     c.Head("General")
+    c.Check("Find the spot by itself", function() return ns.db.autoSpot ~= false end,
+        function(v) ns.db.autoSpot = v end, "When you kill 3 mobs of a spot inside its area while this window or the tracker is open, it becomes your active spot. On the way to a spot you chose it takes 8.")
     c.Check("Tell me when a level-up makes another spot better", function() return ns.db.levelUp end,
         function(v) ns.db.levelUp = v end, "One line in the chat, only while a spot is active and only when the other one is clearly better.")
     c.Check("\"Go there\" also opens the world map", function() return ns.db.openMap end,
@@ -271,6 +273,8 @@ function ns.ShowSpot(spot, level)
     ns.SpotsUI.Show(spot, level)
     ns.Toggle("spots")
 end
+
+function ns.WindowShown() return frame ~= nil and frame:IsShown() end
 
 function ns.HideWindow()
     if frame then frame:Hide() end

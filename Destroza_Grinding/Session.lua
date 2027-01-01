@@ -53,9 +53,10 @@ local function KillXP(msg)
     for _, pat in ipairs(Patterns()) do
         local name, xp = msg:match(pat)
         xp = tonumber(xp)
-        if name and xp and xp > 0 then return xp end
+        if name and xp and xp > 0 then return xp, name end
     end
 end
+S.KillXP = KillXP
 
 local function RestedLeft()
     return GetXPExhaustion and GetXPExhaustion() or 0

@@ -81,8 +81,12 @@ end
 -------------------------------------------------------------------------------
 function ns.ActiveSpot() return ns.Engine.Find(ns.cdb.active) end
 
+local reached                   -- the active spot was reached: mobs of it were killed
+local stopped                   -- ended by hand: do not start it again by itself
+
 function ns.Go(spot)
     ns.cdb.active = spot.id
+    reached, stopped = false, nil
     if ns.Route.Has(spot.id) then ns.cdb.routeSeen = spot.id end
     local ok = ns.SetWaypoint(spot)
     ns.Print(("%s |cffffffff%s|r - %s %.1f, %.1f (mobs %d-%d)"):format(
@@ -94,9 +98,110 @@ end
 
 function ns.Stop()
     if ns.cdb.active then ClearWaypoint() end
+    stopped = ns.cdb.active
     ns.cdb.active = nil
     ns.Refresh()
 end
+
+-------------------------------------------------------------------------------
+-- Finds the spot by itself: you kill its mobs inside its area while the window
+-- or the tracker is open
+-------------------------------------------------------------------------------
+local KILLS, KILLS_ON_WAY = 3, 8        -- more while you are on the way to a spot you chose
+local EDGE, BREAK = 45, 180             -- yards around the area that still count; seconds that end a row of kills
+local byMob
+local guess = { n = 0, at = 0 }
+
+local function SpotsWith(name)
+    if not byMob then
+        byMob = {}
+        for _, s in ipairs(ns.SPOTS) do
+            for _, mob in ipairs(s.mobs or {}) do
+                byMob[mob] = byMob[mob] or {}
+                table.insert(byMob[mob], s)
+            end
+        end
+    end
+    return byMob[name] or {}
+end
+
+-- Yards you stand east and south of a spot, nil on another continent
+local function Offset(spot)
+    local map, x, y = ns.PlayerPos()
+    if not (map and x) then return nil end
+    local c1, x1, y1 = World(map, x, y)
+    local c2, x2, y2 = World(spot.map, spot.x / 100, spot.y / 100)
+    if c1 and c2 then
+        if c1 ~= c2 then return nil end
+        return y2 - y1, x2 - x1         -- world x grows to the north, y to the west
+    end
+    local w, h = ns.Area.ZoneSize(spot.map)
+    if map ~= spot.map or not w then return nil end
+    return (x - spot.x / 100) * w, (y - spot.y / 100) * h
+end
+
+-- How far outside its area you stand: 0 = inside, nil = not near
+local function Outside(spot)
+    local e, s = Offset(spot)
+    if not e then return nil end
+    local p = ns.Area.Shape(spot)
+    if math.sqrt(e * e + s * s) > p.far + EDGE then return nil end
+    local inside, best = false, math.huge
+    local x1, y1 = p[#p - 1], p[#p]
+    for i = 1, #p, 2 do
+        local x2, y2 = p[i], p[i + 1]
+        if (y1 > s) ~= (y2 > s) and e < (x2 - x1) * (s - y1) / (y2 - y1) + x1 then inside = not inside end
+        local dx, dy = x2 - x1, y2 - y1
+        local len = dx * dx + dy * dy
+        local t = len > 0 and math.max(0, math.min(1, ((e - x1) * dx + (s - y1) * dy) / len)) or 0
+        best = math.min(best, math.sqrt((e - x1 - t * dx) ^ 2 + (s - y1 - t * dy) ^ 2))
+        x1, y1 = x2, y2
+    end
+    return inside and 0 or best <= EDGE and best or nil, math.sqrt(e * e + s * s)
+end
+
+-- The spot whose mob you just killed
+local function SpotOfKill(name)
+    local active, best, bestOut, bestD = ns.ActiveSpot(), nil, nil, nil
+    local function Try(s)
+        if ns.db.ignored[s.id] then return end
+        local out, d = Outside(s)
+        -- the active one wins where two areas meet
+        if out and (not best or s == active or best ~= active and (out < bestOut or out == bestOut and d < bestD)) then best, bestOut, bestD = s, out, d end
+    end
+    for _, s in ipairs(SpotsWith(name)) do Try(s) end
+    for _, s in ipairs(ns.db.custom) do
+        for _, mob in ipairs(s.mobs or {}) do if mob == name then Try(s) end end
+    end
+    return best
+end
+
+function ns.DetectSpot(name, now)
+    if ns.db.autoSpot == false or not (ns.Tracker.IsShown() or ns.WindowShown()) then return end
+    local spot = SpotOfKill(name)
+    if not spot then return end
+    if spot.id ~= stopped then stopped = nil end
+    if spot.id == ns.cdb.active then
+        reached, guess.id = true, nil
+        return
+    elseif stopped then return end
+    if guess.id ~= spot.id or now - guess.at > BREAK then guess.id, guess.n = spot.id, 0 end
+    guess.n, guess.at = guess.n + 1, now
+    if guess.n < ((not ns.cdb.active or reached ~= false) and KILLS or KILLS_ON_WAY) then return end
+    if ns.cdb.active then ClearWaypoint() end
+    ns.cdb.active, reached, guess.id = spot.id, true, nil
+    if ns.Route.Has(spot.id) then ns.cdb.routeSeen = spot.id end
+    ns.Print(("You are grinding at |cffffffff%s|r, it is your active spot now."):format(spot.name))
+    ns.Refresh()
+end
+
+local kills = CreateFrame("Frame")
+kills:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
+kills:SetScript("OnEvent", function(_, _, msg)
+    -- the client may hide chat text in some fights: then this kill is skipped
+    local ok, xp, name = pcall(ns.Session.KillXP, msg)
+    if ok and xp and ns.cdb then ns.DetectSpot(name, GetTime()) end
+end)
 
 local function NothingHere()
     if ns.Level() < ns.MIN_LEVEL then

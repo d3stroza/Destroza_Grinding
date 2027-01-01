@@ -7,6 +7,7 @@ ns.MIN_LEVEL = 5
 local DEFAULTS = {
     filters = { skin = false, mine = false, fav = false, group = false, high = false },      -- group, high: also show elite spots, spots with mobs 3+ levels above you
     sort = "Best",              -- "Best", "Gold" or "Nearest"
+    autoSpot = true,            -- mobs killed in the area of a spot make it the active one (Waypoint.lua)
     levelUp = true,             -- chat hint when a level-up makes another spot better
     -- small frame while a spot is active (pos = where moved to); mini = one line,
     -- always = also without an active spot, show = which values (Tracker.lua)
@@ -166,7 +167,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "bonus", "layers", "openMap", "minimap", "area" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "bonus", "layers", "openMap", "autoSpot", "minimap", "area" },
         }, Destroza_GrindingDB)
         local db = Destroza_GrindingDB
         -- the two switches from before 1.28.0
