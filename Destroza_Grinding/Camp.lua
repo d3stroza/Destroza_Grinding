@@ -93,13 +93,8 @@ end
 
 local function Entry(b, kind, times)
     local e = { c = { id = b.id, n = b.n, k = kind, l = 1, m = P.CampMinutes(), mats = b.mats, no = b.no, t = {} }, pts = 0, need = times, text = b.text }
-    if kind == "camp" then
-        -- camp items are bought finished, never made from materials
-        e.bought, e.each = true, P.BuyPrice(b.id)
-    else
-        -- the campfire kit is made by yourself, so the materials count
-        e.each = b.mats and MatCost(b.mats)
-    end
+    -- campfire kits and camp items are bought finished, never made from materials
+    e.bought, e.each = true, P.BuyPrice(b.id)
     return e
 end
 
