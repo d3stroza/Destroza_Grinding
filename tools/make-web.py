@@ -38,6 +38,8 @@ area = {}
 for line in open(areas):
     a, m = map(int, line.split())
     area.setdefault(m, a)
+# the lowest id is a place inside these zones, not the zone
+area.update({1429: 12, 1436: 40, 1434: 33, 1428: 46})
 
 zones = {}
 for m, mobs in pct.items():
