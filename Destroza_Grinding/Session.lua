@@ -186,11 +186,12 @@ local function Counted()
     return cur, cur.time
 end
 
--- XP an hour of this session, kills an hour
+-- XP an hour of this session without the rested bonus, kills an hour, XP an
+-- hour with the bonus (nil if there was none)
 function S.Rate()
     local c, time = Counted()
     if not c then return nil end
-    return c.xp / time * 3600, c.kills / time * 3600
+    return c.base / time * 3600, c.kills / time * 3600, c.xp > c.base * 1.005 and c.xp / time * 3600 or nil
 end
 
 -- Gold an hour of this session in copper (nil in the first minute)
@@ -200,11 +201,11 @@ function S.GoldRate()
     return ns.Gold.Value(c.loot) / time * 3600
 end
 
--- Average XP of your last kills (rested bonus included), nil before the first
+-- Average XP of your last kills without the rested bonus, nil before the first
 function S.XPPerKill()
     if #recent == 0 then return nil end
     local sum = 0
-    for _, k in ipairs(recent) do sum = sum + k[1] end
+    for _, k in ipairs(recent) do sum = sum + k[2] end
     return sum / #recent
 end
 

@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.34.0
+- XP per hour and XP per kill on the tracker are now without the rested bonus, so you see how good a spot really is. While you are rested, the value with the bonus stands small below it.
+- A click on the name on the tracker opens the window to choose a spot.
+- Checked all camps for mobs that were missing: More than 20 spots know more kinds of mobs now, for example the Silithid Invaders in the tunnel of the eastern hive. Level, number of mobs, loot, quests and points follow. Spots in Riverglades have their real places now.
+
 ## v1.33.2
 - The buttons on the tracker are easier to see when the mouse is over it: bigger, white, with a background and a border that lights up.
 

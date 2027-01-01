@@ -48,7 +48,13 @@ local function Value(key)
     end
 end
 
-local SHORT = { run = "running", rate = "XP/h", gold = "gold/h", time = "to level", kills = "kills to level", xpkill = "XP/kill", kph = "kills/h", left = "XP left", progress = "of level" }
+-- XP an hour with the rested bonus, while there is one
+local function Rested()
+    local _, _, xp = ns.Session.Rate()
+    return xp and ns.Session.FormatXP(xp)
+end
+
+local SHORT = { run = "running", rate = "XP/h", gold = "gold/h", time = "to level", kills = "kills to level", xpkill = "XP/kill", kph = "kills/h", left = "XP left", progress = "of level", rested = "with rested" }
 
 -- The labels for the option "Big value"
 function T.Labels()
@@ -154,6 +160,8 @@ local function Build()
     frame.name:SetPoint("RIGHT", frame, "RIGHT", -10, 0)
     frame.big = W.Text(frame, 28, 1)
     frame.bigLabel = W.Text(frame, 11, 0.55)
+    frame.rested = W.Text(frame, 11, 0.55)
+    frame.rested:SetPoint("TOPLEFT", frame.bigLabel, "BOTTOMLEFT", 0, -3)
     frame.line2 = frame:CreateTexture(nil, "ARTWORK")
     frame.line2:SetColorTexture(1, 1, 1, 0.12)
     frame.line2:SetWidth(1)
@@ -163,6 +171,20 @@ local function Build()
     frame.line = W.Text(frame, 12, 0.9)   -- the one line of the small version
     frame.line:SetPoint("LEFT", 10, 0)
     frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then ns.Toggle("spots") end end)
+    -- a click on the name opens the window to choose a spot; dragging still moves the tracker
+    local pick = CreateFrame("Button", nil, frame)
+    pick:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+    pick:RegisterForDrag("LeftButton")
+    pick:SetScript("OnDragStart", function() frame:GetScript("OnDragStart")(frame) end)
+    pick:SetScript("OnDragStop", function() frame:GetScript("OnDragStop")(frame) end)
+    pick:SetScript("OnClick", function()
+        local spot = ns.ActiveSpot()
+        if spot then ns.ShowSpot(spot, ns.Level()) else ns.Toggle("spots") end
+    end)
+    pick:SetScript("OnEnter", function() frame.name:SetTextColor(W.Accent()); Hover() end)
+    pick:SetScript("OnLeave", function() frame.name:SetTextColor(1, 1, 1, 0.75); Hover() end)
+    W.Tip(pick, "Choose a spot", "Opens the window with all spots.")
+    frame.pick = pick
     Place()
 end
 
@@ -172,7 +194,8 @@ local PAUSED = "|cffffb040Paused|r"
 local function DrawMini(hex, keys)
     local parts = {}
     for _, v in ipairs(keys) do
-        parts[#parts + 1] = ("%s%s|r %s"):format(hex, Value(v[1]) or "--", v[3])
+        local more = v[1] == "rate" and Rested()
+        parts[#parts + 1] = ("%s%s|r %s%s"):format(hex, Value(v[1]) or "--", v[3], more and " |cff888888(" .. more .. " rested)|r" or "")
     end
     frame.line:SetText((ns.Session.Paused() and PAUSED .. "  " or "") .. (#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
         or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r"))
@@ -189,7 +212,7 @@ local function DrawFull(hex, keys, spot)
         frame.name:SetText(held .. spot.name)
         frame.size:SetPoint("RIGHT", frame.close, "LEFT", -3, 0)
     else
-        frame.name:SetText(held .. "No active spot")
+        frame.name:SetText(held .. "No spot - click to choose")
         frame.size:SetPoint("TOPRIGHT", -4, -4)
     end
     local top = ns.Level() >= ns.MaxLevel()
@@ -197,13 +220,22 @@ local function DrawFull(hex, keys, spot)
     local text = not top and Value(big[1])
     frame.big:SetText(top and "|cff888888Max|r" or text and hex .. text .. "|r" or "|cff888888--|r")
     frame.bigLabel:SetText(top and "no XP to measure" or SHORT[big[1]])
+    -- with the rested bonus: small, below the value that tells how good the spot is
+    local more = not top and Rested()
+    local below = more and big[1] == "rate"
+    frame.rested:SetText(below and more .. " with rested" or "")
     -- in steps, so that the frame does not twitch with every digit
-    local left = math.max(LEFT, math.ceil((frame.big:GetStringWidth() + 28) / 12) * 12)
+    local left = math.max(LEFT, math.ceil((math.max(frame.big:GetStringWidth(), below and frame.rested:GetStringWidth() or 0) + 28) / 12) * 12)
     local rest = {}
-    for _, v in ipairs(keys) do if v[1] ~= big[1] then rest[#rest + 1] = v end end
-    local body = math.max(46, #rest * ROW)
+    for _, v in ipairs(keys) do
+        if v[1] ~= big[1] then
+            rest[#rest + 1] = v
+            if v[1] == "rate" and more then rest[#rest + 1] = { "rested" } end
+        end
+    end
+    local body = math.max(below and 60 or 46, #rest * ROW)
     frame.big:ClearAllPoints()
-    frame.big:SetPoint("LEFT", frame, "TOPLEFT", 12, -TOP - body / 2 + 7)
+    frame.big:SetPoint("LEFT", frame, "TOPLEFT", 12, -TOP - body / 2 + (below and 13 or 7))
     frame.bigLabel:ClearAllPoints()
     frame.bigLabel:SetPoint("TOPLEFT", frame.big, "BOTTOMLEFT", 0, -2)
     frame.line2:ClearAllPoints()
@@ -223,7 +255,7 @@ local function DrawFull(hex, keys, spot)
         row.r:ClearAllPoints()
         row.r:SetPoint("TOPRIGHT", -12, y + 1)
         row.l:SetText(SHORT[v[1]])
-        row.r:SetText(Value(v[1]) or "|cff888888--|r")
+        row.r:SetText(v[1] == "rested" and "|cff888888" .. more .. "|r" or Value(v[1]) or "|cff888888--|r")
         row.l:Show()
         row.r:Show()
         y = y - ROW
@@ -256,6 +288,10 @@ function T.Update()
     frame.name:SetShown(not mini)
     frame.big:SetShown(not mini)
     frame.bigLabel:SetShown(not mini)
+    frame.rested:SetShown(not mini)
+    frame.pick:ClearAllPoints()
+    frame.pick:SetPoint("TOPLEFT", 2, 0)
+    frame.pick:SetPoint("BOTTOMRIGHT", mini and frame.line or frame, mini and "BOTTOMRIGHT" or "TOPRIGHT", mini and 0 or -80, mini and -4 or -26)
     if mini then frame.line2:Hide() end
     frame.line:SetShown(mini)
     frame.close:SetShown(not mini and spot ~= nil)

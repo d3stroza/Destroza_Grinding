@@ -7,7 +7,7 @@ CampSpots: dense camps in the spawn data that the hand-picked lists (Data, Video
 MobTraits: which mobs use crowd control, curses, diseases or poisons, fight from range, heal, run away or call for help,
 and how much damage they take compared with the usual mob of their level.
 Spawns, levels and sides: QuestieDB (WoW Forever). Respawn, loot kind and spells: cmangos classic-db.
-Order: delete MergedSpots.lua, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
+Order: delete MergedSpots.lua, export-world.lua, check-spots.py ... write, export-world.lua, make-camps.py, export-world.lua, merge-spots.py,
 export-world.lua, make-quests.lua, make-loot.py, make-areas.py.
 """
 import collections, gzip, math, os, re, sys
@@ -349,10 +349,10 @@ for m, ps in sorted(points.items()):
                 kph, resp = 150, 0
                 if len(n) < 15:
                     continue
-            found.append((kph, x, y, 0 if new else len(n), ids, avg, resp))
+            found.append((kph, x, y, 0 if new else len(n), ids, avg, resp, collections.Counter(i for o in n for i in o[2])))
         found.sort(key=lambda c: (-c[0], c[1]))
         taken = []
-        for kph, x, y, n, ids, avg, resp in found:
+        for kph, x, y, n, ids, avg, resp, count in found:
             if any(math.hypot(o[0] - x, o[1] - y) < 110 for o in known[m]) or any(math.hypot(o[0] - x, o[1] - y) < 130 for o in taken):
                 continue
             around = [i for px, py, l in ps if math.hypot(px - x, py - y) <= 75 for i in l]
@@ -362,7 +362,7 @@ for m, ps in sorted(points.items()):
                 continue                    # a settlement, or too dangerous
             taken.append((x, y))
             if not any(c["m"] == m and math.hypot(c["x"] - x, c["y"] - y) < 110 for c in camps):
-                camps.append(dict(m=m, x=x, y=y, n=n, ids=ids, avg=avg, resp=resp, kph=kph, side=side, elites=elites))
+                camps.append(dict(m=m, x=x, y=y, n=n, ids=ids, avg=avg, resp=resp, kph=kph, side=side, elites=elites, raw=count))
 
 
 per, few = collections.Counter(), []
@@ -388,8 +388,9 @@ for c in sorted(camps, key=lambda c: (c["avg"], c["m"], c["x"])):
     m, n = c["m"], sum(c["ids"].values())
     # the same name can belong to two ids
     ids, shown = [], set()
-    for i, k in c["ids"].most_common():
-        if (k >= n * 0.08 or not ids) and N[i][0] not in shown and len(ids) < 6:
+    # also mobs that take turns with others at the same places
+    for i, k in sorted(c["ids"].items(), key=lambda t: -t[1]):
+        if (k >= n * 0.08 or c["raw"][i] >= max(3, n * 0.15) or not ids) and N[i][0] not in shown and len(ids) < 8:
             ids.append(i)
             shown.add(N[i][0])
     for i in ids:
