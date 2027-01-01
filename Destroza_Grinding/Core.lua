@@ -9,9 +9,9 @@ local DEFAULTS = {
     sort = "Best",              -- "Best", "Gold" or "Nearest"
     autoSpot = true,            -- mobs killed in the area of a spot make it the active one (Waypoint.lua)
     levelUp = true,             -- chat hint when a level-up makes another spot better
-    -- small frame while a spot is active (pos = where moved to); mini = one line,
+    -- small frame while a spot is active (pos = where moved to);
     -- always = also without an active spot, show = which values (Tracker.lua)
-    tracker = { enabled = true, locked = false, mini = false, always = false, big = "rate",
+    tracker = { enabled = true, locked = false, always = false, big = "rate",
         show = { run = true, rate = true, gold = true, time = true, kills = true, xpkill = false, kph = false, left = false, progress = false } },
     gold = { source = "Auction house", gear = true }, -- prices for gold per hour (Gold.lua); gear: also at auction prices
     -- Consumables and Enchants tabs (Prep.lua)

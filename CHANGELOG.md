@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.36.3
+- The one-line version of the tracker is gone, and with it the - button and its option. Who used it gets the normal tracker.
+
 ## v1.36.2
 - **The spot is found by itself:** kill 3 mobs of a spot inside its area while the window or the tracker is open, and it becomes your active spot, with a line in the chat. While you are on the way to a spot you chose it takes 8, so a fight on the road does not change it. A spot you ended by hand does not start again by itself. Can be switched off in the Options.
 

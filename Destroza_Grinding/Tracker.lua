@@ -1,6 +1,5 @@
 -- Destroza Grinding - Tracker: small frame with one big value and the others the
--- player chose next to it; "-" shrinks it to one line. The buttons show up
--- when the mouse is over it.
+-- player chose next to it. The buttons show up when the mouse is over it.
 local _, ns = ...
 
 local W
@@ -12,11 +11,11 @@ local frame, ticker
 
 local function DB() return ns.db.tracker end
 
--- The values the player can choose: key, label, unit in the one-line version
+-- The values the player can choose: key, label
 T.VALUES = {
-    { "run", "Time running", "running" }, { "rate", "XP per hour", "XP/h" }, { "gold", "Gold per hour", "/h" }, { "time", "Time to level", "to level" }, { "kills", "Kills to level", "kills to level" },
-    { "xpkill", "XP per kill", "XP/kill" }, { "kph", "Kills per hour", "kills/h" }, { "left", "XP to level", "XP left" },
-    { "progress", "Level progress", "of level" },
+    { "run", "Time running" }, { "rate", "XP per hour" }, { "gold", "Gold per hour" }, { "time", "Time to level" }, { "kills", "Kills to level" },
+    { "xpkill", "XP per kill" }, { "kph", "Kills per hour" }, { "left", "XP to level" },
+    { "progress", "Level progress" },
 }
 
 -- nil = not known yet (no kills so far)
@@ -67,11 +66,11 @@ function T.SetBig(label) for _, v in ipairs(T.VALUES) do if v[2] == label then D
 
 local function Hover()
     local on = frame:IsMouseOver()
-    local a = on and 1 or DB().mini and 0.35 or 0
+    local a = on and 1 or 0
     local held = ns.Session.Paused()
     for _, b in ipairs(frame.buttons) do b:SetAlpha(held and b == frame.pause and 1 or a) end
     -- a long name makes room for them
-    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -100 or -10, 0) end
+    if frame.name then frame.name:SetPoint("RIGHT", frame, "RIGHT", (on or held) and -78 or -10, 0) end
 end
 
 local function Place()
@@ -122,15 +121,9 @@ local function Build()
     end
     local close = Mini("x", { "End this spot", "Removes the waypoint and hides this frame." }, function() ns.Stop() end)
     close:SetPoint("TOPRIGHT", -4, -4)
-    local size = Mini("-", { "Small / large", "Switches between one line with your values and the full frame." }, function()
-        DB().mini = not DB().mini
-        T.Update()
-        ns.Refresh()
-    end)
     -- left of the others, so it is not hit by accident
     local reset = Mini("", { "Restart measuring", "Starts XP, gold and kills per hour and the times and kills to level again. The values saved for each spot stay." },
         function() ns.Session.Restart() end)
-    reset:SetPoint("RIGHT", size, "LEFT", -3, 0)
     local icon = reset:CreateTexture(nil, "ARTWORK")
     icon:SetSize(14, 14)
     icon:SetPoint("CENTER")
@@ -152,8 +145,8 @@ local function Build()
         for _, t in ipairs(bars) do t:SetColorTexture(1, 1, 1, 1); t:SetShown(not held) end
         for _, t in ipairs(arrow) do t:SetColorTexture(1, 0.69, 0.25, 1); t:SetShown(held) end
     end
-    frame.close, frame.size, frame.pause = close, size, pause
-    frame.buttons = { close, size, reset, pause }
+    frame.close, frame.reset, frame.pause = close, reset, pause
+    frame.buttons = { close, reset, pause }
 
     frame.name = W.Text(frame, 11, 0.75)
     frame.name:SetPoint("TOPLEFT", 12, -8)
@@ -168,8 +161,6 @@ local function Build()
     frame:SetScript("OnEnter", Hover)
     frame:SetScript("OnLeave", Hover)
     frame.rows = {}
-    frame.line = W.Text(frame, 12, 0.9)   -- the one line of the small version
-    frame.line:SetPoint("LEFT", 10, 0)
     frame:SetScript("OnMouseUp", function(_, button) if button == "RightButton" then ns.Toggle("spots") end end)
     -- a click on the name opens the window to choose a spot; dragging still moves the tracker
     local pick = CreateFrame("Button", nil, frame)
@@ -184,36 +175,23 @@ local function Build()
     pick:SetScript("OnEnter", function() frame.name:SetTextColor(W.Accent()); Hover() end)
     pick:SetScript("OnLeave", function() frame.name:SetTextColor(1, 1, 1, 0.75); Hover() end)
     W.Tip(pick, "Choose a spot", "Opens the window with all spots.")
-    frame.pick = pick
+    pick:SetPoint("TOPLEFT", 2, 0)
+    pick:SetPoint("BOTTOMRIGHT", frame, "TOPRIGHT", -58, -26)
     Place()
 end
 
 local PAUSED = "|cffffb040Paused|r"
 
--- One line: only the values
-local function DrawMini(hex, keys)
-    local parts = {}
-    for _, v in ipairs(keys) do
-        local more = v[1] == "rate" and Rested()
-        parts[#parts + 1] = ("%s%s|r %s%s"):format(hex, Value(v[1]) or "--", v[3], more and " |cff888888(" .. more .. " rested)|r" or "")
-    end
-    frame.line:SetText((ns.Session.Paused() and PAUSED .. "  " or "") .. (#parts > 0 and table.concat(parts, "  |cff666666-|r  ") 
-        or ns.Level() >= ns.MaxLevel() and "|cff888888Max level - no XP to measure|r" or "|cff888888No values chosen (Options)|r"))
-    -- in steps, so that the frame does not twitch with every digit
-    frame:SetSize(math.ceil((frame.line:GetStringWidth() + 90) / 10) * 10, 24)
-    frame.size:SetPoint("RIGHT", -4, 0)
-end
-
 -- One big value on the left, the others small on the right
 local TOP, ROW, LEFT, SIDE = 28, 16, 104, 138
-local function DrawFull(hex, keys, spot)
+local function Draw(hex, keys, spot)
     local held = ns.Session.Paused() and PAUSED .. "  " or ""
     if spot then
         frame.name:SetText(held .. spot.name)
-        frame.size:SetPoint("RIGHT", frame.close, "LEFT", -3, 0)
+        frame.reset:SetPoint("RIGHT", frame.close, "LEFT", -3, 0)
     else
         frame.name:SetText(held .. "No spot - click to choose")
-        frame.size:SetPoint("TOPRIGHT", -4, -4)
+        frame.reset:SetPoint("TOPRIGHT", -4, -4)
     end
     local top = ns.Level() >= ns.MaxLevel()
     local big = T.Big()
@@ -282,21 +260,9 @@ function T.Update()
             if DB().show[v[1]] then keys[#keys + 1] = v end
         end
     end
-    local mini = DB().mini
-    frame.size:ClearAllPoints()
-    frame.size.text:SetText(mini and "+" or "-")
-    frame.name:SetShown(not mini)
-    frame.big:SetShown(not mini)
-    frame.bigLabel:SetShown(not mini)
-    frame.rested:SetShown(not mini)
-    frame.pick:ClearAllPoints()
-    frame.pick:SetPoint("TOPLEFT", 2, 0)
-    frame.pick:SetPoint("BOTTOMRIGHT", mini and frame.line or frame, mini and "BOTTOMRIGHT" or "TOPRIGHT", mini and 0 or -80, mini and -4 or -26)
-    if mini then frame.line2:Hide() end
-    frame.line:SetShown(mini)
-    frame.close:SetShown(not mini and spot ~= nil)
-    if mini then for _, row in ipairs(frame.rows) do row.l:Hide(); row.r:Hide() end end
-    if mini then DrawMini(hex, keys) else DrawFull(hex, keys, spot) end
+    frame.reset:ClearAllPoints()
+    frame.close:SetShown(spot ~= nil)
+    Draw(hex, keys, spot)
     frame:Show()
     frame.pause:Draw()
     Hover()

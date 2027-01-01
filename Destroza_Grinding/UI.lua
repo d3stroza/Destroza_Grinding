@@ -80,8 +80,6 @@ local function BuildOptions(page)
         "Small frame with the values you choose below. Right-click on it opens this window, right-click on the minimap button shows or hides it.\nXP and gold are only measured while it is on screen; hidden, the addon does nothing in the background.")
     a.Check("Also without an active spot", function() return ns.db.tracker.always end,
         function(v) ns.db.tracker.always = v; ns.Tracker.Update() end, "Shows your values wherever you grind.")
-    a.Check("Small version: one line with your values", function() return ns.db.tracker.mini end,
-        function(v) ns.db.tracker.mini = v; ns.Tracker.Update() end, "The - and + on the tracker switch it as well.")
     a.Check("Lock its position", function() return ns.db.tracker.locked end,
         function(v) ns.db.tracker.locked = v end, "The tracker can't be dragged any more.")
     a.Button("Reset position", 120, function() ns.Tracker.ResetPos() end, "Back to the top of the screen.")
