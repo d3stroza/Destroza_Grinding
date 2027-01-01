@@ -683,6 +683,11 @@ local function BuildOptions(page)
         a.Check(v[2], function() return ns.db.tracker.show[v[1]] end,
             function(on) ns.db.tracker.show[v[1]] = on; ns.Tracker.Update() end, TIPS[v[1]])
     end
+    a.Head("Area of the active spot")
+    a.Check("On the minimap", function() return ns.db.area.minimap end,
+        function(v) ns.db.area.minimap = v; ns.Area.Update() end, "Shows where the mobs of your spot stand as a golden area. \"Go there\" makes a spot the active one.")
+    a.Check("On the world map", function() return ns.db.area.map end,
+        function(v) ns.db.area.map = v; ns.Area.Update() end, "On the game's map and on Forever World Map. The button \"World map\" shows the area of any spot until you close the map.")
     local c = Column(468)
     c.Head("Measuring")
     c.Dropdown("Time for the values per hour", 150, function() return ns.Session.TIME_MODES end,

@@ -66,6 +66,7 @@ end
 
 function ns.ShowOnMap(spot)
     ns.SetWaypoint(spot)
+    ns.Area.Look(spot)
     if InCombatLockdown() then ns.Print("The map can be opened after the fight.") return end
     if OpenWorldMap then
         OpenWorldMap(spot.map)

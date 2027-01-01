@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.32.0
+- New: the active spot is shown as a golden area on the minimap and on the world map, so you see where to stay while grinding. Works on the game's map and on Forever World Map. Both can be switched off in the Options.
+- The button "World map" shows the area of any spot until you close the map.
+
 ## v1.31.1
 - The spot "Bloodfen raptors (south)" in Dustwallow Marsh is the cave Bloodfen Burrow: it has that name now and counts as a cave.
 

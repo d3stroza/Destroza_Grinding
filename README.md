@@ -24,11 +24,12 @@ Level by grinding in **WoW Forever**: the addon knows your level and faction, sh
 - **Consumables:** what you can use at your level and role, how many for your play time (2 hours by default), what you have and what it costs. Counts with your Legacy talent Gourmand.
 - **Enchants:** the best enchant, armor kit or scope per slot within your price limit, for your own gear or an alt.
 - **Shopping List:** puts missing consumables and enchanting materials on Naowh Forever's Shopping List.
+- **Area:** the active spot is drawn as a golden area on the minimap and on the world map (the game's or Forever World Map). Options switch both off.
 - **Your own spots:** "+ Save my place" adds the camp you stand in (target a mob first for its level).
 - **Level-up:** a chat line tells you when another spot has become better.
 
 Commands: `/dgrind` (or `/grinding`), `/dgrind go`, `/dgrind next`, `/dgrind stop`.
-Minimap button: left-click opens the window, right-click shows or hides the tracker. While the tracker is hidden nothing is measured and nothing runs in the background.
+Minimap button: left-click opens the window, right-click shows or hides the tracker. While the tracker is hidden nothing is measured.
 
 ## Installation
 

@@ -19,6 +19,7 @@ local DEFAULTS = {
     openMap = false,            -- "Go there" also opens the world map
     custom = {},                -- own spots (account data, not part of the profiles)
     minimap = { hide = false, minimapPos = 215 },
+    area = { minimap = true, map = true }, -- the active spot as an area (Area.lua)
     bonus = {},                 -- [key] = false: does not count for the points (E.BONUS in Engine.lua)
     layers = { on = false, perHour = 10 }, -- plan with layer changes that refill the camp
     favs = {}, ignored = {},    -- [spot id] = true, for all characters
@@ -108,6 +109,7 @@ end
 function ns.Refresh()
     if ns.RefreshWindow then ns.RefreshWindow() end
     if ns.Tracker then ns.Tracker.Update() end
+    if ns.Area then ns.Area.Update() end
 end
 
 -- Favorites, routes and values of camps that are part of another spot now
@@ -158,7 +160,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         Destroza_GrindingDB = Destroza_GrindingDB or {}
         DestrozaProfiles.Init({
             id = "grinding", title = "Destroza Grinding", addon = ADDON,
-            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "bonus", "layers", "openMap", "minimap" },
+            keys = { "filters", "sort", "levelUp", "tracker", "gold", "prep", "timeMode", "bonus", "layers", "openMap", "minimap", "area" },
         }, Destroza_GrindingDB)
         local db = Destroza_GrindingDB
         -- the two switches from before 1.28.0
@@ -179,7 +181,7 @@ f:SetScript("OnEvent", function(self, event, arg1)
         self:UnregisterEvent("PLAYER_LOGIN")
         self:RegisterEvent("PLAYER_LEVEL_UP")
         -- every module starts on its own: one that fails can't stop the rest
-        for _, m in ipairs({ { "Session", ns.Session.Init }, { "Tracker", ns.Tracker.Init }, { "Minimap", ns.InitMinimap } }) do
+        for _, m in ipairs({ { "Session", ns.Session.Init }, { "Tracker", ns.Tracker.Init }, { "Minimap", ns.InitMinimap }, { "Area", ns.Area.Update } }) do
             local ok, err = pcall(m[2])
             if not ok then
                 ns.Print(m[1] .. " could not start - please send this to the author:")

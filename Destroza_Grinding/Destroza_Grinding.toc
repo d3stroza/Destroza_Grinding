@@ -3,12 +3,12 @@
 ## Notes: Level by grinding in WoW Forever: the best mob camps for your level and faction with map, waypoint, alternatives and measured XP per hour.
 ## Notes-deDE: Leveln durch Grinden in WoW Forever: die besten Mob-Camps für dein Level und deine Fraktion mit Karte, Wegpunkt, Alternativen und gemessener XP pro Stunde.
 ## Author: d3stroza
-## Version: 1.31.1
+## Version: 1.32.0
 ## IconTexture: Interface\AddOns\Destroza_Grinding\Media\icon
 ## Category: Quests
 ## SavedVariables: Destroza_GrindingDB
 ## SavedVariablesPerCharacter: Destroza_GrindingCharDB
-## OptionalDeps: EllesmereUI, NaowhForever, Auctionator
+## OptionalDeps: EllesmereUI, NaowhForever, Auctionator, ForeverWorldMap
 
 DestrozaProfiles.lua
 Core.lua
@@ -26,6 +26,8 @@ Traits.lua
 Route.lua
 QuestInfo.lua
 Prep.lua
+AreaData.lua
+Area.lua
 Waypoint.lua
 LootData.lua
 Gold.lua

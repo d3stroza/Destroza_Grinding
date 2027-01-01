@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '8';
+const V = '9';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', strength: 'Normal', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -43,7 +43,7 @@ const BONUS = { melee: ['Melee', 'Full melee: +25% Kills pro Stunde'], calls: ['
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], aoe: ['AoE', 'b'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
-const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles'];
+const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'AreaData'];
 let PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
