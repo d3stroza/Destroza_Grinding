@@ -13,8 +13,6 @@ local NEW = {
     note="Every second one drops a Cresting Charm - Warriors buy them for the Whirlwind weapon." },
   { id="1417-253-303", map=1417, x=25.3, y=30.3, side="B", lo=38, hi=39, avg=38.5, n=11, resp=400, kph=99, name="Burning Exiles", mobs={"Burning Exile"}, ids={2760}, tags={},
     note="Burning Charms for the Whirlwind weapon and Elemental Fire." },
-  { id="1435-754-284", map=1435, x=75.4, y=28.4, side="B", lo=39, hi=41, avg=39.6, n=17, resp=300, kph=204, name="Shadow Panthers", mobs={"Shadow Panther", "Tangled Horror"}, ids={768, 766}, tags={},
-    note="Steady grey loot for the vendor." },
   { id="1418-148-881", map=1418, x=14.8, y=88.1, side="B", lo=42, hi=44, avg=43.0, n=9, resp=300, kph=108, name="Greater Rock Elementals", mobs={"Greater Rock Elemental"}, ids={2736}, tags={},
     note="Elemental Earth and valuable grey stones. No cloth, no coins." },
   { id="1422-618-354", map=1422, x=61.8, y=35.4, side="B", lo=55, hi=57, avg=55.7, n=13, resp=315, kph=148, name="Rotting Behemoths", mobs={"Rotting Behemoth", "Devouring Ooze", "Decaying Horror"}, ids={1812, 1808, 1813}, tags={},

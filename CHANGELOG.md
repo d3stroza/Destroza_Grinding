@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.40.1
+- The Shadow Panther spots in the Swamp of Sorrows are gone: in the game not a single one was found there. The mob no longer counts for other camps in that zone either.
+
 ## v1.40.0
 - Two new spots in the Badlands: **Elder Crag Coyotes** (38-40) and **Feral Crag Coyotes** (37-38), 39 mobs each, all melee and skinnable. They stand far apart, and the points take that into account.
 

@@ -271,7 +271,13 @@ cloth = {int(r["entry"]) for r in rows("creature_loot_template") if int(r["item"
 GUARD = re.compile(r"Guard|Sentry|Sentinel|Watcher$|Bluffwatcher|Deathguard|Defender$|Peacekeeper|Protector|Bruiser|Civilian|Totem|Trigger|Dummy|Spirit Healer")
 
 
+# mobs the data has, but nobody finds in the game
+MISSING = {768}      # Shadow Panther, Swamp of Sorrows: not a single one there (January 2027)
+
+
 def farmable(i):
+    if i in MISSING:
+        return False
     if i not in N or i not in SEEN or N[i][4] == "AH" or N[i][3] or N[i][1] < 5:
         return False
     m = classic(i)
