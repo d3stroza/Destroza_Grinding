@@ -135,7 +135,8 @@ end
 
 -------------------------------------------------------------------------------
 -- Quests you crossed out: not worth the way. Kept for this character; those
--- for a planned one apart. who.skip: the website brings its own.
+-- for a planned one apart. who.skip: the website brings its own. true = crossed
+-- out, false = not, whatever is suggested (DungeonSkips.lua)
 -------------------------------------------------------------------------------
 function D.Skips(who)
     if who.skip then return who.skip end
@@ -144,13 +145,27 @@ function D.Skips(who)
     return db.skipQuests
 end
 
+-- Is it crossed out? Second: only because it is suggested. Not for what you have
+-- in the log already.
+function D.Skipped(id, who)
+    local v = D.Skips(who)[id]
+    if v ~= nil then return v end
+    if ns.DUNGEON_SKIPS[id] and not InLog(id, who) then return true, true end
+    return false
+end
+
 -- Crosses a line out or takes it back. A line that fell out because of others
 -- comes back with them.
 function D.ToggleSkip(e, who)
     local skip = D.Skips(who)
-    if not e.skip then skip[e.id] = true return end
-    skip[e.id] = nil
-    for _, id in ipairs(e.why or {}) do skip[id] = nil end
+    local function Set(id, v)
+        local suggested = ns.DUNGEON_SKIPS[id] or false
+        skip[id] = v
+        if v == suggested then skip[id] = nil end
+    end
+    if not e.skip then return Set(e.id, true) end
+    Set(e.id, false)
+    for _, id in ipairs(e.why or {}) do Set(id, false) end
 end
 
 -------------------------------------------------------------------------------
@@ -206,7 +221,7 @@ function D.Quests(d, who)
             runs[#runs + 1] = Entry(id, "run")
         end
     end
-    local skips = D.Skips(who)
+    local skips = setmetatable({}, { __index = function(_, id) return (D.Skipped(id, who)) end })
     local inRun = {}
     for _, id in ipairs(d.run) do inRun[id] = true end
     local ORDER = { ready = 1, log = 2, open = 2, later = 3, low = 4 }
@@ -290,6 +305,12 @@ function D.Quests(d, who)
         list[#list + 1] = e
         e.skip = skips[e.id] or false
         if not (e.skip or Uncounted(e.q)) then Count("near", "nNear", e) end
+    end
+    for _, e in ipairs(list) do
+        if e.skip then
+            e.hint = true                   -- crossed out only by suggestion
+            for _, id in ipairs(e.why or { e.id }) do e.hint = e.hint and select(2, D.Skipped(id, who)) or false end
+        end
     end
     sum.total = sum.now + sum.pre + sum.more + sum.after
     sum.max = D.Bar(who)

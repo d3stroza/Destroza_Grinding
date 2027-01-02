@@ -5,11 +5,11 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '33';
+const V = '34';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
-  route: '', dungeon: 0, skip: [], stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
+  route: '', dungeon: 0, skip: [], unskip: [], stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
 let S = structuredClone(DEFAULT);
 try { const o = JSON.parse(localStorage.getItem('dgrind') || '{}'); S = { ...S, ...o, prep: { ...S.prep, ...(o.prep || {}) } }; } catch { /* first visit or storage off */ }
 const save = () => { try { localStorage.setItem('dgrind', JSON.stringify(S)); } catch { /* not kept */ } };
@@ -50,8 +50,9 @@ async function start() {
     text(`web/client.lua?v=${V}`), text(`web/api.lua?v=${V}`), ...files.map(f => text(`Destroza_Grinding/${f}?v=${ver}`))]);
   DATA = data;
   lua.doStringSync(client);
+  data.zones[1415] = { name: 'Blackrock Mountain', c: 0, l: 16000, t: 7466.6, w: 35199.9, h: 23466.6 };      // places given on the map of the continent
   const z = Object.entries(data.zones).map(([m, o]) => `[${m}]={name=${JSON.stringify(o.name)},c=${o.c},l=${o.l},t=${o.t},w=${o.w},h=${o.h}}`);
-  lua.doStringSync(`WEB.zones={${z.join(',')}} WEB.prices={${Object.entries(data.prices).map(([i, p]) => `[${i}]=${p}`).join(',')}}`);
+  lua.doStringSync(`WEB.zones={${z.join(',')}} WEB.prices={${Object.entries(data.prices).map(([i, p]) => `[${i}]=${p}`).join(',')}} WEB.zones[2652]={name="Shen'dralas"}`);
   const run = (fn, ...a) => { a.forEach((v, i) => { lua.ctx['ARG' + i] = v; }); return lua.doStringSync(`return ${fn}(${a.map((_, i) => 'ARG' + i).join(',')})`); };
   AREAS = Object.fromEntries([...src[files.indexOf('AreaData.lua')].matchAll(/\["([\w-]+)"\]="([-\d,]+)"/g)].map(m => [m[1], m[2]]));
   files.forEach((f, i) => run('WEB.run', f, src[i]));
@@ -161,8 +162,8 @@ function artwork() {
   }
   if (z < DETAIL - 0.5) return;
   for (const [m, o] of Object.entries(DATA.zones)) {
-    if (art[m] || !o.area || +m >= 1453 && +m < 1460 || !view.intersects(box(+m))) continue;
-    art[m] = L.imageOverlay(+m === 2548 ? `web/2548.jpg?v=${V}` : `https://wow.zamimg.com/images/wow/classic/maps/enus/original/${o.area}.jpg`, box(+m), { className: 'zart', pane: 'zones' }).addTo(map);
+    if (art[m] || !o.area || +m >= 1453 && +m < 1460 && TAB !== 'dungeons' || !view.intersects(box(+m))) continue;
+    art[m] = L.imageOverlay(+m === 2548 ? `web/2548.jpg?v=${V}` : `https://wow.zamimg.com/images/wow/classic/maps/enus/original/${o.area}.jpg`, box(+m), { className: +m >= 1453 && +m < 1460 ? 'zart city' : 'zart', pane: 'zones', zIndex: +m >= 1453 && +m < 1460 ? 5 : 1 }).addTo(map);
     const e = art[m].getElement();
     e.style.maskImage = e.style.webkitMaskImage = `url(web/masks/${m}.png?v=${V})`;
   }
@@ -387,7 +388,7 @@ const SIGN = { open: ['!', 'Kann angenommen werden'], later: ['!', 'Erst eine an
 const sign = s => `<i class="qs ${s}" title="${SIGN[s][1]}">${SIGN[s][0]}</i>`;
 const where = p => !p ? 'nicht bekannt' : `${esc(p.name)}${p.map ? ` – ${esc(p.zone)} ${p.x.toFixed(1)}, ${p.y.toFixed(1)}` : p.inside ? ' – im Dungeon' : ''}`;
 function dungeons() {
-  DUNS = call('dungeons', { level: S.lo, side: S.side, skip: S.skip });
+  DUNS = call('dungeons', { level: S.lo, side: S.side, skip: S.skip, keep: S.unskip });
   if (!DUNS.some(d => d.id === S.dungeon)) S.dungeon = DUNS.reduce((a, d) => d.sum.now > a.sum.now ? d : a).id;
   const best = DUNS.map(d => d.sum.now).sort((a, b) => b - a)[2] || 1;
   $('#p-dungeons').innerHTML = `<p class="dimtext dhint">Quest-XP pro Run auf Level ${S.lo}. Beim Boosten zählt nur die, Mobs geben dir keine.</p><ol class="duns">${DUNS.map(d => `<li data-id="${d.id}" class="${d.id === S.dungeon ? 'sel' : ''}${d.sum.total ? '' : ' noq'}"><button><small>${range(d.lo, d.hi)}</small><span>${esc(d.name)}</span><b>${d.sum.now ? num(d.sum.now) : '–'}</b><em class="${d.sum.now >= best ? 'top' : ''}">${d.sum.now ? Math.round(d.sum.now / d.sum.max * 100) + '%' : ''}</em></button></li>`).join('')}</ol>`;
@@ -399,7 +400,7 @@ function dungeon(fly) {
   const p = n => Math.round(n / s.max * 100) + '%';
   const PART = [['now', 'nNow', 'Run jetzt', 'Dungeon-Quests, die du sofort annehmen kannst'], ['pre', 'nPre', 'Quests davor', 'Draußen. Nötig für weitere Quests im Dungeon, oder sie schicken dich hin'], ['more', 'nMore', 'Dadurch frei', 'Dungeon-Quests, die es erst nach einer anderen Quest gibt'], ['after', 'nAfter', 'Folgequests', 'Draußen, nach dem Abgeben der Dungeon-Quests']];
   const line = q => { const child = ['pre', 'lead', 'next'].includes(q.kind);
-    const tag = q.others ? `<u class="o" title="Braucht auch: ${esc(q.others.join(', '))}">${q.kind === 'run' ? 'mehrere Dungeons' : 'anderer Dungeon'}</u>` : q.again ? '<u class="o" title="Die Quest davor gibst du draußen ab">2. Run</u>' : q.share ? '<u title="Kann geteilt werden">share</u>' : '';
+    const tag = q.hint ? '<u class="h" title="Vorschlag: lohnt sich meistens nicht">Vorschlag</u>' : q.others ? `<u class="o" title="Braucht auch: ${esc(q.others.join(', '))}">${q.kind === 'run' ? 'mehrere Dungeons' : 'anderer Dungeon'}</u>` : q.again ? '<u class="o" title="Die Quest davor gibst du draußen ab">2. Run</u>' : q.share ? '<u title="Kann geteilt werden">share</u>' : '';
     return `<li data-id="${q.id}" class="${child ? 'child' : ''} ${q.state === 'low' ? 'islow' : ''} ${q.skip ? 'skip' : ''}"><i class="xx" role="button" tabindex="0" title="${q.skip ? 'Doch machen: zählt wieder mit' : 'Mache ich nicht: durchstreichen und aus der Summe nehmen'}">${q.skip ? '↺' : '✕'}</i><button>${sign(q.state)}<span>${child ? `<small>${{ pre: 'erst', lead: 'schickt dich hin', next: 'danach' }[q.kind]}</small> ` : ''}${esc(q.name)} <small>${q.state === 'low' ? `ab ${q.req}` : q.level}</small></span>${tag}<b>${q.est ? '~' : ''}${num(q.xp)}</b><em>${p(q.xp)}</em></button><div class="qi"></div></li>`; };
   const group = (t, l) => l.length ? `<h3>${t}</h3><ul class="dq">${l.map(line).join('')}</ul>` : '';
   let sect = 'run'; const g = { run: [], low: [], near: [], skip: [] };
@@ -410,8 +411,11 @@ function dungeon(fly) {
     <table class="dparts">${PART.map(x => `<tr title="${x[3]}"><td><i class="${x[0]}"></i>${x[2]}</td><td><small>${s[x[1]]} Quest${s[x[1]] === 1 ? '' : 's'}</small></td><td>${s[x[1]] ? num(s[x[0]]) + ' XP' : '–'}</td><td>${s[x[1]] ? p(s[x[0]]) : ''}</td></tr>`).join('')}</table>
     ${group('Dungeon-Quests', g.run)}${group('Erst ab höherem Level', g.low)}${group('Rund um den Dungeon, ohne Run <small>nicht in der Summe</small>', g.near)}
     ${group('Durchgestrichen <small>nicht in der Summe</small>', g.skip)}
+    ${S.skip.length + S.unskip.length ? `<div class="skout"><span>${S.skip.length} durchgestrichen, alle Dungeons</span><button id="skcopy">Auswahl kopieren</button><button id="skall">Zurücksetzen</button></div>` : ''}
     <p class="dimtext">${sign('open')} kannst du annehmen ${sign('later')} erst eine andere Quest ${sign('low')} Level zu niedrig. Nur Quests, mit denen Spieler in WoW Forever gesehen wurden. ~ heißt: XP geschätzt. Ab 6 Level über der Quest gibt sie weniger, das ist schon abgezogen. Deine erledigten Quests kennt nur das Addon.</p>`;
   box.hidden = false; box.scrollTop = 0;
+  box.querySelector('#skcopy')?.addEventListener('click', e => copy(`destroza-skip:${[...S.skip, ...S.unskip.map(i => -i)].join(',')}`, e.target));
+  box.querySelector('#skall')?.addEventListener('click', () => { S.skip = []; S.unskip = []; save(); dungeons(); });
   const show = (q, pan) => {
     dunLayer.clearLayers();
     const mark = (pl, cls, html, text, size, z) => { if (!pl?.map || !zone(pl.map)) return null; const ll = at(pl.map, pl.x, pl.y); const m = L.marker(ll, { zIndexOffset: z, icon: L.divIcon({ className: `dm ${cls}`, html, iconSize: [size, size] }) }).addTo(dunLayer); if (text) m.bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -size / 2], className: 'tip' }); return ll; };
@@ -422,7 +426,7 @@ function dungeon(fly) {
       to.push(mark(q.from, `qs big ${q.state}`, '!', `${esc(q.from?.name)}`, 34, 1000));
     }
     const l = to.filter(Boolean); if (!l.length && door) l.push(door);
-    if (pan && l.length) map.flyToBounds(L.latLngBounds(l), { duration: 0.5, maxZoom: l.length > 1 ? 4.5 : 4, paddingTopLeft: [60, 60], paddingBottomRight: [innerWidth > 900 ? 460 : 60, 60] });
+    if (pan && l.length) map.flyToBounds(L.latLngBounds(l), { duration: 0.5, maxZoom: [q?.from, q?.to].some(x => x?.map >= 1453 && x.map < 1460) ? 5.5 : l.length > 1 ? 4.5 : 4, paddingTopLeft: [60, 60], paddingBottomRight: [innerWidth > 900 ? 460 : 60, 60] });
   };
   const text = q => `<p>${esc(q.text || `Sprich mit ${q.to?.name || 'dem Nächsten'}.`)}</p><small>Von: ${q.item ? `startet mit Item ${esc(q.item)}` : where(q.from)}<br>Abgeben: ${where(q.to)}<br>Level ${q.level}, ab ${q.req} · ${q.share === true ? 'kann geteilt werden' : q.share === false ? 'kann nicht geteilt werden' : 'Teilen nicht bekannt'}${q.first ? `<br>Erst: ${esc(q.first)}` : ''}${q.others ? `<br>Braucht auch: ${esc(q.others.join(', '))}` : ''}</small> <a href="${WH}quest=${q.id}" target="_blank" rel="noopener">Wowhead</a>`;
   let t;
@@ -431,7 +435,7 @@ function dungeon(fly) {
     const openIt = () => { box.querySelectorAll('.dq li.on').forEach(x => { x.classList.remove('on'); x.querySelector('.qi').innerHTML = ''; }); li.classList.add('on'); li.querySelector('.qi').innerHTML = text(q); };
     li.querySelector('button').onclick = () => { const same = keep === q.id; keep = same ? null : q.id; if (same) { li.classList.remove('on'); li.querySelector('.qi').innerHTML = ''; show(null, true); } else { openIt(); show(q, true); } };
     const x = li.querySelector('.xx');
-    x.onclick = () => { clearTimeout(t); if (q.skip) S.skip = S.skip.filter(i => i !== q.id && !(q.why || []).includes(i)); else S.skip.push(q.id); const top = box.scrollTop; save(); dungeons(); box.scrollTop = top; };
+    x.onclick = () => { clearTimeout(t); const ids = [q.id, ...(q.skip && q.why || [])]; S.skip = S.skip.filter(i => !ids.includes(i)); S.unskip = S.unskip.filter(i => !ids.includes(i)); if (q.skip) S.unskip.push(...ids); else S.skip.push(q.id); const top = box.scrollTop; save(); dungeons(); box.scrollTop = top; };
     x.onkeydown = e => { if (e.key === 'Enter') x.onclick(); };
     li.querySelector('button').title = q.text || '';
     li.onmouseenter = () => { clearTimeout(t); t = setTimeout(() => show(q, true), 180); };

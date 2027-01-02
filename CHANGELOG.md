@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.43.0
+- Dungeons: quests that are usually not worth the way can start crossed out, marked "suggested". One click takes one back, and what you crossed out or took back yourself always wins. Quests in your log are never crossed out by a suggestion. The list is still empty, it is made from quests crossed out by hand.
+
 ## v1.42.2
 - Twilight camp (middle) in the Riverglades, from a combat log of 300 kills: about one in three mobs is a Raider, not one in five. 50 mobs stand there per layer.
 - How the Twilight mobs fight is known now: Raiders slow (Piercing Howl) and root (Net), Worgs slow (Tendon Rip), Shadowmancers and Ritualists cast Shadow Bolt from range. Neophytes only throw a Flame Shock and come to you.

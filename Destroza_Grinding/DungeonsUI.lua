@@ -404,7 +404,7 @@ function U.Build(page, width, height)
             self.tex:SetSize(20, 20)
             GameTooltip:SetOwner(self, "ANCHOR_LEFT")
             GameTooltip:AddLine(r.e.skip and "Take it back" or "Not doing this one", 1, 1, 1)
-            GameTooltip:AddLine(r.e.skip and "The quest counts again, with the ones it needs."
+            GameTooltip:AddLine(r.e.skip and (r.e.hint and "Suggested: usually not worth the way. One click and it counts, with the ones it needs." or "The quest counts again, with the ones it needs.")
                 or r.e.kind == "pre" and "Crosses it out. The dungeon quest that needs it falls out too, and the sum gets smaller."
                 or "Crosses it out. It no longer counts in the sum.", 0.8, 0.8, 0.8, true)
             GameTooltip:AddLine("Right-click on the line does the same.", 0.6, 0.6, 0.6)
@@ -494,7 +494,7 @@ function U.Build(page, width, height)
             row.icon:ClearAllPoints()
             row.icon:SetPoint("LEFT", x, 0)
             ns.Quests.PaintIcon(row.icon, e.state)
-            local tag = e.also and ORANGE .. "other dungeons|r" or e.again and ORANGE .. "2nd run|r" or e.kind ~= "run" and e.q.run and ORANGE .. "other dungeon|r"
+            local tag = e.hint and GREY .. "suggested|r" or e.also and ORANGE .. "other dungeons|r" or e.again and ORANGE .. "2nd run|r" or e.kind ~= "run" and e.q.run and ORANGE .. "other dungeon|r"
                 or who.plan and (e.q.c or e.q.rc) and GREY .. (e.q.c and "class|r" or "race|r") or D.Shareable(e.id, who) and "|cff4fd1ffshare|r" or ""
             row.tag:SetText(tag)
             row.name:ClearAllPoints()

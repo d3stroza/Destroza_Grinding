@@ -117,6 +117,19 @@ if openmap:
             out = Image.new("LA", im.size, 255)
             out.putalpha(im)
             out.save("%s/web/masks/%s.png" % (repo, f[:-4]), optimize=True)
+    # cities: for the givers of the dungeon quests. Darnassus has no outline there
+    from PIL import ImageDraw, ImageFilter
+    for m in range(1453, 1459):
+        f = "%sMapCityMask/%d.tga" % (tex, m)
+        if os.path.exists(f):
+            a = Image.open(f).convert("RGBA").getchannel("A").resize((400, 267), Image.LANCZOS)
+        else:
+            a = Image.new("L", (400, 267), 0)
+            ImageDraw.Draw(a).rounded_rectangle((28, 12, 372, 255), 30, fill=255)
+            a = a.filter(ImageFilter.GaussianBlur(7))
+        out = Image.new("LA", a.size, 255)
+        out.putalpha(a)
+        out.save("%s/web/masks/%d.png" % (repo, m), optimize=True)
     # bounds on the client's world map (947) and in the world: UiMapAssignment
     z = zones[2548]
     scale = 16
