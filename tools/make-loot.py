@@ -123,6 +123,8 @@ for line in open(folder + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
     spawns[int(m)].append((float(x), float(y), int(i)))
 
+# counted in a combat log instead of player sightings
+COUNTED = {"2548-484-486": {256798: 113, 254560: 89, 257017: 28, 262169: 23, 256952: 122, 261710: 11}}
 DOUBTFUL = {(8525, 12808)}      # 85% Essence of Undeath, 7% on every other undead: too few kills behind it
 for s in spots:
     for i, name in zip([int(x) for x in s[6].split(",") if x], s[7].split(",")):
@@ -176,6 +178,7 @@ with open(target, "w", newline="\n") as f:
         middles = [(x, y)] + [place[o] for o in parts.get(s[0], ()) if o in place]
         near = collections.Counter(i for px, py, i in spawns[int(s[1])]
                                    if any(math.hypot((px - a) * w / 100, (py - b) * h / 100) <= 75 for a, b in middles))
+        near = COUNTED.get(s[0]) and collections.Counter(COUNTED[s[0]]) or near
         if any(near[i] for i in ids):
             f.write('["%s"]={%s},\n' % (s[0], ",".join(str(near[i]) for i in ids)))
     f.write("}\n")

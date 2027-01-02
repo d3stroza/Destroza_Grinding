@@ -455,7 +455,16 @@ def harmless(name):
 
 
 # new mobs of WoW Forever that somebody met in the game
-MET = {256952: {"Slow": "seen in game", "Root": "seen in game"}}        # Twilight Raider
+# Twilight mobs of the Riverglades, from a combat log of 300 kills
+MET = {
+    256952: {"Slow": "Piercing Howl", "Root": "Net"},                      # Raider
+    256798: {},                                                            # Neophyte: comes to you, Flame Shock only now and then
+    254560: {"Ranged": "Shadow Bolt", "Curse": "Curse of Agony"},          # Shadowmancer
+    262169: {"Ranged": "Shadow Bolt"},                                     # Ritualist
+    257017: {"Slow": "Tendon Rip"},                                        # Worg
+}
+# health, armor and level of the same mobs
+WEIGHED = {256952: (1981, 1980, 40), 256798: (1814, 1396, 38), 254560: (1981, 1009, 40), 262169: (1981, 1009, 40), 257017: (1814, 1724, 38), 261710: (2377, 1980, 40)}
 
 
 with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
@@ -508,7 +517,10 @@ with open(addon + "/MobTraits.lua", "w", newline="\n") as f:
     f.write("\n-- [mob] = { damage it takes in % of the usual mob of its level (health and armor), health, level }\nns.MOB_TOUGH = {\n")
     for i in sorted(spotmobs):
         m = i if i in C else (byname.get(spotmobs[i]) or [None])[0]
-        if m:
+        if i in WEIGHED:
+            hp, armor, lv = WEIGHED[i]
+            f.write("[%d]={%d,%d,%g},\n" % (i, round(hp * (1 + armor / (400 + 85 * lv)) / usual(lv) * 100), hp, lv))
+        elif m:
             lv, hp, takes = stats(C[m])
             if hp > 40:
                 f.write("[%d]={%d,%d,%g},\n" % (i, round(takes / usual(lv) * 100), round(hp), lv))

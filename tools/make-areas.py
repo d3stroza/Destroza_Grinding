@@ -114,9 +114,9 @@ for sid, m, x, y, w, h, n, f, pts, core in spots:
     if not core:
         none.append(f[15])
         continue
-    if len(core) > n > 0:
+    if len(core) > n > 0 and m != "2548":
         counts.append('["%s"]=%d,' % (sid, len(core)))
-    if len(core) >= 5 and n > 0:        # n = 0: sightings by players, the same mob at many places
+    if len(core) >= 5 and n > 0 and m != "2548":     # n = 0 and the Riverglades: sightings by players, the same mob at many places
         ways.append('["%s"]=%d,' % (sid, round(walk(core))))
     core_ids = f[13].split(",")
     at = {((a - x) / 100 * w, (b - y) / 100 * h): k + 1 for k, i in reversed(list(enumerate(core_ids))) for a, b in spawns.get((m, i), ())}

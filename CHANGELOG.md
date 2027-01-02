@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.42.2
+- Twilight camp (middle) in the Riverglades, from a combat log of 300 kills: about one in three mobs is a Raider, not one in five. 50 mobs stand there per layer.
+- How the Twilight mobs fight is known now: Raiders slow (Piercing Howl) and root (Net), Worgs slow (Tendon Rip), Shadowmancers and Ritualists cast Shadow Bolt from range. Neophytes only throw a Flame Shock and come to you.
+- Shadowmancers and Ritualists have only about half the armor of the others, Neophytes about a fifth less. Health is the same for all of one level.
+
 ## v1.42.1
 - The points are the XP per hour now, compared with the best spot, and nothing on top. So the spot with the most XP per hour is always first.
 - Caves raise the kills per hour and with them the XP per hour, before they only raised the points. Never more than the camp has. Your own pace is measured with that in mind: fast kills in a cave no longer make every other spot look faster.
