@@ -1,5 +1,15 @@
 # Patch notes – Destroza Grinding
 
+## v1.42.0
+- New tab **Dungeons**: is a run worth it when you get boosted? Mobs give you nothing then, so it is all about the quests. Left the dungeons with the quest XP of a run, in the middle the map, right the quests with their XP and how much of your level that is.
+- The sum has four parts: the quests you can take right away, the quests needed before, what they open in the dungeon, and the follow-ups outside. A bar shows where that brings you.
+- Point at a quest: the map shows who gives it and who takes it, below stands the task. Click it to keep it, with waypoints to the quest giver, the turn-in and the dungeon.
+- Not worth the way? Point at a quest and its sign turns into a red cross: one click crosses it out and the sum gets smaller. Cross out a quest that is needed before and the dungeon quest behind it falls out too. Right-click does the same, a second click takes it back. Saved for each character.
+- Marked: quests that can be shared, that need a second run or another dungeon as well. Type another level or switch the side to plan for a twink.
+- 28 dungeons, the new ones of WoW Forever too. Only quests players have been seen with. Where the XP is not known yet, a guess with ~ stands there.
+- Quest signs in strong colors with a dark edge: yellow = you can take it, orange = another quest comes first, blue = in your log, green = ready to turn in.
+- A click on a quest of a spot sets the waypoint to its giver again.
+
 ## v1.41.1
 - XP per hour no longer starts far too high. The clock starts with your first fight, not with its first kill: in an AoE pull the other mobs seemed to die in no time. The same after every break of more than 3 minutes, and for the values saved for a spot.
 - The values per hour show after 3 minutes instead of one. Until then the tracker says "measuring".

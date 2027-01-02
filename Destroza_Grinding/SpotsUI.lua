@@ -401,7 +401,7 @@ local function BuildList(page, height)
             local stop = ns.Route.Has(s.id)
             local quests, open = e.parts and e.parts.quests or 0, e.parts and e.parts.questsOpen or 0
             row.sub:SetText((s.id == ns.cdb.active and hex .. "Active|r  " or "") .. ns.ZoneName(s.map) .. (stop and ("  %sroute %d+|r"):format(hex, stop.from) or "")
-                .. (open > 0 and ("  |T%s:12:12|t|cffffd200%d|r"):format(ns.Quests.ICON, open) or "") .. (quests > open and ("  |cffaaaaaa%d in log|r"):format(quests - open) or ""))
+                .. (open > 0 and ("  %s|cffffd200%d|r"):format(ns.Quests.TextIcon("open", 14), open) or "") .. (quests > open and ("  |cffaaaaaa%d in log|r"):format(quests - open) or ""))
             local guess = ns.db.sort == "Gold" and ns.Loot.Gold(s) or 0
             row.right:SetText(guess > 0 and "|cffffd200~|r" .. ns.Gold.Format(guess) .. "/h"
                 or not e.parts and (s.avg > level and "from level " .. ns.Engine.StartLevel(s) or "no XP any more")

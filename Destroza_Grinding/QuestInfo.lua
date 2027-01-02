@@ -105,15 +105,21 @@ function Q.Count(spot, level)
     return n, open
 end
 
--- The game's own signs: gold ! = you can take it, grey ! = another quest comes
--- first, grey ? = in your log, gold ? = ready to turn in
-Q.ICON = "Interface\\GossipFrame\\AvailableQuestIcon"
-local ICON_LOG = "Interface\\GossipFrame\\ActiveQuestIcon"
+-- Signs in strong colors: yellow ! = you can take it, orange ! = another quest
+-- comes first, blue ? = in your log, green ? = ready to turn in, grey ! = your
+-- level is too low
+local MEDIA = "Interface\\AddOns\\Destroza_Grinding\\Media\\"
+Q.SIGN = { open = { 1, 0.84, 0.04 }, later = { 1, 0.43, 0.12 }, log = { 0.31, 0.75, 1 }, ready = { 0.24, 1, 0.35 }, low = { 0.6, 0.6, 0.6 } }
 function Q.PaintIcon(tex, state)
-    local grey = state == "later" or state == "log"
-    tex:SetTexture((state == "log" or state == "ready") and ICON_LOG or Q.ICON)
-    tex:SetDesaturated(grey)
-    tex:SetVertexColor(1, 1, 1, grey and 0.75 or 1)
+    local c = Q.SIGN[state] or Q.SIGN.open
+    tex:SetTexture(MEDIA .. ((state == "log" or state == "ready") and "questin" or "quest"))
+    tex:SetVertexColor(c[1], c[2], c[3], 1)
+end
+-- the same inside a text
+function Q.TextIcon(state, size)
+    local c = Q.SIGN[state]
+    return ("|T%s%s:%d:%d:0:0:64:64:0:64:0:64:%d:%d:%d|t"):format(MEDIA, (state == "log" or state == "ready") and "questin" or "quest",
+        size, size, c[1] * 255, c[2] * 255, c[3] * 255)
 end
 
 -------------------------------------------------------------------------------
@@ -194,9 +200,9 @@ function Q.Row(parent, map)
     row.state:SetJustifyH("RIGHT")
     row.name = W.Text(row, 11, 0.95)
     row.icon = row:CreateTexture(nil, "ARTWORK")
-    row.icon:SetSize(14, 14)
+    row.icon:SetSize(16, 16)
     row.icon:SetPoint("LEFT", 0, 0)
-    row.name:SetPoint("LEFT", 18, 0)
+    row.name:SetPoint("LEFT", 20, 0)
     row.name:SetPoint("RIGHT", row.state, "LEFT", -6, 0)
     row:SetScript("OnEnter", function(self)
         self.hl:Show()

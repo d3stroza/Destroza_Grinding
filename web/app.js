@@ -5,11 +5,11 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '30';
+const V = '31';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
-  route: '', stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
+  route: '', dungeon: 0, skip: [], stats: null, prep: { role: null, hours: 2, deaths: 0, buffLimit: '2g', enchLimit: '5g', setup: 'Alt: one-hander + shield', scrolls: true, gourmand: 0, on: {}, pick: {}, ench: {}, enchPick: {} } };
 let S = structuredClone(DEFAULT);
 try { const o = JSON.parse(localStorage.getItem('dgrind') || '{}'); S = { ...S, ...o, prep: { ...S.prep, ...(o.prep || {}) } }; } catch { /* first visit or storage off */ }
 const save = () => { try { localStorage.setItem('dgrind', JSON.stringify(S)); } catch { /* not kept */ } };
@@ -38,7 +38,7 @@ const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres 
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
-const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'Atlas', 'SpotsUI'];
+const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'Atlas', 'SpotsUI', 'DungeonsUI'];
 let AREAS = {}, PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
@@ -118,7 +118,7 @@ const CONT = {
 const zone = m => DATA.zones[m];
 const at = (m, x, y) => { const z = zone(m), c = CONT[z.c]; return [(z.t - y / 100 * z.h + c.dy) / 100, (c.dx - z.l + x / 100 * z.w) / 100]; };
 const box = m => [at(m, 0, 100), at(m, 100, 0)];
-let names = {}, map, pins, areaLayer, routeLayer, art = {}, selected = null;
+let names = {}, map, pins, areaLayer, routeLayer, dunLayer, art = {}, selected = null;
 const DETAIL = 2.5;             // from this zoom on the zone maps take over
 function buildMap() {
   map = L.map('map', { crs: L.CRS.Simple, zoomSnap: 0.25, zoomDelta: 0.75, wheelPxPerZoomLevel: 90, minZoom: 0.5, maxZoom: 6.25, zoomControl: false, attributionControl: false, maxBoundsViscosity: 0.8 });
@@ -131,7 +131,7 @@ function buildMap() {
   map.createPane('area').style.zIndex = 420;
   map.createPane('names').style.zIndex = 430;
   map.getPane('names').style.pointerEvents = 'none';
-  pins = L.layerGroup().addTo(map); areaLayer = L.layerGroup().addTo(map); routeLayer = L.layerGroup().addTo(map);
+  pins = L.layerGroup().addTo(map); areaLayer = L.layerGroup().addTo(map); routeLayer = L.layerGroup().addTo(map); dunLayer = L.layerGroup().addTo(map);
   const used = new Set(SPOTS.map(s => s.map));
   for (const m of used) {
     if (!zone(m)) continue;
@@ -143,7 +143,7 @@ function buildMap() {
   map.setMaxBounds(b.pad(0.35));
   map.fitBounds(b, { animate: false, padding: [14, 14] });
   map.on('zoomend moveend', artwork);
-  map.on('click', () => select(null));
+  map.on('click', () => { if (TAB !== 'dungeons') select(null); });
   artwork();
 }
 function artwork() {
@@ -208,7 +208,7 @@ function row(e) {
 let pinOf = {}, tops = {};        // tops: where the pin stands while its area is shown, above the mobs
 function drawPins(all) {
   pins.clearLayers(); pinOf = {};
-  const list = TAB === 'route' ? [] : SHOWN.filter(e => all || e.p >= S.min || e.s.id === selected);
+  const list = TAB === 'route' || TAB === 'dungeons' ? [] : SHOWN.filter(e => all || e.p >= S.min || e.s.id === selected);
   if (selected && !list.some(e => e.s.id === selected) && BY[selected]) list.push({ s: BY[selected], p: POINTS.get(selected)?.p ?? 0 });
   for (const e of list.reverse()) {
     if (!zone(e.s.map)) continue;
@@ -383,6 +383,66 @@ function fitRoute() {
   if (ll.length) map.flyToBounds(L.latLngBounds(ll).pad(0.2), { duration: 0.8 });
 }
 
+// ------------------------------------------------------------------ dungeons: quest XP of a boosted run
+let DUNS = [], keep = null;       // keep: the quest that was clicked
+const SIGN = { open: ['!', 'Kann angenommen werden'], later: ['!', 'Erst eine andere Quest nötig'], low: ['!', 'Dein Level ist zu niedrig'] };
+const sign = s => `<i class="qs ${s}" title="${SIGN[s][1]}">${SIGN[s][0]}</i>`;
+const where = p => !p ? 'nicht bekannt' : `${esc(p.name)}${p.map ? ` – ${esc(p.zone)} ${p.x.toFixed(1)}, ${p.y.toFixed(1)}` : p.inside ? ' – im Dungeon' : ''}`;
+function dungeons() {
+  DUNS = call('dungeons', { level: S.lo, side: S.side, skip: S.skip });
+  if (!DUNS.some(d => d.id === S.dungeon)) S.dungeon = DUNS.reduce((a, d) => d.sum.now > a.sum.now ? d : a).id;
+  const best = DUNS.map(d => d.sum.now).sort((a, b) => b - a)[2] || 1;
+  $('#p-dungeons').innerHTML = `<p class="dimtext dhint">Quest-XP pro Run auf Level ${S.lo}. Beim Boosten zählt nur die, Mobs geben dir keine.</p><ol class="duns">${DUNS.map(d => `<li data-id="${d.id}" class="${d.id === S.dungeon ? 'sel' : ''}${d.sum.total ? '' : ' noq'}"><button><small>${range(d.lo, d.hi)}</small><span>${esc(d.name)}</span><b>${d.sum.now ? num(d.sum.now) : '–'}</b><em class="${d.sum.now >= best ? 'top' : ''}">${d.sum.now ? Math.round(d.sum.now / d.sum.max * 100) + '%' : ''}</em></button></li>`).join('')}</ol>`;
+  $('#p-dungeons').querySelectorAll('li').forEach(li => { li.onclick = () => { S.dungeon = +li.dataset.id; keep = null; save(); dungeons(); if (innerWidth <= 900) document.body.classList.remove('list'); }; });
+  dungeon(true);
+}
+function dungeon(fly) {
+  const d = DUNS.find(x => x.id === S.dungeon), s = d.sum, box = $('#detail');
+  const p = n => Math.round(n / s.max * 100) + '%';
+  const PART = [['now', 'nNow', 'Run jetzt', 'Dungeon-Quests, die du sofort annehmen kannst'], ['pre', 'nPre', 'Quests davor', 'Draußen. Nötig für weitere Quests im Dungeon, oder sie schicken dich hin'], ['more', 'nMore', 'Dadurch frei', 'Dungeon-Quests, die es erst nach einer anderen Quest gibt'], ['after', 'nAfter', 'Folgequests', 'Draußen, nach dem Abgeben der Dungeon-Quests']];
+  const line = q => { const child = ['pre', 'lead', 'next'].includes(q.kind);
+    const tag = q.others ? `<u class="o" title="Braucht auch: ${esc(q.others.join(', '))}">${q.kind === 'run' ? 'mehrere Dungeons' : 'anderer Dungeon'}</u>` : q.again ? '<u class="o" title="Die Quest davor gibst du draußen ab">2. Run</u>' : q.share ? '<u title="Kann geteilt werden">share</u>' : '';
+    return `<li data-id="${q.id}" class="${child ? 'child' : ''} ${q.state === 'low' ? 'islow' : ''} ${q.skip ? 'skip' : ''}"><i class="xx" role="button" tabindex="0" title="${q.skip ? 'Doch machen: zählt wieder mit' : 'Mache ich nicht: durchstreichen und aus der Summe nehmen'}">${q.skip ? '↺' : '✕'}</i><button>${sign(q.state)}<span>${child ? `<small>${{ pre: 'erst', lead: 'schickt dich hin', next: 'danach' }[q.kind]}</small> ` : ''}${esc(q.name)} <small>${q.state === 'low' ? `ab ${q.req}` : q.level}</small></span>${tag}<b>${q.est ? '~' : ''}${num(q.xp)}</b><em>${p(q.xp)}</em></button><div class="qi"></div></li>`; };
+  const group = (t, l) => l.length ? `<h3>${t}</h3><ul class="dq">${l.map(line).join('')}</ul>` : '';
+  let sect = 'run'; const g = { run: [], low: [], near: [], skip: [] };
+  for (const q of d.quests) { if (q.kind === 'near') sect = 'near'; else if (q.kind === 'run') sect = q.skip ? 'skip' : q.state === 'low' ? 'low' : 'run'; g[sect].push(q); }
+  box.innerHTML = `<h2>${esc(d.name)}</h2><p class="dimtext">Mobs ${range(d.lo, d.hi)}${d.zone ? ` · Eingang in ${esc(d.zone)} ${d.x.toFixed(1)}, ${d.y.toFixed(1)}` : ''}</p>
+    <div class="dsum"><b>${s.est ? '~' : ''}${num(s.total)} XP</b><span>${p(s.total)} von Level ${S.lo}</span></div>
+    <div class="dbar">${PART.map(x => `<i class="${x[0]}" style="width:${Math.min(100, s[x[0]] / s.max * 100)}%"></i>`).join('')}</div>
+    <table class="dparts">${PART.map(x => `<tr title="${x[3]}"><td><i class="${x[0]}"></i>${x[2]}</td><td><small>${s[x[1]]} Quest${s[x[1]] === 1 ? '' : 's'}</small></td><td>${s[x[1]] ? num(s[x[0]]) + ' XP' : '–'}</td><td>${s[x[1]] ? p(s[x[0]]) : ''}</td></tr>`).join('')}</table>
+    ${group('Dungeon-Quests', g.run)}${group('Erst ab höherem Level', g.low)}${group('Rund um den Dungeon, ohne Run <small>nicht in der Summe</small>', g.near)}
+    ${group('Durchgestrichen <small>nicht in der Summe</small>', g.skip)}
+    <p class="dimtext">${sign('open')} kannst du annehmen ${sign('later')} erst eine andere Quest ${sign('low')} Level zu niedrig. Nur Quests, mit denen Spieler in WoW Forever gesehen wurden. ~ heißt: XP geschätzt. Ab 6 Level über der Quest gibt sie weniger, das ist schon abgezogen. Deine erledigten Quests kennt nur das Addon.</p>`;
+  box.hidden = false; box.scrollTop = 0;
+  const show = (q, pan) => {
+    dunLayer.clearLayers();
+    const mark = (pl, cls, html, text, size, z) => { if (!pl?.map || !zone(pl.map)) return null; const ll = at(pl.map, pl.x, pl.y); const m = L.marker(ll, { zIndexOffset: z, icon: L.divIcon({ className: `dm ${cls}`, html, iconSize: [size, size] }) }).addTo(dunLayer); if (text) m.bindTooltip(text, { permanent: true, direction: 'top', offset: [0, -size / 2], className: 'tip' }); return ll; };
+    const door = mark(d, 'door', '', q ? '' : esc(d.name), 18, 100), to = [];
+    for (const o of d.quests) if (o !== q) mark(o.from, `qs ${o.state}`, '!', '', 18, 200);
+    if (q) {
+      if (q.to?.map && (q.to.name !== q.from?.name)) to.push(mark(q.to, 'qs done', '?', `Abgeben: ${esc(q.to.name)}`, 28, 900));
+      to.push(mark(q.from, `qs big ${q.state}`, '!', `${esc(q.from?.name)}`, 34, 1000));
+    }
+    const l = to.filter(Boolean); if (!l.length && door) l.push(door);
+    if (pan && l.length) map.flyToBounds(L.latLngBounds(l), { duration: 0.5, maxZoom: l.length > 1 ? 4.5 : 4, paddingTopLeft: [60, 60], paddingBottomRight: [innerWidth > 900 ? 460 : 60, 60] });
+  };
+  const text = q => `<p>${esc(q.text || `Sprich mit ${q.to?.name || 'dem Nächsten'}.`)}</p><small>Von: ${q.item ? `startet mit Item ${esc(q.item)}` : where(q.from)}<br>Abgeben: ${where(q.to)}<br>Level ${q.level}, ab ${q.req} · ${q.share === true ? 'kann geteilt werden' : q.share === false ? 'kann nicht geteilt werden' : 'Teilen nicht bekannt'}${q.first ? `<br>Erst: ${esc(q.first)}` : ''}${q.others ? `<br>Braucht auch: ${esc(q.others.join(', '))}` : ''}</small> <a href="${WH}quest=${q.id}" target="_blank" rel="noopener">Wowhead</a>`;
+  let t;
+  box.querySelectorAll('.dq li').forEach(li => {
+    const q = d.quests.find(x => x.id === +li.dataset.id);
+    const openIt = () => { box.querySelectorAll('.dq li.on').forEach(x => { x.classList.remove('on'); x.querySelector('.qi').innerHTML = ''; }); li.classList.add('on'); li.querySelector('.qi').innerHTML = text(q); };
+    li.querySelector('button').onclick = () => { const same = keep === q.id; keep = same ? null : q.id; if (same) { li.classList.remove('on'); li.querySelector('.qi').innerHTML = ''; show(null, true); } else { openIt(); show(q, true); } };
+    const x = li.querySelector('.xx');
+    x.onclick = () => { clearTimeout(t); if (q.skip) S.skip = S.skip.filter(i => i !== q.id && !(q.why || []).includes(i)); else S.skip.push(q.id); const top = box.scrollTop; save(); dungeons(); box.scrollTop = top; };
+    x.onkeydown = e => { if (e.key === 'Enter') x.onclick(); };
+    li.querySelector('button').title = q.text || '';
+    li.onmouseenter = () => { clearTimeout(t); t = setTimeout(() => show(q, true), 180); };
+    li.onmouseleave = () => { clearTimeout(t); t = setTimeout(() => show(d.quests.find(x => x.id === keep), true), 250); };
+    if (keep === q.id) openIt();
+  });
+  show(d.quests.find(x => x.id === keep), fly);
+}
+
 // ------------------------------------------------------------------ consumables, enchants
 let PREP;
 const prepArgs = () => ({ ...S.prep, role: S.prep.role || ROLE[S.class], level: S.lo });
@@ -458,13 +518,15 @@ function tab(t) {
   document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
   const page = t === 'consumables' || t === 'enchants';
   $('#page').hidden = !page;
-  $('#p-spots').hidden = t === 'route'; $('#p-route').hidden = t !== 'route';
+  $('#p-spots').hidden = t === 'route' || t === 'dungeons'; $('#p-route').hidden = t !== 'route'; $('#p-dungeons').hidden = t !== 'dungeons';
+  document.body.classList.toggle('dun', t === 'dungeons');
+  if (t === 'dungeons') { selected = null; areaLayer.clearLayers(); link(); } else if (dunLayer) { dunLayer.clearLayers(); if (!selected) $('#detail').hidden = true; }
   document.body.classList.toggle('paged', page);
-  document.body.classList.toggle('list', t === 'route' && innerWidth <= 900);
+  document.body.classList.toggle('list', (t === 'route' || t === 'dungeons') && innerWidth <= 900);
   routeLayer.clearLayers();
   if (!page) { drawPins($('#q').value.trim() !== ''); map.invalidateSize(); }
   if (innerWidth <= 900 && t !== 'spots' && selected) select(null);
-  if (page) prepPage(t); else if (t === 'route') route();
+  if (page) prepPage(t); else if (t === 'route') route(); else if (t === 'dungeons') dungeons();
 }
 function form() {
   $('#lo').value = S.lo; $('#hi').value = S.hi;
@@ -483,7 +545,7 @@ function form() {
 function all() {
   save(); setup(); form(); SPOTS.forEach(s => { delete s.gold; }); compute(); refresh(); link();
   if (selected) { detail(BY[selected], POINTS.get(selected)?.lv ?? S.lo); drawArea(BY[selected], false); }
-  if (TAB === 'route') route(); else if (TAB !== 'spots') prepPage(TAB);
+  if (TAB === 'route') route(); else if (TAB === 'dungeons') dungeons(); else if (TAB !== 'spots') prepPage(TAB);
 }
 function wire() {
   $('#class').innerHTML = Object.entries(CLASSES).map(([v, n]) => `<option value="${v}">${n}</option>`).join('');

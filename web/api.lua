@@ -265,6 +265,31 @@ function A.choices(o)
 end
 
 -------------------------------------------------------------------------------
+-- Dungeons: the quests of every dungeon for a fresh character of this level
+-------------------------------------------------------------------------------
+function A.dungeons(o)
+    local D = ns.Dungeons
+    local who, out = { level = o.level, side = o.side, plan = false, fresh = true, skip = {} }, {}
+    for _, id in ipairs(o.skip or {}) do who.skip[id] = true end
+    for i, e in ipairs(D.List(who)) do
+        local d, s, quests = e.d, e.sum, {}
+        for k, x in ipairs(e.list) do
+            local q, others = x.q, {}
+            for _, id in ipairs(q.run or {}) do for _, z in ipairs(ns.DUNGEONS) do if z.id == id and id ~= d.id then others[#others + 1] = z.n end end end
+            local function Place(name, m, px, py, inside)
+                return name and { name = name, map = m, zone = m and ns.ZoneName(m) or nil, x = px, y = py, inside = inside and true or nil } or nil
+            end
+            quests[k] = { id = x.id, name = q.n, level = q.l, req = q.r, xp = x.xp, est = x.est and true or nil, kind = x.kind, state = x.state, text = q.t,
+                from = Place(q.g, q.m, q.x, q.y, q.d), to = Place(q.e, q.em, q.ex_, q.ey, q.ed), item = q.i,
+                first = x.first and ns.DQUESTS[x.first] and ns.DQUESTS[x.first].n or nil, share = D.Shareable(x.id, who),
+                again = x.again and true or nil, skip = x.skip and true or nil, why = x.why, same = x.same and true or nil, others = #others > 0 and others or nil }
+        end
+        out[i] = { id = d.id, name = d.n, lo = d.lo, hi = d.hi, map = d.m, zone = d.m and ns.ZoneName(d.m) or nil, x = d.x, y = d.y, quests = quests, sum = s }
+    end
+    return out
+end
+
+-------------------------------------------------------------------------------
 -- Consumables and enchants
 -------------------------------------------------------------------------------
 function A.prepinfo()

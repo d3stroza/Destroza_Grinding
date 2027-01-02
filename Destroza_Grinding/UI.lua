@@ -4,7 +4,7 @@ local W = ns.W
 
 local WIN_W, WIN_H = 1300, 740
 local PAGE_W = 940               -- Route, Options and Profiles are narrower and stand in the middle
-local TABS = { { "spots", "Spots" }, { "route", "Route" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
+local TABS = { { "spots", "Spots" }, { "dungeons", "Dungeons" }, { "route", "Route" }, { "consumables", "Consumables" }, { "enchants", "Enchants" }, { "options", "Options" }, { "profiles", "Profiles" } }
 
 local frame
 local pages, tabs = {}, {}
@@ -234,7 +234,7 @@ local function Build()
 
     for _, t in ipairs(TABS) do
         local p = CreateFrame("Frame", nil, frame)
-        if t[1] == "spots" or t[1] == "consumables" or t[1] == "enchants" then
+        if t[1] == "spots" or t[1] == "dungeons" or t[1] == "consumables" or t[1] == "enchants" then
             p:SetPoint("TOPLEFT", 0, -38)
             p:SetPoint("BOTTOMRIGHT")
         else
@@ -246,6 +246,7 @@ local function Build()
         pages[t[1]] = p
     end
     ns.SpotsUI.Build(pages.spots, WIN_W, WIN_H - 38)
+    ns.DungeonsUI.Build(pages.dungeons, WIN_W, WIN_H - 38)
     ns.RouteUI.Build(pages.route)
     ns.PrepUI.BuildConsumables(pages.consumables)
     ns.PrepUI.BuildEnchants(pages.enchants)

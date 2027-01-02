@@ -49,10 +49,11 @@ end
 
 -- true when the game took the waypoint
 function ns.SetWaypoint(spot)
+    local map = spot.map or spot.m      -- a quest has m
     if not (C_Map.SetUserWaypoint and UiMapPoint) then return false end
-    if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(spot.map) then return false end
+    if C_Map.CanSetUserWaypointOnMap and not C_Map.CanSetUserWaypointOnMap(map) then return false end
     local ok = pcall(function()
-        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(spot.map, spot.x / 100, spot.y / 100))
+        C_Map.SetUserWaypoint(UiMapPoint.CreateFromCoordinates(map, spot.x / 100, spot.y / 100))
     end)
     if ok and C_SuperTrack and C_SuperTrack.SetSuperTrackedUserWaypoint then
         C_SuperTrack.SetSuperTrackedUserWaypoint(true)
