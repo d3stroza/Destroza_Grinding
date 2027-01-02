@@ -10,6 +10,8 @@ import collections, math, re, sys
 
 W, addon = sys.argv[1], sys.argv[2]
 NEAR, FAMILY, LEVELS, RADIUS = 170, 250, 2.0, 60
+# caves with other mobs on top of them: you can not pull both together
+ALONE = {"1425-575-428"}        # Skulk Rock
 
 seen = collections.defaultdict(lambda: collections.defaultdict(set))
 raw = [l.split("\t") for l in open(W + "/spawns.tsv")]
@@ -50,6 +52,8 @@ def counted(group):
 
 
 def together(a, b):
+    if a["id"] in ALONE or b["id"] in ALONE:
+        return False
     if "px" not in a or "px" not in b or a["map"] != b["map"] or ("group" in a["tags"]) != ("group" in b["tags"]):
         return False
     if a["side"] != b["side"] and ("B" not in (a["side"], b["side"]) or one_sided(a) or one_sided(b)):

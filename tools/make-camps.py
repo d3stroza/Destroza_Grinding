@@ -272,11 +272,13 @@ GUARD = re.compile(r"Guard|Sentry|Sentinel|Watcher$|Bluffwatcher|Deathguard|Defe
 
 
 # mobs the data has, but nobody finds in the game
+# mobs inside a cave that is a spot of its own: not part of the camps on top of it
+CAVED = {2655, 2656}   # Skulk Rock, The Hinterlands
 MISSING = {768}      # Shadow Panther, Swamp of Sorrows: not a single one there (January 2027)
 
 
 def farmable(i):
-    if i in MISSING:
+    if i in MISSING or i in CAVED:
         return False
     if i not in N or i not in SEEN or N[i][4] == "AH" or N[i][3] or N[i][1] < 5:
         return False

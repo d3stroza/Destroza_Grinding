@@ -32,7 +32,7 @@ for line in open(W + "/fields.tsv"):
     if len(at) >= (1 if "list" in sys.argv else LEAST):
         kinds = collections.Counter(n for v in at.values() for n in v)
         # silver, gold and truesilver only replace a normal vein now and then: last
-        order = sorted((n for n, k in kinds.items() if k >= 2 or len(kinds) == 1), key=lambda n: (bool(re.match("Silver|Gold|True", n)), -kinds[n]))
+        order = sorted((n for n, k in kinds.items() if k >= 2 or len(kinds) == 1), key=lambda n: (bool(re.match("Silver|Gold|True", n)), -kinds[n], n))
         names = list(dict.fromkeys(re.sub("^(Small|Rich|Heavy) | (Mineral )?(Vein|Deposit)$", "", n) for n in order))[:3]
         rows.append((len(at), f[0], f[15], names or [kinds.most_common(1)[0][0].split()[0]], shape.area))
 if "list" in sys.argv:

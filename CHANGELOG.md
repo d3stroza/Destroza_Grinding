@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.43.2
+- Skulk Rock in the Hinterlands is only the cave with its oozes now. The Savage Owlbeasts on top of it are a spot of their own: you can not pull both together.
+
 ## v1.43.1
 - Dungeons: a name in the list is white only when your level is enough for all its quests. Grey = some need a higher level, barely visible = nothing for you right now. The tooltip says from which level on you can take them all.
 
