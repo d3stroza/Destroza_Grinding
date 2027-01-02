@@ -81,7 +81,7 @@ local function Reasons(s, p)
         local f = p.fight
         Line("Kills per hour", ("%d"):format(p.kills + 0.5))
         Line(p.aoe and "your pace at AoE spots" or "your pace", ("%d"):format(p.pace + 0.5), true)
-        if p.clear < 0.995 then Line("slower against mobs above your level", Percent(p.clear), true)
+        if p.clear < 0.995 then Line(p.above + p.high > 0.005 and ("slower and more breaks: %d%% of the mobs are 2+ levels above you"):format((p.above + p.high) * 100 + 0.5) or "slower against mobs above your level", Percent(p.clear), true)
         elseif p.clear > 1.005 then Line("faster against mobs below your level", Percent(p.clear), true) end
         if f.rangedF then
             if f.melee then Line("full melee", Percent(f.rangedF), true)
@@ -91,6 +91,7 @@ local function Reasons(s, p)
             if f.healF < 0.995 then Line("mobs that heal", Percent(f.healF), true) end
             if math.abs(f.toughF - 1) >= 0.005 then Line(f.toughF > 1 and "little health and armor" or "much health and armor", Percent(f.toughF), true) end
             if f.callF > 1.005 then Line("mobs call others for help", Percent(f.callF), true) end
+            if f.caveF > 1.005 then Line("cave: easy to pull together", Percent(f.caveF), true) end
             if f.way and math.abs(f.wayF - 1) >= 0.005 then Line((f.wayF > 1 and "dense: %d yards to the next mob" or "scattered: %d yards to the next mob"):format(f.way), Percent(f.wayF), true) end
         end
         Line("the camp has at most", p.full and "enough (250+)" or ("%d"):format(p.supply + 0.5), true)
@@ -98,14 +99,6 @@ local function Reasons(s, p)
     end
     Line(p.own and "XP per hour" or "XP per hour (estimate)", ns.Session.FormatXP(p.xph))
     if p.own and p.own.share < 1 then Line("your measurement counts so far", ("%d%%"):format(p.own.share * 100), true) end
-    if p.ease < 0.975 then
-        Line(p.high > 0 and ("Effort: %d%% of the mobs are 3+ levels above you"):format(p.high * 100 + 0.5)
-            or p.above > 0 and ("Effort: %d%% of the mobs are 2 levels above you"):format(p.above * 100 + 0.5) or "Effort: mobs above your level", Percent(p.ease))
-    end
-    if p.cave > 1.005 then Line("Cave", Percent(p.cave)) end
-    if math.abs(p.bonus / p.cave - 1) >= 0.005 then
-        Line("Own spot", Percent(p.bonus / p.cave))
-    end
     if p.quests > 0 then Line(("%d open quest%s here"):format(p.quests, p.quests == 1 and "" or "s"), "not counted") end
     return out
 end
@@ -121,7 +114,7 @@ local function PointsTip(owner, e, s)
         return
     end
     tt:AddLine(("%s - %d points"):format(s.name, e.points), 1, 1, 1)
-    tt:AddLine("Compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
+    tt:AddLine("The XP per hour compared with the best spot in this list (100).", 0.7, 0.7, 0.7)
     local _, fit, hex = ns.Engine.Fit(s, viewLevel or ns.Level())
     tt:AddLine("|cff" .. hex .. fit .. "|r")
     tt:AddLine(" ")
@@ -358,7 +351,7 @@ local function BuildList(page, height)
             selected = nil
             ns.Refresh()
         end)
-    W.Tip(L.sort, "Sort the list", "Best: XP for your level (points).\nGold: estimated gold an hour from the mobs' loot, among spots that still give decent XP.\nNearest: distance to you.\nFavorites: only the spots you marked with the star, also those for other levels.")
+    W.Tip(L.sort, "Sort the list", "Best: most XP per hour at your level (points).\nGold: estimated gold an hour from the mobs' loot, among spots that still give decent XP.\nNearest: distance to you.\nFavorites: only the spots you marked with the star, also those for other levels.")
 
     local holder = CreateFrame("Frame", nil, side)
     holder:SetPoint("BOTTOMLEFT", 10, 10)

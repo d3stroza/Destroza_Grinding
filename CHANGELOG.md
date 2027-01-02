@@ -1,5 +1,10 @@
 # Patch notes – Destroza Grinding
 
+## v1.42.1
+- The points are the XP per hour now, compared with the best spot, and nothing on top. So the spot with the most XP per hour is always first.
+- Caves raise the kills per hour and with them the XP per hour, before they only raised the points. Never more than the camp has. Your own pace is measured with that in mind: fast kills in a cave no longer make every other spot look faster.
+- The breaks against mobs above your level now lower the XP per hour too, not only the points. Your own spots no longer get 25% for being your own.
+
 ## v1.42.0
 - New tab **Dungeons**: is a run worth it when you get boosted? Mobs give you nothing then, so it is all about the quests. Left the dungeons with the quest XP of a run, in the middle the map, right the quests with their XP and how much of your level that is.
 - The sum has four parts: the quests you can take right away, the quests needed before, what they open in the dungeon, and the follow-ups outside. A bar shows where that brings you.

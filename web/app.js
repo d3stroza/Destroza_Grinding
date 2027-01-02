@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '31';
+const V = '32';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -33,7 +33,7 @@ const FILTERS = {
   fav: ['Favoriten', 'Nur deine Favoriten', s => S.favs.includes(s.id)],
 };
 const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
-const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25%'], dense: ['Dense +15%', 'Viele Mobs auf kleinem Raum, kurze Wege: bis +15%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
+const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25% Kills pro Stunde, weil man Mobs dort gut zusammenzieht. Nie mehr, als das Camp hergibt.'], dense: ['Dense +15%', 'Viele Mobs auf kleinem Raum, kurze Wege: bis +15%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
 const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], wide: ['Scattered −15%', 'Mobs weit verstreut, lange Wege: bis −15%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
 const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
@@ -298,21 +298,19 @@ function detail(s, level) {
     if (p.own) calc += line(`Von dir gemessen (${dur(p.own.time)})`, `${Math.round(p.own.kills)} Kills/h`);
     if (!p.own || p.own.share < 1) {
       calc += line('Kills pro Stunde', Math.round(p.kills)) + line(p.aoe ? 'dein Tempo an AoE-Spots' : 'dein Tempo', Math.round(p.pace), 1);
-      if (p.clear < 0.995) calc += line('langsamer, weil Mobs über dir sind', pct(p.clear), 1);
+      if (p.clear < 0.995) calc += line(p.above + p.high > 0.005 ? `langsamer und mehr Pausen: ${Math.round((p.above + p.high) * 100)}% der Mobs sind 2+ Level über dir` : 'langsamer, weil Mobs über dir sind', pct(p.clear), 1);
       if (p.clear > 1.005) calc += line('schneller, weil Mobs unter dir sind', pct(p.clear), 1);
       if (Math.abs(p.rangedF - 1) >= 0.005) calc += line(p.melee ? 'full melee' : `${p.rangedF > 1 ? 'fast nur Melee, Ranged' : 'Ranged Mobs'} (${Math.round(p.ranged * 100)}%)`, pct(p.rangedF), 1);
       if (p.healF < 0.995) calc += line('Mobs mit Heals', pct(p.healF), 1);
       if (Math.abs(p.toughF - 1) >= 0.005) calc += line(p.toughF > 1 ? 'wenig Health und Armor' : 'viel Health und Armor', pct(p.toughF), 1);
       if (p.callF > 1.005) calc += line('Mobs rufen Hilfe', pct(p.callF), 1);
+      if (p.cave > 1.005) calc += line('Cave: Mobs lassen sich gut zusammenziehen', pct(p.cave), 1);
       if (p.way && Math.abs(p.wayF - 1) >= 0.005) calc += line(`${p.wayF > 1 ? 'dicht' : 'verstreut'}: ${p.way} yd bis zum nächsten Mob`, pct(p.wayF), 1);
       calc += line('so viele gibt das Camp höchstens her', p.full ? '250+' : Math.round(p.supply), 1);
       if (p.layered >= 1) calc += line('davon durch Layer-Wechsel', `+${Math.round(p.layered)}`, 1);
     }
     calc += line(p.own ? 'XP pro Stunde' : 'XP pro Stunde (geschätzt)', num(p.xph));
     if (p.own?.share < 1) calc += line('deine Messung zählt bisher zu', `${Math.round(p.own.share * 100)}%`, 1);
-    if (p.ease < 0.975) calc += line(p.high > 0 ? `Anstrengung: ${Math.round(p.high * 100)}% der Mobs sind 3+ Level über dir` : p.above > 0 ? `Anstrengung: ${Math.round(p.above * 100)}% der Mobs sind 2 Level über dir` : 'Anstrengung durch höhere Mobs', pct(p.ease), 1);
-    if (p.cave > 1.005) calc += line('Cave', pct(p.cave), 1);
-    if (Math.abs(p.bonus / p.cave - 1) >= 0.005) calc += line('eigener Spot', pct(p.bonus / p.cave), 1);
   }
   const bad = r.kinds.map(x => `<li><img src="${icon(KIND[x.kind][1], 'small')}" alt=""><div><b>${KIND[x.kind][0]}</b> <em>${Math.max(1, Math.round(x.share * 100))}% der Mobs</em><small>${esc(x.text)}</small></div></li>`).join('')
     + [r.minor && ['Für deine Klasse kaum wichtig', r.minor], r.root && ['Hier harmlos, alle sind melee', r.root]].filter(Boolean).map(x => `<li class="dim"><div><b>${x[0]}</b><small>${esc(x[1])}</small></div></li>`).join('');
@@ -328,7 +326,7 @@ function detail(s, level) {
     ${bad ? `<h3>Wie sie kämpfen</h3><ul class="kinds">${bad}</ul>` : ''}
     ${r.gold ? `<h3>Loot <small>bei ${Math.round(r.gold.kills)} Kills/h, AH-Preise vom 30.12.2026</small></h3><table class="loot">${r.gold.top.map(x => `<tr><td>${item(x.id, x.name)}</td><td>${x.rate >= 0.1 ? Math.round(x.rate * 100) : num(x.rate * 100, 1)}%</td><td>${gold(x.each)}<small>${x.auction ? 'AH' : 'Vendor'}</small></td></tr>`).join('')}</table>` : ''}
     ${r.quests.length ? `<h3>Quests zu diesen Mobs <small>${r.quests.length}</small></h3><ul class="quests">${r.quests.map(q => `<li><i class="qm${q.first ? ' later' : ''}" title="${q.first ? 'Erst eine andere Quest nötig' : 'Kann angenommen werden'}">!</i><a href="${WH}quest=${q.id}" target="_blank" rel="noopener">${esc(q.name)}</a> <em>Level ${q.level}${q.elite ? ' Elite' : ''}</em><small>${q.giver ? `${esc(q.giver)}${q.zone ? `, ${esc(q.zone)}${q.x ? ` ${q.x.toFixed(1)}, ${q.y.toFixed(1)}` : ''}` : ''}` : ''}${q.xp ? ` · ${num(q.xp)} XP` : ''}${q.first ? ` · erst: ${esc(q.first)}` : ''}</small></li>`).join('')}</ul>` : ''}
-    ${calc ? `<details class="calc"><summary>So entstehen die Punkte (Level ${level})</summary><table>${calc}</table><p class="dimtext">Der beste Spot auf diesem Level hat 100 Punkte.</p></details>` : ''}
+    ${calc ? `<details class="calc"><summary>So entstehen die Punkte (Level ${level})</summary><table>${calc}</table><p class="dimtext">Die Punkte sind die XP pro Stunde im Vergleich: Der beste Spot auf diesem Level hat 100.</p></details>` : ''}
     ${r.flight ? `<p class="dimtext">Nächster Flight master: ${esc(r.flight.name)} ${r.flight.x}, ${r.flight.y}${r.flight.yards ? ` (${num(r.flight.yards)} yd)` : ''}</p>` : ''}`;
   d.hidden = false; d.scrollTop = 0;
   d.querySelector('.x').onclick = () => select(null);

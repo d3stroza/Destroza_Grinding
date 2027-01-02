@@ -70,9 +70,8 @@ E.GreyDiff = GreyDiff
 -- misses, parries and glancing blows, and more breaks (measured at the same
 -- spot: 26% more kills one level and a bit later). Lower mobs die faster: FASTER for every
 -- level below you, up to LOWEST levels (measured: 6 to 19% a level).
--- EASE: what a mob is worth for the points because of the effort: they hit
--- harder, you sit down more often. The XP an hour can still be good there, so
--- this changes only the points. 3 levels above is never a good idea.
+-- EASE: the effort on top of that: they hit harder, you sit down more often,
+-- so fewer kills an hour again. 3 levels above is never a good idea.
 local CLEAR = { [0] = 1, 0.91, 0.78, 0.63, 0.49, 0.38 }
 local EASE = { [0] = 1, 0.97, 0.85, 0.55, 0.3, 0.15 }
 local FASTER, LOWEST = 0.08, 3
@@ -127,7 +126,7 @@ local function Look(spot, level)
         ease = ease + part * At(EASE, d)
         if d >= HIGH then high = high + part elseif d >= HIGH - 1 then above = above + part end
     end
-    return high > 0.5 and 0 or xp, 1 / time, ease, high, above
+    return high > 0.5 and 0 or xp, ease / time, ease, high, above
 end
 E.Look = Look
 
@@ -179,7 +178,7 @@ end
 E.BONUS = {
     { "Melee +25%", "melee", "Nobody attacks from range: 25% more kills an hour. With a few ranged attackers it fades out.", true },
     { "Calls +25%", "calls", "Mobs that call others for help: up to 25% more kills an hour.", true },
-    { "Cave +25%", "cave", "Caves, mines and dens: 25% more.", true },
+    { "Cave +25%", "cave", "Caves, mines and dens: 25% more kills an hour, because the mobs are easy to pull together. Never more than the camp has.", true },
     { "Dense +15%", "dense", "Many mobs in a small place: up to 15% more kills an hour, because the way to the next one is short.", true },
     { "Squishy +25%", "squishy", "Mobs with little health and armor: up to 25% more kills an hour.", true },
     { "Ranged -50%", "ranged", "Ranged attackers: fewer kills an hour, half their part of the camp. 50% ranged mobs mean 25% less, only ranged ones 50%.", false },
@@ -201,7 +200,7 @@ end
 
 -- How the mobs fight: full melee and calls for help are faster, casters and
 -- heals slower, squishy mobs faster than tanky ones (Traits.lua)
-local function Fight(spot)
+local function Fight(spot, level)
     local t = ns.Traits.Fight(spot)
     local f = { melee = t.melee, ranged = t.ranged,
         rangedF = (E.Counts("melee") and t.meleeF or 1) * (E.Counts("ranged") and t.shootF or 1),
@@ -209,7 +208,10 @@ local function Fight(spot)
         callF = E.Counts("calls") and t.callF or 1,
         toughF = E.Counts(t.toughF > 1 and "squishy" or "tough") and t.toughF or 1 }
     f.wayF, f.way = Way(spot)
-    f.factor = f.rangedF * f.healF * f.callF * f.toughF * f.wayF
+    -- a cave: short ways between many mobs, corners to pull casters around. It
+    -- does not help a camp you have outgrown.
+    f.caveF = E.Counts("cave") and E.IsCave(spot) and spot.avg >= level - 5 and CAVE_BONUS or 1
+    f.factor = f.rangedF * f.healF * f.callF * f.toughF * f.wayF * f.caveF
     return f
 end
 
@@ -257,8 +259,9 @@ function E.Pace()
         local counts, share = ns.Session.Measured(id)
         local spot = counts and E.Find(id)
         if spot then
-            local t, factor = sum[spot.tags.aoe == true], Fight(spot).factor
+            local t = sum[spot.tags.aoe == true]
             for _, m in ipairs(ns.Session.Parts(st)) do
+                local factor = Fight(spot, m.level).factor
                 -- what you did many levels ago says less about you today. So do
                 -- camps full of casters.
                 local w = math.min(1, factor) * m.time * share * math.exp(-math.abs(level - m.level) / 5)
@@ -301,15 +304,9 @@ function E.Score(spot, level, opt)
     local xp, clear, ease, high, above = Look(spot, level)
     if xp <= 0 or high > FEW and not ns.db.filters.high and not spot.custom then return 0 end
     local pace = opt and opt.pace or E.Pace()
-    local fight, speed = Fight(spot), t.aoe and pace.fast or pace.slow
+    local fight, speed = Fight(spot, level), t.aoe and pace.fast or pace.slow
     local kills, supply, layered = Kills(spot, speed * fight.factor, clear)
     local perHour = xp * pace.xp * kills
-
-    -- a cave: short ways between many mobs, corners to pull casters around
-    local cave = E.Counts("cave") and E.IsCave(spot) and CAVE_BONUS or 1
-    local bonus = (spot.custom and 1.25 or 1) * cave
-    -- a cave does not help a camp you have outgrown
-    if bonus > 1 and spot.avg < level - 5 then bonus, cave = 1, 1 end
 
     -- your own value beats all of that, more and more up to an hour
     local own
@@ -329,15 +326,14 @@ function E.Score(spot, level, opt)
             own = { share = share, time = st.time, kills = st.kills / st.time * 3600 }
             own.lasting = Lasting(spot, st, own.kills)
             own.xph = sum / time * own.lasting
-            bonus = 1 + (bonus - 1) * (1 - share)
-            cave = 1 + (cave - 1) * (1 - share)
             perHour = share * own.xph + (1 - share) * perHour
         end
     end
     local quests, open = 0, 0
     if not (opt and opt.plain) then quests, open = ns.Quests.Count(spot, level) end
-    return perHour * bonus * ease,
-        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, bonus = bonus, cave = cave, fight = fight, quests = quests, questsOpen = open, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
+    -- the score is the XP an hour, nothing on top: the points only compare it
+    return perHour,
+        { xp = xp * pace.xp, ease = ease, high = high, above = above, kills = kills, fight = fight, quests = quests, questsOpen = open, pace = speed, clear = clear, supply = supply, full = supply >= MOST, layered = layered,
           xph = perHour, own = own, aoe = t.aoe and pace.aoe, paced = pace.measured }
 end
 
