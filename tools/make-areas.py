@@ -79,6 +79,8 @@ def walk(pts):
 
 # whole=true in the lists: a place where you walk through everything, so all its mobs and not only the dense part
 whole = {m[1] for name in ("Data", "VideoSpots", "GoldSpots") for m in re.finditer(r'id="([\w-]+)"[^\n]*\bwhole=true', open("%s/%s.lua" % (addon, name)).read())}
+# area=150: everything within so many yards, for a part of a place that is full of the same mobs
+part_of = {m[1]: int(m[2]) for name in ("Data", "VideoSpots", "GoldSpots") for m in re.finditer(r'id="([\w-]+)"[^\n]*\barea=(\d+)', open("%s/%s.lua" % (addon, name)).read())}
 spawns = {}
 for line in open(W + "/spawns.tsv"):
     i, m, x, y = line.split("\t")
@@ -95,7 +97,7 @@ for line in open(W + "/fields.tsv"):
         continue
     w, h = float(w), float(h)
     pts = sorted({((a - x) / 100 * w, (b - y) / 100 * h) for i in f[13].split(",") for a, b in spawns.get((m, i), ())})
-    core = [p for p in pts if far(p, (0, 0)) < 420] if sid in whole else dense(pts, 0 if sid in parts else n)
+    core = [p for p in pts if far(p, (0, 0)) < part_of.get(sid, 420)] if sid in whole or sid in part_of else dense(pts, 0 if sid in parts else n)
     spots.append((sid, m, x, y, w, h, n, f, pts, core))
 # what each spot is made of, as places on the map
 made = {}
@@ -103,7 +105,7 @@ for sid, m, x, y, w, h, n, f, pts, core in spots:
     for a, b in core:
         made.setdefault((m, round(a / w * 100 + x, 1), round(b / h * 100 + y, 1)), set()).add(sid)
 for sid, m, x, y, w, h, n, f, pts, core in spots:
-    if sid not in whole:
+    if sid not in whole and sid not in part_of:
         own = set(core)
         taken = {(a, b) for a, b in pts if (a, b) not in own and made.get((m, round(a / w * 100 + x, 1), round(b / h * 100 + y, 1)))}
         all_of_it = group(pts, taken)
@@ -114,7 +116,7 @@ for sid, m, x, y, w, h, n, f, pts, core in spots:
         continue
     if len(core) > n > 0:
         counts.append('["%s"]=%d,' % (sid, len(core)))
-    if len(core) >= 5:
+    if len(core) >= 5 and n > 0:        # n = 0: sightings by players, the same mob at many places
         ways.append('["%s"]=%d,' % (sid, round(walk(core))))
     core_ids = f[13].split(",")
     at = {((a - x) / 100 * w, (b - y) / 100 * h): k + 1 for k, i in reversed(list(enumerate(core_ids))) for a, b in spawns.get((m, i), ())}

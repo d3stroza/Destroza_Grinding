@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.41.0
+- Riverglades: the big Twilight spot is two now. **Twilight camp (middle)** has the fewest Raiders, **Twilight Raiders (east)** has most of them. The Raiders' slow and root are listed under "How they fight".
+- Spots known only from sightings by players (Riverglades and a few new camps) no longer get the Dense bonus: the same mob was seen at many places there.
+
 ## v1.40.1
 - The Shadow Panther spots in the Swamp of Sorrows are gone: in the game not a single one was found there. The mob no longer counts for other camps in that zone either.
 
