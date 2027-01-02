@@ -107,7 +107,7 @@ function U.Build(page, width, height)
             Line("Quests needed before", s.pre, s.nPre)
             Line("More in the dungeon after them", s.more, s.nMore)
             Line("Follow-ups outside", s.after, s.nAfter)
-            if s.nLow > 0 then GameTooltip:AddLine(("%d quests from a higher level on"):format(s.nLow), 0.6, 0.6, 0.6) end
+            if s.nLow > 0 then GameTooltip:AddLine(("%d quests need a higher level, all from level %d on"):format(s.nLow, s.from), 0.6, 0.6, 0.6) end
             if s.nDone > 0 then GameTooltip:AddLine(("%d quests done"):format(s.nDone), 0.6, 0.6, 0.6) end
             GameTooltip:Show()
         end)
@@ -580,10 +580,10 @@ function U.Build(page, width, height)
             local b = Button(i)
             b.e = e
             local s = e.sum
-            local any = s.total > 0
             b.lv:SetText(Lv(e.d))
             b.name:SetText(e.d.n)
-            b.name:SetAlpha(any and 1 or 0.4)
+            b.name:SetAlpha(s.ready == "all" and 1 or s.ready == "some" and 0.5 or 0.2)
+            b.lv:SetAlpha(s.ready == "none" and 0.2 or 0.5)
             b.xp:SetText(s.now > 0 and K(s.now) or GREY .. "-|r")
             b.pct:SetText(s.now > 0 and ((best[3] or 0) <= s.now and GREEN or "|cffdddddd") .. Pct(s.now, s.max) .. "|r" or "")
             b:Show()

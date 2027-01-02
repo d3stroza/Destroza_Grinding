@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '34';
+const V = '35';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -391,7 +391,7 @@ function dungeons() {
   DUNS = call('dungeons', { level: S.lo, side: S.side, skip: S.skip, keep: S.unskip });
   if (!DUNS.some(d => d.id === S.dungeon)) S.dungeon = DUNS.reduce((a, d) => d.sum.now > a.sum.now ? d : a).id;
   const best = DUNS.map(d => d.sum.now).sort((a, b) => b - a)[2] || 1;
-  $('#p-dungeons').innerHTML = `<p class="dimtext dhint">Quest-XP pro Run auf Level ${S.lo}. Beim Boosten zählt nur die, Mobs geben dir keine.</p><ol class="duns">${DUNS.map(d => `<li data-id="${d.id}" class="${d.id === S.dungeon ? 'sel' : ''}${d.sum.total ? '' : ' noq'}"><button><small>${range(d.lo, d.hi)}</small><span>${esc(d.name)}</span><b>${d.sum.now ? num(d.sum.now) : '–'}</b><em class="${d.sum.now >= best ? 'top' : ''}">${d.sum.now ? Math.round(d.sum.now / d.sum.max * 100) + '%' : ''}</em></button></li>`).join('')}</ol>`;
+  $('#p-dungeons').innerHTML = `<p class="dimtext dhint">Quest-XP pro Run auf Level ${S.lo}. Beim Boosten zählt nur die, Mobs geben dir keine.</p><ol class="duns">${DUNS.map(d => `<li data-id="${d.id}" class="${d.id === S.dungeon ? 'sel' : ''}${{ all: '', some: ' some', none: ' noq' }[d.sum.ready]}" title="${d.sum.ready === 'all' ? 'Alle Quests gehen auf deinem Level' : d.sum.nLow ? `${d.sum.nLow} Quest${d.sum.nLow === 1 ? '' : 's'} noch zu hoch, alle ab Level ${d.sum.from}` : 'Keine Quests für dich'}"><button><small>${range(d.lo, d.hi)}</small><span>${esc(d.name)}</span><b>${d.sum.now ? num(d.sum.now) : '–'}</b><em class="${d.sum.now >= best ? 'top' : ''}">${d.sum.now ? Math.round(d.sum.now / d.sum.max * 100) + '%' : ''}</em></button></li>`).join('')}</ol>`;
   $('#p-dungeons').querySelectorAll('li').forEach(li => { li.onclick = () => { S.dungeon = +li.dataset.id; keep = null; save(); dungeons(); if (innerWidth <= 900) document.body.classList.remove('list'); }; });
   dungeon(true);
 }

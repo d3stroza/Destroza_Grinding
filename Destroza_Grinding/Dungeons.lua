@@ -197,7 +197,7 @@ end
 -- follow-ups, total = all of it, near = extra
 function D.Quests(d, who)
     if ns.LoadDungeons then ns.LoadDungeons() end
-    local list, sum = {}, { now = 0, pre = 0, more = 0, after = 0, near = 0, nNow = 0, nPre = 0, nMore = 0, nAfter = 0, nNear = 0, nLow = 0, nSkip = 0, nDone = 0, est = false }
+    local list, sum = {}, { now = 0, pre = 0, more = 0, after = 0, near = 0, nNow = 0, nPre = 0, nMore = 0, nAfter = 0, nNear = 0, nLow = 0, nSkip = 0, nDone = 0, from = 0, est = false }
     local shown, twin, runs = {}, {}, {}
     local function Entry(id, kind, parent)
         local state, first = D.State(id, who)
@@ -254,6 +254,11 @@ function D.Quests(d, who)
         list[#list + 1] = e
         local off = Uncounted(e.q) or e.also and e.state ~= "ready"
         e.off = off
+        -- the level from which on all of them can be had
+        if not e.skip then
+            sum.from = math.max(sum.from, e.q.r)
+            for _, p in ipairs(e.pre) do sum.from = math.max(sum.from, ns.DQUESTS[p].r) end
+        end
         if e.skip then sum.nSkip = sum.nSkip + 1
         elseif e.state == "low" or e.low then sum.nLow = sum.nLow + 1
         elseif off then
@@ -312,6 +317,8 @@ function D.Quests(d, who)
             for _, id in ipairs(e.why or { e.id }) do e.hint = e.hint and select(2, D.Skipped(id, who)) or false end
         end
     end
+    -- all = none is missing for your level, some = a few are, none = nothing for you now
+    sum.ready = sum.nNow + sum.nMore == 0 and "none" or sum.nLow > 0 and "some" or "all"
     sum.total = sum.now + sum.pre + sum.more + sum.after
     sum.max = D.Bar(who)
     return list, sum

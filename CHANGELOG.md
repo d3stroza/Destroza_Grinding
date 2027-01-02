@@ -1,5 +1,8 @@
 # Patch notes – Destroza Grinding
 
+## v1.43.1
+- Dungeons: a name in the list is white only when your level is enough for all its quests. Grey = some need a higher level, barely visible = nothing for you right now. The tooltip says from which level on you can take them all.
+
 ## v1.43.0
 - Dungeons: quests that are usually not worth the way can start crossed out, marked "suggested". One click takes one back, and what you crossed out or took back yourself always wins. Quests in your log are never crossed out by a suggestion. The list is still empty, it is made from quests crossed out by hand.
 
