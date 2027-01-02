@@ -50,7 +50,7 @@ Extract the ZIP to `World of Warcraft/_forever_/Interface/AddOns/`, so that `Add
 - Respawn times and loot tables: [cmangos classic-db](https://github.com/cmangos/classic-db), spot-checked against Wowhead's WoW Forever drop counts. `tools/make-loot.py` builds the loot data.
 - Hyperspawn and "fast respawn" reports, place names: public WoW Forever guides (timesaver.gg, rankedboost.com, theforeverguides.com, pixelnitro.com, nohitjerome.com) and Blizzard's hotfix notes.
 - Measured XP and gold per hour, and 17 spots: Corealis' run from 1 to 60 by grinding only, in the video [ONLY Grinding to 60 Was 59 Hours Faster](https://youtu.be/tpdWCh2w6T8) by NOHITJEROME. One player's numbers with his class and gear, so take them as a comparison between spots.
-- Spots marked **Video**: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.
+- Many of the first spots: mostly from [We Counted Every Quest to Find a Faster Way to 60](https://youtu.be/KmqVpsyboiA) by NOHITJEROME, matched with the spawn data. **Player tip**: from the comments below it.
 
 ## Good to know
 

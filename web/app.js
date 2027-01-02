@@ -5,7 +5,7 @@ import { Lua } from './vendor/lua.js';
 const $ = s => document.querySelector(s);
 const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-const V = '36';
+const V = '37';
 
 // ------------------------------------------------------------------ settings
 const DEFAULT = { lo: 30, hi: 30, range: false, side: 'H', class: 'WARRIOR', filters: {}, bonus: {}, layers: 0, aoe: null, min: 70, sort: 'p', favs: [],
@@ -35,11 +35,11 @@ const FILTERS = {
 const ALSO = { high: ['+ 3 Level drüber', 'Zeigt auch Spots mit Mobs 3 oder mehr Level über dir. Normal fehlen sie in der Liste und in Routen-Vorschlägen.'] };
 const BONUS = { melee: ['Melee +25%', 'Niemand greift aus der Ferne an: +25% Kills pro Stunde'], calls: ['Calls +25%', 'Mobs rufen Hilfe: bis +25%'], cave: ['Cave +25%', 'Höhlen: +25% Kills pro Stunde, weil man Mobs dort gut zusammenzieht. Nie mehr, als das Camp hergibt.'], dense: ['Dense +15%', 'Viele Mobs auf kleinem Raum, kurze Wege: bis +15%'], squishy: ['Squishy +25%', 'Wenig Health und Armor: bis +25%'] };
 const MALUS = { ranged: ['Ranged −50%', 'Ranged Mobs: minus die Hälfte ihres Anteils, höchstens −50%'], heals: ['Heals −25%', 'Mobs mit Heals: bis −25%'], wide: ['Scattered −15%', 'Mobs weit verstreut, lange Wege: bis −15%'], tough: ['Tanky −25%', 'Viel Health und Armor: bis −25%'] };
-const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], quiet: ['Quiet', 'g'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
+const TAG = { hyper: ['Hyperspawn', 'o'], fast: ['Fast respawn', 'y'], slowed: ['Slowed', 'n'], cloth: ['Cloth', 'n'], skin: ['Skinning', 'n'], tip: ['Player tip', 'r'], group: ['Elites', 'r'], approx: ['Position ungefähr', 'n'] };
 
 // ------------------------------------------------------------------ the addon
 const SKIP = ['Widgets', 'UI', 'PrepUI', 'RouteUI', 'Tracker', 'Minimap', 'MapView', 'DestrozaProfiles', 'Area', 'Atlas', 'SpotsUI', 'DungeonsUI'];
-let AREAS = {}, PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
+let MEASURED = '', loaded = null, TESTED = {}, AREAS = {}, PACE = {}, SHOWN = [], BY_ZONE = {}, call, DATA, SPOTS = [], BY = {}, spawns;
 async function start() {
   const text = u => fetch(u).then(r => { if (!r.ok) throw Error(u); return r.text(); });
   const toc = await text(`Destroza_Grinding/Destroza_Grinding.toc?v=${Date.now() / 36e5 | 0}`);
@@ -63,11 +63,17 @@ async function start() {
     if (r.error) throw Error(`${name}: ${r.error}`);
     return r.ok;
   };
-  if (S.stats) call('measure', { text: S.stats });
+  MEASURED = await text(`web/measured.lua?v=${V}`);
   setup();
   return ver;
 }
 const setup = () => {
+  // your own file, else what d3stroza measured with his Warrior
+  const want = S.stats || (S.class === 'WARRIOR' ? MEASURED : '');
+  if (want !== loaded) {
+    TESTED = Object.fromEntries(call('measure', { text: want || undefined }).spots.filter(x => x.counts).map(x => [x.id, x]));
+    loaded = want;
+  }
   const r = call('setup', { level: S.lo, class: S.class, side: S.side, bonus: S.bonus, layers: S.layers, high: !!S.filters.high, aoe: S.aoe ?? undefined });
   PACE = r; SPOTS = call('spots');
   BY = Object.fromEntries(SPOTS.map(s => [s.id, s]));
@@ -200,7 +206,7 @@ function row(e) {
   const s = e.s, li = el('li', selected === s.id ? 'sel' : '');
   li.innerHTML = `<button><b class="pt ${tier(e.p)}">${e.p || '–'}</b><span class="nm">${S.favs.includes(s.id) ? '<i class="star">★</i> ' : ''}${esc(s.name)}<small>${esc(s.zone)}</small></span>
     <span class="bad">${s.bad.map(b => `<img src="${icon(KIND[b][1], 'small')}" title="${KIND[b][2]}" alt="${KIND[b][0]}">`).join('')}</span>
-    <span class="lv">${range(s.lo, s.hi)}<small>${S.sort === 'g' ? gold(e.g) : e.xp ? `~${k(e.xp)} XP/h` : ''}</small></span></button>`;
+    <span class="lv">${range(s.lo, s.hi)}<small>${S.sort === 'g' ? gold(e.g) : e.xp ? `${TESTED[s.id] ? '<i class="own" title="Im Spiel gemessen">✓</i>' : '~'}${k(e.xp)} XP/h` : ''}</small></span></button>`;
   li.onclick = () => select(s.id, true);
   li.onmouseenter = () => pinOf[s.id]?.getElement()?.classList.add('hot');
   li.onmouseleave = () => pinOf[s.id]?.getElement()?.classList.remove('hot');
@@ -214,7 +220,7 @@ function drawPins(all) {
   for (const e of list.reverse()) {
     if (!zone(e.s.map)) continue;
     const m = L.marker(e.s.id === selected && tops[e.s.id] || at(e.s.map, e.s.x, e.s.y), { icon: L.divIcon({ className: `pin ${tier(e.p)}${e.s.id === selected ? ' sel' : ''}`, html: `<span>${e.p || ''}</span>`, iconSize: [26, 26] }), zIndexOffset: e.p * 10 + (e.s.id === selected ? 5000 : 0), riseOnHover: true });
-    m.bindTooltip(`<b>${esc(e.s.name)}</b><br>Mobs ${range(e.s.lo, e.s.hi)} · ${e.p ? `${e.p} Punkte${e.lv && S.lo !== S.hi ? ` auf ${e.lv}` : ''}` : 'zu hoch oder zu niedrig'}${e.xp ? `<br>~${k(e.xp)} XP/h` : ''}`, { direction: 'top', offset: [0, -12], className: 'tip' });
+    m.bindTooltip(`<b>${esc(e.s.name)}</b><br>Mobs ${range(e.s.lo, e.s.hi)} · ${e.p ? `${e.p} Punkte${e.lv && S.lo !== S.hi ? ` auf ${e.lv}` : ''}` : 'zu hoch oder zu niedrig'}${e.xp ? `<br>${TESTED[e.s.id] ? '' : '~'}${k(e.xp)} XP/h${TESTED[e.s.id] ? ' gemessen' : ''}` : ''}`, { direction: 'top', offset: [0, -12], className: 'tip' });
     m.on('click', () => select(e.s.id));
     m.addTo(pins); pinOf[e.s.id] = m;
   }
@@ -287,7 +293,6 @@ function detail(s, level) {
   if (s.calls) tags.push(['Calls help', 'g']);
   if (s.cave) tags.push(['Cave', 'o']);
   if (s.ore) tags.push([`Ore: ${s.ore}`, 'b']);
-  if (has(s, 'video')) tags.push([s.xph ? `Video ${k(s.xph)} XP/h` : 'Video', 'r']);
   if (s.rich) tags.push(['Gold', 'y']);
   for (const t of s.tags) if (TAG[t]) tags.push(TAG[t]);
   if (r.tough && Math.abs(r.tough - 1) >= 0.1) tags.push([r.tough < 1 ? 'Squishy' : 'Tanky', r.tough < 1 ? 'g' : 'o']);
@@ -296,7 +301,7 @@ function detail(s, level) {
   let calc = '';
   if (p) {
     calc = line('XP pro Kill auf deinem Level', Math.round(p.xp));
-    if (p.own) calc += line(`Von dir gemessen (${dur(p.own.time)})`, `${Math.round(p.own.kills)} Kills/h`);
+    if (p.own) calc += line(`${S.stats ? 'Von dir' : 'Von Destroza'} gemessen (${dur(p.own.time)})`, `${Math.round(p.own.kills)} Kills/h`);
     if (!p.own || p.own.share < 1) {
       calc += line('Kills pro Stunde', Math.round(p.kills)) + line(p.aoe ? 'dein Tempo an AoE-Spots' : 'dein Tempo', Math.round(p.pace), 1);
       if (p.clear < 0.995) calc += line(p.above + p.high > 0.005 ? `langsamer und mehr Pausen: ${Math.round((p.above + p.high) * 100)}% der Mobs sind 2+ Level über dir` : 'langsamer, weil Mobs über dir sind', pct(p.clear), 1);
@@ -318,7 +323,7 @@ function detail(s, level) {
   d.innerHTML = `<button class="x" aria-label="Schließen">×</button>
     <div class="dh"><div class="big ${tier(r.points)}">${p ? r.points : '–'}<small>Punkte</small></div><div><h2>${esc(s.name)}</h2><p>${esc(s.zone)} · ${s.x.toFixed(1)}, ${s.y.toFixed(1)} · Mobs ${range(s.lo, s.hi)}</p></div></div>
     <div class="tags">${tags.map(t => `<span class="${t[1]}">${t[0]}</span>`).join('')}</div>
-    <div class="facts"><div><b>${p ? `${p.own?.share >= 1 ? '' : '~'}${k(p.xph)}` : '–'}</b>XP/h</div><div><b>${r.gold ? gold(r.gold.gold) : '–'}</b>pro Stunde</div><div><b>${s.n || '–'}</b>Mobs</div><div><b>${s.resp ? `${num(s.resp / 60, 1)} Min.` : '–'}</b>Respawn</div></div>
+    <div class="facts"><div><b>${p ? `${p.own?.share >= 1 ? '' : '~'}${k(p.xph)}` : '–'}</b>${p?.own?.share >= 1 ? 'XP/h gemessen' : 'XP/h'}</div><div><b>${r.gold ? gold(r.gold.gold) : '–'}</b>pro Stunde</div><div><b>${s.n || '–'}</b>Mobs</div><div><b>${s.resp ? `${num(s.resp / 60, 1)} Min.` : '–'}</b>Respawn</div></div>
     ${!p ? '<p class="warn">Auf diesem Level geben die Mobs keine XP oder sind zu hoch.</p>' : r.fit === 'hard' ? '<p class="warn">Schwer: hier stehen Mobs, die 3 oder mehr Level über dir sind.</p>' : r.fit === 'breaks' ? '<p class="warn">Mit Pausen: Mobs 2 Level über dir.</p>' : ''}
     ${pts && pts.all.length > 1 ? `<div class="bars" title="Punkte pro Level">${pts.all.map((v, i) => `<button class="${tier(v)}${S.lo + i === level ? ' on' : ''}" data-l="${S.lo + i}"><i style="height:${Math.max(4, v * 0.44)}px"></i><span>${pts.all.length <= 16 || i % 5 === 0 ? S.lo + i : ''}</span></button>`).join('')}</div>` : ''}
     <div class="acts"><button class="pri" id="addroute">Zur Route ab ${level}</button><button id="fav">${fav ? '★ Favorit' : '☆ Favorit'}</button><button id="share">Link</button></div>
@@ -487,17 +492,17 @@ function prepPage(kind) {
 
 // ------------------------------------------------------------------ own measurements
 function measureDialog(msg) {
-  const d = $('#dlg'), r = S.stats ? call('measure', { text: S.stats }) : null;
+  const d = $('#dlg'), r = loaded ? call('measure', { text: loaded }) : null;
   d.innerHTML = `<form method="dialog"><button class="x" aria-label="Schließen">×</button></form><h2>Eigene Messwerte</h2>
     <p>Das Addon misst im Spiel, wie schnell du wirklich bist. Mit dieser Datei rechnet die Seite mit deinem Tempo statt mit Durchschnittswerten. Sie bleibt in deinem Browser und wird nirgends hochgeladen.</p>
     <p class="path">_forever_ \\ WTF \\ Account \\ <i>Account</i> \\ <i>Realm</i> \\ <i>Charakter</i> \\ SavedVariables \\ <b>Destroza_Grinding.lua</b></p>
     <label class="drop"><input type="file" accept=".lua" hidden><b>Datei auswählen</b> oder hierher ziehen</label>${msg ? `<p class="warn">${msg}</p>` : ''}
-    ${r ? `<h3>${r.spots.length} gemessene Spots</h3><table class="ms">${r.spots.sort((a, b) => b.time - a.time).map(x => `<tr><td>${esc(BY[x.id].name)}<small>auf Level ${x.level || '?'}${x.counts ? '' : ', zählt noch nicht'}</small></td><td>${dur(x.time)}</td><td>${Math.round(x.kills / x.time * 3600)} Kills/h</td><td>${k(x.xp / x.time * 3600)} XP/h</td></tr>`).join('')}</table><button id="mdel">Messwerte entfernen</button>` : ''}
+    ${r ? `<h3>${r.spots.length} gemessene Spots <small>${S.stats ? 'aus deiner Datei' : 'von Destroza, Warrior. Damit rechnet die Seite, solange du keine eigene Datei lädst'}</small></h3><table class="ms">${r.spots.sort((a, b) => b.time - a.time).map(x => `<tr><td>${esc(BY[x.id].name)}<small>auf Level ${x.level || '?'}${x.counts ? '' : ', zählt noch nicht'}</small></td><td>${dur(x.time)}</td><td>${Math.round(x.kills / x.time * 3600)} Kills/h</td><td>${k(x.xp / x.time * 3600)} XP/h</td></tr>`).join('')}</table>${S.stats ? '<button id="mdel">Messwerte entfernen</button>' : ''}` : ''}
     <p class="dimtext">Ein Spot zählt ab 30 Minuten Messung zur Hälfte, ab 1 Stunde voll. Mit gleichmäßigem Tempo zählt er schon nach 10 Minuten zu einem Drittel und nach 30 Minuten voll. Das Spiel schreibt die Datei beim Ausloggen und bei /reload.</p>`;
   const take = async f => {
     if (!f) return;
     const text = await f.text(), o = call('measure', { text });
-    if (o.error) { call('measure', { text: S.stats || undefined }); return measureDialog(o.error === 'account' ? 'Das ist die Datei für den ganzen Account. Nimm die aus dem Ordner deines Charakters.' : 'Das ist keine gespeicherte Datei von Destroza Grinding.'); }
+    if (o.error) { call('measure', { text: loaded || undefined }); return measureDialog(o.error === 'account' ? 'Das ist die Datei für den ganzen Account. Nimm die aus dem Ordner deines Charakters.' : 'Das ist keine gespeicherte Datei von Destroza Grinding.'); }
     S.stats = text;
     S.aoe = o.aoe ?? null;
     if (o.level) { S.lo = Math.min(59, o.level); S.hi = S.range ? Math.min(59, S.lo + 2) : S.lo; }
@@ -509,7 +514,7 @@ function measureDialog(msg) {
   drop.ondragover = e => { e.preventDefault(); drop.classList.add('on'); };
   drop.ondragleave = () => drop.classList.remove('on');
   drop.ondrop = e => { e.preventDefault(); take(e.dataTransfer.files[0]); };
-  d.querySelector('#mdel')?.addEventListener('click', () => { S.stats = null; call('measure'); save(); all(); measureDialog(); });
+  d.querySelector('#mdel')?.addEventListener('click', () => { S.stats = null; save(); all(); measureDialog(); });
   if (!d.open) d.showModal();
 }
 
@@ -575,7 +580,7 @@ function wire() {
   $('#about').onclick = () => {
     $('#dlg').innerHTML = `<form method="dialog"><button class="x" aria-label="Schließen">×</button></form><h2>Über diese Seite</h2>
       <p>Fanprojekt von d3stroza, 100% vibecoded, aber ständig gepflegt. Die Seite rechnet mit denselben Dateien wie das Addon <a href="https://github.com/d3stroza/Destroza_Grinding" target="_blank" rel="noopener">Destroza Grinding</a>, die Punkte sind also gleich.</p>
-      <p>Spawns, Loot, Health und Fähigkeiten stammen aus Classic-Daten (<a href="https://github.com/cmangos/classic-db" target="_blank" rel="noopener">cmangos</a>, Questie). In Forever kann einzelnes anders sein. Kills und XP pro Stunde sind Schätzungen, bis du selbst gemessen hast.</p>
+      <p>Spawns, Loot, Health und Fähigkeiten stammen aus Classic-Daten (<a href="https://github.com/cmangos/classic-db" target="_blank" rel="noopener">cmangos</a>, Questie). In Forever kann einzelnes anders sein. Spots mit ✓ hat d3stroza mit seinem Warrior selbst gemessen, der Rest sind Schätzungen mit seinem Tempo. Mit einer eigenen Datei rechnet die Seite mit deinem.</p>
       <p>Karten- und Mob-Bilder: © Blizzard Entertainment, geladen von Wowhead. Zonen-Umrisse: <a href="https://github.com/openmap-world/openmap" target="_blank" rel="noopener">OpenMap</a> (MIT). Preise: Naowh Forever. Diese Seite gehört nicht zu Blizzard oder Wowhead.</p>`;
     $('#dlg').showModal();
   };

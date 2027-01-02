@@ -137,3 +137,4 @@ dialog { background: var(--panel); color: var(--text); border: 1px solid var(--l
 @media (hover: none) { .xx { opacity: .75; left: auto; right: 2px; } .dq .child .xx { left: auto; } .dq button { padding-right: 28px; } .dq .child button { padding-right: 28px; } .dq li:hover .qs { visibility: visible; } }
 .zart.city { display: none; } .dun .zart.city { display: block; } .dq u.h { color: var(--dim); }
 .skout { display: flex; align-items: center; gap: 8px; margin-top: 16px; font-size: 13px; color: var(--dim); } .skout span { flex: 1; } .skout button { font-size: 12.5px; padding: 4px 9px; color: var(--text); }
+i.own { font-style: normal; color: var(--t1); margin-right: 3px; }

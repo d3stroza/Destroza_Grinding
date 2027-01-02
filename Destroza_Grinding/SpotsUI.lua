@@ -27,7 +27,7 @@ end
 -------------------------------------------------------------------------------
 local TAGS = {
     { "melee", "Full melee", "7be59a" }, { "call", "Calls help", "7be59a" }, { "hyper", "Hyperspawn", "ffb070" }, { "fast", "Fast respawn", "ffdc55" },
-    { "video", "Video", "ff8d86" }, { "tip", "Player tip", "ff8d86" }, { "cave", "Cave", "e0b080" }, { "gold", "Gold", "ffdc55" }, { "quiet", "Quiet", "7be59a" },
+    { "tip", "Player tip", "ff8d86" }, { "cave", "Cave", "e0b080" }, { "gold", "Gold", "ffdc55" },
     { "group", "Elites - group", "ff8d86" }, { "slowed", "Slowed", "a9b5bb" },
     { "cloth", "Cloth", "c8c8c8" }, { "skin", "Skinning", "d0a880" }, { "ore", "Ore", "c9b0ff" }, { "approx", "Position approx.", "a9b5bb" },
 }
@@ -36,14 +36,14 @@ local function Tags(spot)
     if spot.custom then out[1] = { "Own spot", "a0a0ff" } end
     for _, t in ipairs(TAGS) do
         local has = spot.tags[t[1]]
-        -- gold: what the loot tables say, or what was measured in the video
+        -- gold: what the loot tables say, or what others made here
         if t[1] == "gold" and ns.Loot.Guess(spot) then has = ns.Loot.IsGood(spot) or has and spot.gph end
         local ore
         if t[1] == "ore" then has, ore = ns.Engine.Ore(spot) end
         if t[1] == "cave" then has = ns.Engine.IsCave(spot)
         elseif t[1] == "melee" then has = ns.Traits.Fight(spot).melee
         elseif t[1] == "call" then has = ns.Traits.Fight(spot).calls end
-        if has then out[#out + 1] = { t[1] == "video" and spot.xph and "Video " .. ns.Session.FormatK(spot.xph) .. " XP/h" or ore and "Ore: " .. ore or t[2], t[3] } end
+        if has then out[#out + 1] = { ore and "Ore: " .. ore or t[2], t[3] } end
     end
     return out
 end
@@ -746,16 +746,8 @@ local function BuildDetail(page, height, map)
         local fav = ns.db.favs[s.id]
         star.tex:SetVertexColor(1, fav and 0.82 or 1, fav and 0 or 1, fav and 1 or 0.5)
 
-        local video
-        if s.xph or s.gph then
-            local got = {}
-            if s.xph then got[1] = ns.Session.FormatK(s.xph) .. " XP" end
-            if s.gph then got[#got + 1] = ns.Gold.Format(s.gph) end
-            video = ("Video: Corealis made %s an hour here at level %s."):format(table.concat(got, " and "),
-                s.at[1] == s.at[2] and s.at[1] or s.at[1] .. "-" .. s.at[2])
-        end
-        if s.note or video then
-            note.text:SetText((video and video .. (s.note and "\n" or "") or "") .. (s.note or ""))
+        if s.note then
+            note.text:SetText(s.note)
             local h = note.text:GetStringHeight() + 16
             note:SetHeight(h)
             Put(note, h + 12)
