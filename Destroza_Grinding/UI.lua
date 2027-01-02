@@ -87,9 +87,9 @@ local function BuildOptions(page)
     a.Dropdown("Big value", 150, ns.Tracker.Labels, function() return ns.Tracker.Big()[2] end, ns.Tracker.SetBig,
         function() return "This value is shown large on the left of the tracker, the ones switched on below stand small next to it." end)
     local TIPS = {
-        run = "Since your first kill after a restart, breaks included.",
-        rate = "Measured from your kills, without the rested bonus: shows how good the spot really is. With rested XP the value with the bonus stands small below it. Shows after a minute.",
-        gold = "Money and items you looted, over the same time as the XP. Loot of your own Target Dummies does not count. Shows after a minute. Prices: see Gold per hour on the right.",
+        run = "Since your first fight after a restart, breaks included.",
+        rate = "Measured from your kills, without the rested bonus: shows how good the spot really is. With rested XP the value with the bonus stands small below it. Shows after 3 minutes.",
+        gold = "Money and items you looted, over the same time as the XP. Loot of your own Target Dummies does not count. Shows after 3 minutes. Prices: see Gold per hour on the right.",
         time = "At the pace of this session. Knows when your rested XP runs out.",
         kills = "How many mobs are left, from the average of your last 100 kills. Jumps at the start and gets steadier with every kill. Knows when your rested XP runs out.",
         xpkill = "Average of your last 100 kills, without the rested bonus.",
@@ -109,7 +109,7 @@ local function BuildOptions(page)
         function() return ns.db.timeMode end,
         function(v) ns.db.timeMode = v; ns.Tracker.Update() end, function()
             return "Without long breaks: breaks of more than 3 minutes between two kills are left out. Shows how good the spot is.\n"
-                .. "Real time: everything since your first kill counts, also vendor trips and deaths. Shows how fast you level.\n"
+                .. "Real time: everything since your first fight counts, also vendor trips and deaths. Shows how fast you level.\n"
                 .. "For XP, gold and kills per hour and time to level. The values saved for each spot never contain long breaks."
         end)
     c.Button("Restart measuring", 130, ns.Session.Restart,

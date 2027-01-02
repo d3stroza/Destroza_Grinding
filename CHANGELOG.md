@@ -1,5 +1,9 @@
 # Patch notes – Destroza Grinding
 
+## v1.41.1
+- XP per hour no longer starts far too high. The clock starts with your first fight, not with its first kill: in an AoE pull the other mobs seemed to die in no time. The same after every break of more than 3 minutes, and for the values saved for a spot.
+- The values per hour show after 3 minutes instead of one. Until then the tracker says "measuring".
+
 ## v1.41.0
 - Riverglades: the big Twilight spot is two now. **Twilight camp (middle)** has the fewest Raiders, **Twilight Raiders (east)** has most of them. The Raiders' slow and root are listed under "How they fight".
 - Spots known only from sightings by players (Riverglades and a few new camps) no longer get the Dense bonus: the same mob was seen at many places there.

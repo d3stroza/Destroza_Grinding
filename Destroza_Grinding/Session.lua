@@ -1,7 +1,8 @@
 -- Destroza Grinding - Session: measured XP per hour, overall and per spot
--- Counts mob kills only (quest XP would falsify it). Time runs from kill to
--- kill; a gap of more than 3 minutes (trip to town, break) is left out.
--- "Real time" instead divides by everything since the first kill. Both are
+-- Counts mob kills only (quest XP would falsify it). Time runs from the start
+-- of the first fight, then from kill to kill; a gap of more than 3 minutes
+-- (trip to town, break) is left out, the next fight starts the clock again.
+-- "Real time" instead divides by everything since that first fight. Both are
 -- counted all the time, so the option can be switched at any moment.
 -- With an active spot only what you kill there: on the way nothing starts.
 -- Only while the tracker is on screen: hidden, no event is listened to.
@@ -11,6 +12,7 @@ local S = {}
 ns.Session = S
 
 local GAP = 180                 -- seconds without a kill = a break
+local SHOW = 180                -- the values per hour are shown after 3 minutes: one pull says nothing
 local MIN_TIME = 300            -- a spot's value is shown after 5 minutes ...
 local ENOUGH = 1800             -- ... counts for points and pace after 30 ...
 local FULL = 3600               -- ... and counts in full after an hour
@@ -25,7 +27,8 @@ local cur = { xp = 0, base = 0, time = 0, kills = 0, loot = {} }
 local all = { xp = 0, base = 0, kills = 0, loot = {} }    -- breaks included
 S.TIME_MODES = { "Without long breaks", "Real time" }
 local lastKill, lastSpot
-local started                   -- first kill since the last restart
+local started                   -- start of the first fight with a kill since the last restart
+local fight                     -- when you last got into combat
 local ev, watching              -- watching: the tracker is on screen
 local held                      -- the player's pause
 local paused                    -- since when the clocks stand still, for one or the other
@@ -119,23 +122,28 @@ end
 -- base = the XP without the rested bonus
 function S.OnKill(xp, base, now)
     base = base or xp
-    started = started or now or GetTime()
     now = now or GetTime()
+    -- the time of a pull counts from its start, not from its first kill: else
+    -- the other mobs of an AoE pull would die in no time
+    local pull = fight and now >= fight and now - fight <= GAP and fight or nil
+    started = started or pull or now
     recent[#recent + 1] = { xp, base }
     if #recent > RECENT then table.remove(recent, 1) end
     local spot = SpotHere()
     local dt = lastKill and now - lastKill
+    local first = (not dt or dt > GAP) and pull
+    if first then dt = now - pull end
     lootTo = {}
-    -- the very first kill only starts the clock
-    if lastKill then
+    -- without a known start of the fight the first kill only starts the clock
+    if lastKill or first then
         all.xp, all.base, all.kills = all.xp + xp, all.base + base, all.kills + 1
         lootTo[1] = all.loot
     end
-    -- the first kill after a break only starts the clock
+    -- the same after a break
     if dt and dt <= GAP then
         cur.xp, cur.base, cur.time, cur.kills = cur.xp + xp, cur.base + base, cur.time + dt, cur.kills + 1
         lootTo[#lootTo + 1] = cur.loot
-        if spot and lastSpot == spot.id then
+        if spot and (first or lastSpot == spot.id) then
             -- stored without the rested bonus, so spots stay comparable
             local st = ns.cdb.stats[spot.id] or { xp = 0, time = 0, kills = 0 }
             ns.cdb.stats[spot.id] = st
@@ -205,6 +213,7 @@ local function Clock()
         local gap = GetTime() - paused
         started = started and started + gap
         lastKill = lastKill and lastKill + gap
+        fight = fight and fight + gap
         paused = nil
     end
 end
@@ -227,6 +236,7 @@ function S.Reset()
     all.xp, all.base, all.kills = 0, 0, 0
     cur.loot, all.loot, lootTo = {}, {}, {}
     lastKill, lastSpot, started = nil, nil, nil
+    fight = UnitAffectingCombat and UnitAffectingCombat("player") and GetTime() or nil
     visit.id, visit.kills = nil, 0
     wipe(recent)
     ns.Refresh()
@@ -238,19 +248,19 @@ function S.Restart()
     ns.Print("Measuring starts again. The values saved for each spot stay.")
 end
 
--- Seconds since the first kill after a restart, breaks included
+-- Seconds since the first fight after a restart, breaks included
 function S.Running()
     return started and (paused or GetTime()) - started
 end
 
--- The sums and the seconds the values per hour are made of, nil in the first minute
+-- The sums and the seconds the values per hour are made of, nil in the first 3 minutes
 local function Counted()
     if ns.db.timeMode == S.TIME_MODES[2] then
         local time = S.Running()
-        if not time or time < 60 or all.kills == 0 then return nil end
+        if not time or time < SHOW or all.kills == 0 then return nil end
         return all, time
     end
-    if cur.time < 60 then return nil end
+    if cur.time < SHOW then return nil end
     return cur, cur.time
 end
 
@@ -262,7 +272,7 @@ function S.Rate()
     return c.base / time * 3600, c.kills / time * 3600, c.xp > c.base * 1.005 and c.xp / time * 3600 or nil
 end
 
--- Gold an hour of this session in copper (nil in the first minute)
+-- Gold an hour of this session in copper (nil in the first 3 minutes)
 function S.GoldRate()
     local c, time = Counted()
     if not c then return nil end
@@ -388,13 +398,15 @@ function S.Watch(on)
     if on then
         ev:RegisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:RegisterEvent("PLAYER_TARGET_CHANGED")
+        ev:RegisterEvent("PLAYER_REGEN_DISABLED")
         pcall(ev.RegisterEvent, ev, "SHARD_TRANSFER")       -- only WoW Forever has it
     else
         ev:UnregisterEvent("CHAT_MSG_COMBAT_XP_GAIN")
         ev:UnregisterEvent("PLAYER_TARGET_CHANGED")
+        ev:UnregisterEvent("PLAYER_REGEN_DISABLED")
         pcall(ev.UnregisterEvent, ev, "SHARD_TRANSFER")
         visit.id, visit.kills = nil, 0
-        lastKill, lastSpot, lootTo = nil, nil, {}
+        lastKill, lastSpot, fight, lootTo = nil, nil, nil, {}
     end
     Clock()
 end
@@ -418,6 +430,7 @@ function S.Init()
     ev = CreateFrame("Frame")
     ev:SetScript("OnEvent", function(_, event, msg)
         if event == "PLAYER_TARGET_CHANGED" then return ns.Traits.Look() end
+        if event == "PLAYER_REGEN_DISABLED" then fight = GetTime() return end
         if event == "SHARD_TRANSFER" then return S.LayerChanged() end
         -- the client may hide chat text in some fights: then this kill is skipped
         local ok, xp, name = pcall(KillXP, msg)

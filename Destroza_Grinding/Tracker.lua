@@ -197,7 +197,7 @@ local function Draw(hex, keys, spot)
     local big = T.Big()
     local text = not top and Value(big[1])
     frame.big:SetText(top and "|cff888888Max|r" or text and hex .. text .. "|r" or "|cff888888--|r")
-    frame.bigLabel:SetText(top and "no XP to measure" or SHORT[big[1]])
+    frame.bigLabel:SetText(top and "no XP to measure" or (not text and ns.Session.Running() and "measuring ...") or SHORT[big[1]])
     -- with the rested bonus: small, below the value that tells how good the spot is
     local more = not top and Rested()
     local below = more and big[1] == "rate"
